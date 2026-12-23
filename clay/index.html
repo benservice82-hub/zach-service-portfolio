@@ -77,7 +77,7 @@ h1{font:800 clamp(38px,11cqw,68px)/.98 "Archivo","Arial Black",sans-serif;font-s
 #load{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
 #load h1{margin:0}#bar{width:min(300px,70cqw);height:6px;border-radius:3px;background:#2a2040;overflow:hidden}#bar i{display:block;height:100%;width:3%;background:var(--gold)}
 @container (max-height:520px){#map{width:66px;height:106px}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#menu>div{max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;align-items:end}#menu p{margin-bottom:12px}h1{font-size:40px}.sets{margin-top:0;gap:8px 12px}.seg button{min-height:40px}#keys{display:none}#menu{background:linear-gradient(180deg,rgba(13,11,18,.1),rgba(13,11,18,.88) 45%,#0D0B12)}#play{min-height:52px}}
-#hud{text-shadow:1.5px 0px 0 #17111f,-1.5px 0px 0 #17111f,0px 1.5px 0 #17111f,0px -1.5px 0 #17111f,1.1px 1.1px 0 #17111f,-1.1px 1.1px 0 #17111f,1.1px -1.1px 0 #17111f,-1.1px -1.1px 0 #17111f}#hud *{text-shadow:inherit}</style>
+#hud .num,#hud #note,#hud .pad,#hud .lab,#hud #mph,#big{text-shadow:none;-webkit-text-stroke:3px #17111f;paint-order:stroke fill}#hud{text-shadow:none}#hud .bs{-webkit-text-stroke:0}</style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>

@@ -13,7 +13,7 @@ export const HONDA_CADET={
 };
 // The game's own version of the kart: the same chassis and tyres underneath, tuned to be fun. More shove out of corners, tyres that let go
 // gently and keep pulling while they slide, and a slide you start with the brake and steer with the wheel. HONDA_CADET above stays true to life.
-export const GAME_KART={...HONDA_CADET,mu:1.57,C:1.22,stR:1.22,brakeMax:900,arc:{turn:9,hold:7,angle:.50,carry:.72},
+export const GAME_KART={...HONDA_CADET,mu:1.57,C:1.22,stR:1.22,brakeMax:900,arc:{turn:9,hold:7,angle:.41,carry:.72},
   eng:[[0,470],[6,455],[10,415],[14,365],[17.5,318],[19,288],[20.5,248],[22.5,232],[23.5,220],[24.5,200],[25.3,155],[26.5,50],[27.5,0],[60,-60]]};
 export const SURF={tar:{mu:1,drag:0},kerb:{mu:.97,drag:.01},conc:{mu:.95,drag:.002},sausage:{mu:.68,drag:.14},grass:{mu:.5,drag:.11}};
 const lerpT=(T,x)=>{let i=1;while(i<T.length-1&&x>T[i][0])i++;const a=T[i-1],b=T[i],k=Math.min(1,Math.max(0,(x-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*k};
@@ -47,9 +47,10 @@ export class Kart{
     this.thr+=clamp(inp.thr-this.thr,-dt*9,dt*6);this.brk+=clamp(inp.brk-this.brk,-dt*12,dt*9);
     const u0=Math.max(this.vx,1.5);
     let want=inp.steer*p.steerMax;
-    if(this.aids){ // never turn the fronts past their best angle; catch the rear before it goes
+    const help=this.aids?1:.62;
+    if(this.aids||p.arc){ // never turn the fronts past their best angle; catch the rear before it goes
       const af=Math.atan2(this.vy+this.r*a,u0),lim=p.syp*(p.arc?1.12:1.02),k=clamp((this.vx-3)/4,0,1);
-      const hi=af+lim,lo=af-lim;want=want*(1-k)+clamp(want,lo,hi)*k;
+      const hi=af+lim*(this.aids?1:1.25),lo=af-lim*(this.aids?1:1.25);want=want*(1-k)+clamp(want,lo,hi)*k;
       if(!p.arc){const ar=Math.atan2(this.vy-this.r*b,u0),ex=Math.abs(ar)-p.syp/p.stR*.95;if(ex>0)want+=Math.sign(ar)*ex*1.4*k}
       want=clamp(want,-p.steerMax,p.steerMax);
     }
@@ -73,18 +74,20 @@ export class Kart{
     let drive=lerpT(p.eng,Math.max(0,this.U))*this.thr-(1-this.thr)*clamp(this.U*3.2,0,60);
     let brake=this.brk*p.brakeMax;
     const sR=p.syp/p.stR;const rear=U=>{let S=0;const o=[];for(let i=2;i<4;i++){const q=w[i],den=Math.max(Math.abs(q.u),2.2),f=this.tyre((U-q.u)/den,-q.v/den,N[i],q.S.mu*p.muR,sR);S+=f[0];o.push(f)}return[S,o]};
-    if(this.aids&&this.brk>0){const lock=(this.vx-this.U)/Math.max(this.vx,2.2);if(p.arc)brake*=clamp(1-(lock-.16-this.slide*.30)/.16,0,1);else brake*=clamp(1-(lock-p.sxp*.55)/(p.sxp*.6),0,1)}
+    if((this.aids||p.arc)&&this.brk>0){const lock=(this.vx-this.U)/Math.max(this.vx,2.2);if(p.arc)brake*=clamp(1-(lock-(this.aids?.13:.18)-this.slide*(this.aids?.14:.22))/.12,0,1);else brake*=clamp(1-(lock-p.sxp*.55)/(p.sxp*.6),0,1)}
     this.lock=clamp((this.vx-this.U)/Math.max(this.vx,2.2),0,1);
     const [S0]=rear(this.U),e=.02,[S1]=rear(this.U+e),dS=Math.max(0,(S1-S0)/e);
     const br=this.U>.05?-brake:0;let U=this.U+dt*(drive+br-S0)/(p.Iax+dt*dS);if(this.brk>0&&U<0&&this.vx>=0)U=0;if(U<0&&this.thr===0)U=Math.min(0,U);this.U=U;
     const [,R]=rear(U);
     for(let i=2;i<4;i++){const f=R[i-2],rr=-(p.roll+w[i].S.drag)*N[i]*clamp(w[i].u,-1,1),fx=f[0]+rr;Fx+=fx;Fy+=f[1];Mz+=X[i]*f[1]-Y[i]*fx;this.slip[i]=f[2]}
     Fx-=.5*1.2*p.CdA*this.vx*Math.abs(this.vx);
-    if(p.arc&&this.aids&&this.vx>2){ // a hand on the kart's shoulder: crisp turn-in, and a slide angle that follows the wheel instead of running away
-      const A=p.arc,v=this.vx,path=this.ay/v,S=this.slide,onG=1-Math.min(1,offN/3)*.6,k=clamp((v-2)/4,0,1)*onG;
+    if(p.arc&&this.vx>1){ // a hand on the kart's shoulder: crisp turn-in, and a slide angle that follows the wheel instead of running away
+      const A=p.arc,v=this.vx,path=this.ay/v,S=this.slide,onG=1-Math.min(1,offN/3)*.25,k=clamp((v-1)/3,0,1)*onG*help;
       const bT=-this.want*A.angle*S,rS=path+A.hold*(this.beta-bT),lim=1.06*p.mu*G/v,rN=clamp(v*Math.tan(clamp(this.steer,-.4,.4))/(p.L+.0045*v*v),-lim,lim);
       const free=clamp((Math.abs(this.beta)-.10)/.14,0,1),rT=rN*(1-S)*(1-free)+(S>0||free>0?rS*Math.max(S,free):0);
       Mz+=p.Iz*k*(A.turn*(1+S*1.1))*(clamp(rT,-4,4)-this.r);
+      // past the point of no return? there isn't one: the further round it gets, the harder it is pulled straight
+      const over=Math.abs(this.beta)-A.angle*1.12;if(over>0)Mz+=p.Iz*(Math.sign(this.beta)*over*60-this.r*over*9)*clamp((v-1)/3,0,1);
       if(S>.05){const scrub=Math.abs(Fy*Math.sin(this.beta));Fx+=scrub*A.carry*S*(.35+.65*this.thr);Fy-=Math.sign(this.vy)*Math.min(Math.abs(this.vy)*60,p.m*2.2)*S}
     }
     const axb=Fx/p.m,ayb=Fy/p.m;

@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #delta.up{color:var(--up)}#delta.down{color:var(--down)}
 #note{margin-top:8px;display:grid;gap:4px}
 #note span{display:block}
-#note .bad{color:var(--down)}
+#note .bad{color:var(--down)}.pb{color:#c9a2ff}.secs i{font-style:normal;margin:0 .22em}.med.gold{color:#ffd257}.med.silver{color:#dfe5ee}.med.bronze{color:#e0975a}
 #tr{position:absolute;right:var(--sr);top:var(--st);display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 #map{width:92px;height:148px;display:block}
 #pause{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:0;background:rgba(13,11,18,.62);display:grid;place-items:center}
@@ -117,7 +117,7 @@ h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
   <button id="play" class="plate">Drive</button><div class="two"><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button></div></section>
   <section id="panel" hidden><div class="sets" id="sets"></div><button id="done" class="plate">Done</button></section>
 </div>
-<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Drawing of Zach in his kart on the start line at Clay Pigeon, thumb up, with a winner’s cup beside him" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div></div></div>
+<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Drawing of Zach in his kart on the start line at Clay Pigeon, one finger raised to his visor, with a winner’s cup beside him" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div></div></div>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

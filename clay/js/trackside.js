@@ -12,7 +12,7 @@ let sd=77;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,pick=a=>a[Math.floo
 
 export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
   const N=D.n,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3(),col=new THREE.Color(),live=[];
-  const mat=(o={})=>new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});
+  const solid_=[],mat=(o={})=>new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});
   // each copy's colour goes only on the pale cloth or bodywork, never on skin, tables or tools
   const dyed=()=>{const m=mat();m.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <color_vertex>','vColor=color;\n#ifdef USE_INSTANCING_COLOR\nif(color.r>.6&&color.b>=color.r-.001)vColor*=instanceColor.rgb;\n#endif')};m.customProgramCacheKey=()=>'dyed';return m};const zones=[];
   // draw many copies in chunks of neighbours, so whatever is out of sight costs nothing
@@ -72,23 +72,38 @@ export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
   for(const p of used){const n=rn()<.7?1+Math.floor(rn()*3):0;for(let i=0;i<n;i++){const o=1.75+rn()*1.0,q=(rn()-.5)*3;const x=p.x+Math.cos(p.a)*o-Math.sin(p.a)*q,y=p.y+Math.sin(p.a)*o+Math.cos(p.a)*q;if(edge(x,y).e>3.2)put(x,y,p.a+Math.PI/2,rn()<.22?wave:crowd)}}
   for(const p of[...spots('club',2.0,1.15,.0,.70),...spots('north',2.4,2.6,.6,.95),...spots('billys',2.3,2.0,.42,.74),...spots('hairpin',2.4,3.1,.3,.62),...spots('paddockfence',1.5,2.3)])if(rn()<.55&&!solid(p.x,p.y,.3))put(p.x+(rn()-.5)*.5,p.y+(rn()-.5)*.5,p.a+Math.PI/2,rn()<.2?wave:crowd);
   // the balcony is the best view in the house
-  {const[a,,,b]=SC.club,u=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...u),f=T.find((a[0]+b[0])/2,(a[1]+b[1])/2),s=f.off>0?-1:1,j=((Math.round(f.i)%N)+N)%N,nx=T.nx[j]*s,ny=T.ny[j]*s,an=Math.atan2(ny,nx);for(let i=0;i<17;i++){const t=.05+.9*rn();crowd.push({x:a[0]+u[0]*t-nx*(.42+rn()*.9),y:a[1]+u[1]*t-ny*(.42+rn()*.9),h:2.9,a:an+Math.PI/2+(rn()-.5)*.6,s:.95+rn()*.1,c:pick(SH),t:rn()*9})}}
+  {const[a,,,b]=SC.club,u=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(...u),f=T.find((a[0]+b[0])/2,(a[1]+b[1])/2),s=f.off>0?-1:1,j=((Math.round(f.i)%N)+N)%N,nx=T.nx[j]*s,ny=T.ny[j]*s,an=Math.atan2(ny,nx);for(let i=0;i<17;i++){const t=.05+.9*rn();crowd.push({x:a[0]+u[0]*t-nx*(.42+rn()*.6),y:a[1]+u[1]*t-ny*(.42+rn()*.6),h:2.9,a:an+Math.PI/2+(rn()-.5)*.6,s:.95+rn()*.1,c:pick(SH),t:rn()*9})}}
   // ---- the dummy grid: karts lined up behind pole with nobody in them yet, mechanics, trolleys and a marshal at the gap
   {const pk=merge([box(-.05,.075,0,1.15,.05,.56,'#17171c'),box(.66,.16,0,.34,.16,1.02,'#ffffff'),box(.80,.12,0,.12,.13,.60,'#ffffff'),box(-.62,.15,0,.10,.13,.94,'#1b1b20'),box(-.10,.15,.49,.62,.17,.12,'#ffffff'),box(-.10,.15,-.49,.62,.17,.12,'#ffffff'),box(.36,.40,0,.50,.05,.30,'#ffffff',0,0,-.42),box(.12,.49,0,.03,.10,.30,'#17171c',0,0,.6),box(-.30,.20,0,.36,.24,.32,'#cfcca6'),box(-.43,.27,0,.06,.24,.30,'#cfcca6'),box(-.26,.18,.27,.26,.20,.16,'#9a9ca8'),box(-.24,.31,.27,.24,.07,.13,'#d8c52a'),...[[.50,.47,.06,.127],[.50,-.47,.06,.127],[-.43,.47,.075,.137],[-.43,-.47,.075,.137]].map(([x,z,w,q])=>cyl(x,q,z,q,q,w*2,'#202026',12,Math.PI/2)),...[[.50,.47,.06],[.50,-.47,.06],[-.43,.47,.075],[-.43,-.47,.075]].map(([x,z,w])=>cyl(x,.13,z,.062,.062,w*2.02,'#c3c6d0',10,Math.PI/2))]);
    const L=[],ga=Math.atan2(-.848,-.53),cs=['#e2343a','#2f6fd6','#f08a1e','#39c24a','#f4d22b','#ffffff','#1fa3a3','#e87fb0','#28a6e0','#c8242c'];let q=0;
    for(const[x,y,c,k]of SC.grid){if(c===2&&k<3||c===1&&k<1||k>7||(c*3+k*5)%7>3)continue;L.push({x:x+(rn()-.5)*.12,y:y+(rn()-.5)*.12,a:ga+(rn()-.5)*.05,c:cs[q++%cs.length]});if(rn()<.8)put(x+Math.cos(ga+1.57)*.95,y+Math.sin(ga+1.57)*.95,ga+1.57+rn(),rn()<.15?wave:crowd)}
-   many(pk,dyed(),L,{chunk:5,shadow:true});
+   many(pk,dyed(),L,{chunk:5,shadow:true});solid_.push(...L);
+   // cones either side of the way out
+   {const cone=merge([cyl(0,.24,0,.025,.12,.46,'#f7c51b',9),box(0,.02,0,.32,.04,.32,'#f7c51b'),cyl(0,.27,0,.066,.085,.09,'#ffffff',9)]),E=SC.gridexit||[],C_=[];for(let i=1;i<Math.min(E.length-1,8);i+=1){const dx=E[i+1][0]-E[i-1][0],dy=E[i+1][1]-E[i-1][1],l=Math.hypot(dx,dy),s=i%2?1:-1;C_.push({x:E[i][0]-dy/l*2.3*s,y:E[i][1]+dx/l*2.3*s,c:'#ffffff'})}many(cone,mat(),C_,{chunk:8,shadow:true})}
    const tr=merge([box(0,.62,0,.95,.03,.03,'#c9cbd6'),box(0,.62,.42,.95,.03,.03,'#c9cbd6'),box(.46,.62,.21,.03,.03,.45,'#c9cbd6'),box(-.46,.62,.21,.03,.03,.45,'#c9cbd6'),...[[-.42,0],[.42,0],[-.42,.42],[.42,.42]].map(([x,z])=>box(x,.33,z,.03,.6,.03,'#c9cbd6')),...[[-.42,0],[.42,0],[-.42,.42],[.42,.42]].map(([x,z])=>cyl(x,.06,z,.06,.06,.03,'#1d1d22',8,Math.PI/2))]);
    many(tr,mat(),[[68.6,29.4,.6],[70.8,31.0,.9],[73.5,34.6,.4],[76.9,37.6,1.1],[78.4,41.6,.2]].map(([x,y,a])=>({x,y,a,c:'#ffffff'})),{chunk:5,shadow:true});
-   for(const[x,y]of[[66.9,26.2],[68.0,27.7],[71.6,32.0],[72.6,33.2],[74.4,35.6],[65.0,23.8]])put(x,y,ga-1.57,rn()<.4?wave:crowd)}
+      for(const[x,y]of[[66.0,27.6],[68.9,31.6],[72.2,35.6],[75.4,39.6]])put(x,y,ga-1.57,rn()<.4?wave:crowd);
+   many(merge([cyl(0,.45,0,.29,.29,.90,'#2f63b8',10),cyl(0,.905,0,.27,.27,.012,'#244f96',10),cyl(0,.30,0,.295,.295,.03,'#244f96',10),cyl(0,.62,0,.295,.295,.03,'#244f96',10)]),mat(),[[79.6,57.2],[80.3,57.3],[81.0,57.2],[81.7,57.35],[82.4,57.2],[86.2,57.6],[86.9,57.7]].map(([x,y])=>({x,y,a:rn()*6,c:'#ffffff'})),{chunk:7,shadow:true});
+   for(const p of spots('east',2.6,2.3,.66,.97))if(rn()<.7)put(p.x,p.y,p.a+Math.PI/2+Math.PI,rn()<.25?wave:crowd);
+   // stacked fence panels leaning by the shed
+   many(merge([box(0,.95,0,2.2,1.9,.05,'#9aa0ac',0,.16),box(0,.95,.12,2.2,1.9,.05,'#8a909c',0,.16),box(0,.95,.24,2.2,1.9,.05,'#9aa0ac',0,.16)]),mat(),[{x:84.3,y:55.6,a:1.2,c:'#ffffff'}],{chunk:1,shadow:true});
+   // generic static caravans in rows: pale bodies, grey roofs, dark windows, a step at the door
+   {const cv=merge([box(0,1.62,0,10.6,2.5,3.5,'#ffffff'),box(0,.22,0,10.3,.36,3.3,'#70737c'),box(0,2.96,0,10.9,.20,3.8,'#8d929c'),box(0,3.12,0,10.9,.16,2.2,'#8d929c'),...[-3.6,-1.2,3.4].map(x=>box(x,1.85,1.76,1.7,.9,.04,'#2a3442')),...[-3.0,.4,3.4].map(x=>box(x,1.85,-1.76,1.5,.9,.04,'#2a3442')),box(1.3,1.35,1.76,.8,1.9,.05,'#d8d2c4'),box(5.31,1.9,0,.04,1.0,2.4,'#2a3442'),box(1.3,.2,2.4,1.4,.4,1.1,'#a98f6a')]),L=[],edge=y=>y>20?-62-(y-20)*1.3:y>-40?-56+(y+40)*-.1:-52+(y+40)*.12,PC=['#f4f0e2','#e9efe4','#f3f3f3','#dfe6ea','#efe6d4','#e4ecd9'];
+    for(const x0 of[-125,-104,-82,-63])for(let y=44;y>-126;y-=9.4){const x=x0+(rn()-.5)*3,yy=y+(rn()-.5)*2;if(x>edge(yy)-4||rn()<.12||x<-112&&yy>34||edge(yy)-x<6&&rn()<.3)continue;L.push({x,y:yy,a:(rn()<.12?1.57:0)+(rn()-.5)*.14,c:pick(PC)})}
+    many(cv,dyed(),L,{chunk:10,shadow:false,far:touch?150:330})}}
 
   const mm=[many(F1,dyed(),crowd,{chunk:22,far:130}),many(F2,dyed(),wave,{chunk:14,far:130})];
   const marsh=merge([box(-.085,.42,0,.14,.84,.16,'#f26a1b'),box(.085,.42,0,.14,.84,.16,'#f26a1b'),box(-.085,.03,.04,.14,.07,.25,'#17171c'),box(.085,.03,.04,.14,.07,.25,'#17171c'),ball(0,1.14,0,.235,'#f26a1b',1,1.45,.7,1),box(0,1.02,0,.47,.07,.34,'#f3f1d2'),box(-.28,1.08,.05,.10,.56,.11,'#f26a1b',0,0,-.10),box(.30,1.30,.14,.10,.52,.11,'#f26a1b',0,-.9,0),cyl(0,1.50,0,.055,.06,.12,'#d9a27e',6),ball(0,1.65,0,.125,'#d9a27e',.92,1.08,1,1),ball(0,1.72,0,.14,'#ffffff',1,.7,1.05,1)]);
-  const posts=[{x:53.3,y:28.9,a:-.9}].concat(SC.kiosks.map(([x,y,a],i)=>({x:x+Math.cos(a)*.95-Math.sin(a)*1.35,y:y+Math.sin(a)*.95+Math.cos(a)*1.35,a:a+Math.PI/2})));many(marsh,mat(),posts,{chunk:1,shadow:true});
+  const james=merge([box(-.11,.45,0,.19,.90,.21,'#3d5f96'),box(.11,.45,0,.19,.90,.21,'#3d5f96'),box(-.11,.035,.05,.19,.08,.31,'#2a2622'),box(.11,.035,.05,.19,.08,.31,'#2a2622'),
+    ball(0,1.22,.03,.25,'#4a4d58',1.38,1.52,1.18,1),ball(0,1.19,.05,.262,'#e4f02a',1.40,1.22,1.24,1),box(0,1.22,.05,.74,.05,.64,'#c9ccd6'),box(0,1.05,.05,.72,.05,.62,'#c9ccd6'),box(-.19,1.32,.31,.05,.42,.02,'#c9ccd6'),box(.19,1.32,.31,.05,.42,.02,'#c9ccd6'),
+    ball(0,1.60,-.13,.15,'#4a4d58',1.25,.8,.9,1),box(-.40,1.18,.05,.15,.62,.16,'#4a4d58',0,0,-.16),box(.42,1.42,.16,.15,.58,.16,'#4a4d58',0,-.9,0),ball(-.45,.86,.05,.07,'#d9a27e'),
+    cyl(0,1.64,0,.075,.08,.12,'#d9a27e',7),ball(0,1.80,0,.135,'#d9a27e',.95,1.08,1,1),ball(0,1.765,.012,.139,'#a9826b',.99,.80,.98,1),ball(0,1.86,-.02,.14,'#4a3a30',1.0,.72,1.04,1)]);
+  many(james,mat(),[{x:55.4,y:23.5,a:-.9+Math.PI/2,s:1.045,c:'#ffffff'}],{chunk:1,shadow:true});
+  const posts=[{x:55.4,y:23.5,a:-.9+Math.PI/2,james:1}].concat(SC.kiosks.map(([x,y,a],i)=>({x:x+Math.cos(a)*.95-Math.sin(a)*1.35,y:y+Math.sin(a)*.95+Math.cos(a)*1.35,a:a+Math.PI/2})));many(marsh,mat(),posts.filter(p=>!p.james),{chunk:1,shadow:true});
   // each marshal holds a flag: furled green normally, waved yellow if you go off near the post
   const cloth=(w,h,nx=8,ny=5)=>{const g=new THREE.PlaneGeometry(w,h,nx,ny);g.translate(w/2,0,0);return g};
   const wind={value:0},flagMat=(o)=>{const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,...o});m.onBeforeCompile=q=>{q.uniforms.wt=wind;q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nuniform float wt;').replace('#include <begin_vertex>','vec3 transformed=position;{vec4 o=modelMatrix*vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\no=instanceMatrix*o;\n#endif\nfloat k=position.x,p=wt*7.+o.x*.7+o.z*.4;transformed.z+=sin(k*4.2-p)*.10*min(1.,k*1.3);transformed.y+=sin(k*3.1-p*.8)*.035*k-k*k*.045;}')};m.customProgramCacheKey=()=>'flag';return m};
-  const mf=posts.map((p,i)=>{const g=new THREE.Group();g.position.set(p.x+Math.cos(p.a-Math.PI/2)*.42+Math.cos(p.a)*.30,1.42+gz(p.x,p.y),-(p.y+Math.sin(p.a-Math.PI/2)*.42+Math.sin(p.a)*.30));g.rotation.y=p.a;const st=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.95,5).translate(0,.30,0),new THREE.MeshLambertMaterial({color:'#e8e2d0'})),c=new THREE.Mesh(cloth(.62,.48),flagMat({color:'#35b34a'}));c.position.y=.52;g.add(st,c);scene.add(g);return{g,c,x:p.x,y:p.y,on:0}});
+  const mf=posts.map((p,i)=>{const g=new THREE.Group();g.position.set(p.x+Math.cos(p.a-Math.PI/2)*.42+Math.cos(p.a)*.30,(p.james?1.62:1.42)+gz(p.x,p.y),-(p.y+Math.sin(p.a-Math.PI/2)*.42+Math.sin(p.a)*.30));g.rotation.y=p.a;const st=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.95,5).translate(0,.30,0),new THREE.MeshLambertMaterial({color:'#e8e2d0'})),c=new THREE.Mesh(cloth(.62,.48),flagMat({color:'#35b34a'}));c.position.y=.52;g.add(st,c);scene.add(g);return{g,c,x:p.x,y:p.y,on:0,james:p.james}});
 
   // ---- flag poles and bunting, drawn on canvases: our own flags only
   const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
@@ -110,8 +125,9 @@ export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
   // people shuffle and wave; flags blow; marshals react
   let ct=0,ph=0;const all=[...crowd.map((p,i)=>[mm[0],touch?33:22,i,p,0]),...wave.map((p,i)=>[mm[1],touch?21:14,i,p,1])];
   let zt=0;const zc=new THREE.Vector3();
-  return{reach:1,counts:{awnings:used.length,people:crowd.length+wave.length,flags:PP.length},step(dt,cam,kart){wind.value+=dt;ct+=dt;if(zt++%8===0)for(const[I,d,n]of zones){const b=I.boundingSphere;zc.copy(b.center);const q=zc.distanceTo(cam.position)-b.radius;I.visible=n?q>=n*this.reach:q<d*this.reach}
-      for(const m of mf){const near=kart&&kart.off&&Math.hypot(kart.x-m.x,kart.y-m.y)<75;m.on=near?3:Math.max(0,m.on-dt);const w=m.on>0;m.c.material.color.set(w?'#ffd400':'#35b34a');m.g.rotation.z=w?Math.sin(ct*9)*.75:.25;}
+  return{solid:solid_,reach:1,counts:{awnings:used.length,people:crowd.length+wave.length,flags:PP.length},step(dt,cam,kart){wind.value+=dt;ct+=dt;if(zt++%8===0)for(const[I,d,n]of zones){const b=I.boundingSphere;zc.copy(b.center);const q=zc.distanceTo(cam.position)-b.radius;I.visible=n?q>=n*this.reach:q<d*this.reach}
+      for(const m of mf){const near=kart&&kart.off&&Math.hypot(kart.x-m.x,kart.y-m.y)<75;m.on=near?3:Math.max(0,m.on-dt);const w=m.on>0,go=m.james&&kart&&!w&&Math.hypot(kart.x-m.x,kart.y-m.y)<34&&kart.vx<15; // James waves the session away
+        m.c.material.color.set(w?'#ffd400':'#35b34a');m.g.rotation.z=w?Math.sin(ct*9)*.75:go?Math.sin(ct*6)*.6-.1:.25;}
       // move a few people each frame, nearest matter most
       for(let k=0;k<26&&all.length;k++){ph=(ph+1)%all.length;const[I,c,i,p,w]=all[ph];const dx=p.x-cam.position.x,dz=-p.y-cam.position.z;if(dx*dx+dz*dz>4900)continue;const me=I[Math.floor(i/c)],s=Math.sin(ct*(w?7:1.7)+p.t);Q.setFromEuler(E.set(0,p.a+s*(w?.10:.14),w?s*.07:0));M.compose(V.set(p.x,(p.h||0)+gz(p.x,p.y)+(w?Math.abs(s)*.10:0),-p.y),Q,S.setScalar(p.s));me.setMatrixAt(i%c,M);me.instanceMatrix.needsUpdate=true}}};
 }

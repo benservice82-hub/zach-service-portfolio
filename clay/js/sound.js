@@ -1,25 +1,39 @@
-// Engine, tyre and wind noise, made in the browser. Starts on the first tap.
+// Engine, tyres and wind. The engine is a set of short loops shaped by a recording of Zach's own Honda; the rest is made in the browser. Starts on the first tap.
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 export class Sound{
-  constructor(){this.on=true}
+  constructor(){this.on=true;this.loops=null}
+  // the loops can arrive before or after the first tap
+  give(J){this.J=J;if(this.cx)this.engine()}
   start(){
     if(this.cx){this.cx.resume?.();return}
-    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=new A();
-    const out=this.out=cx.createGain();out.gain.value=0;const comp=cx.createDynamicsCompressor();out.connect(comp);comp.connect(cx.destination);
-    // single-cylinder four-stroke: one bang every two turns, rich in harmonics
-    const n=48,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k++){im[k]=Math.exp(-k*.085)*(k%2?.9:1)*(k<3?.55:1);re[k]=Math.sin(k*1.7)*.35*Math.exp(-k*.07)}
-    const w=cx.createPeriodicWave(re,im);this.o=[0,1].map(i=>{const o=cx.createOscillator();o.setPeriodicWave(w);o.detune.value=i?7:-5;o.start();return o});
-    const sh=cx.createWaveShaper(),cv=new Float32Array(256);for(let i=0;i<256;i++)cv[i]=Math.tanh((i/127.5-1)*2.2);sh.curve=cv;
-    this.lp=cx.createBiquadFilter();this.lp.type='lowpass';this.lp.Q.value=.8;this.eg=cx.createGain();this.eg.gain.value=.0;
-    this.o.forEach(o=>o.connect(sh));sh.connect(this.lp);this.lp.connect(this.eg);this.eg.connect(out);
-    const b=cx.createBuffer(1,cx.sampleRate*2,cx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    const nz=(type,f,q)=>{const s=cx.createBufferSource();s.buffer=b;s.loop=true;const F=cx.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const g=cx.createGain();g.gain.value=0;s.connect(F);F.connect(g);g.connect(out);s.start();return{F,g}};
-    this.ty=nz('bandpass',900,3.5);this.sq=nz('bandpass',1350,9);this.ws=nz('bandpass',520,.7);this.o2=cx.createOscillator();this.o2.setPeriodicWave(w);this.o2.start();this.og=cx.createGain();this.og.gain.value=0;this.o2.connect(this.og);this.og.connect(sh);this.wd=nz('lowpass',640,.4);this.gr=nz('lowpass',240,.8);
+    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=new A(),sr=cx.sampleRate;
+    const out=this.out=cx.createGain();out.gain.value=0;const comp=cx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.16;out.connect(comp);comp.connect(cx.destination);
+    // open-air echo: a few early slaps off the banks, barriers and clubhouse, then a short soft tail
+    const L=Math.floor(sr*1.25),ir=cx.createBuffer(2,L,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/sr,k=.10+.75*Math.exp(-t*4);lp+=k*((Math.random()*2-1)-lp);d[i]=t<.012?0:lp*Math.exp(-t*5.2)*.55}
+      for(const[t,g]of[[.021,.8],[.037,-.62],[.058,.5],[.083,.42],[.121,-.34],[.176,.27],[.243,.2]]){const i0=Math.floor((t+(c?.0043:0)*(1+t*6))*sr);for(let i=0;i<90;i++)if(i0+i<L)d[i0+i]+=g*Math.exp(-i/16)*.55}}
+    const cv=cx.createConvolver();cv.buffer=ir;const wet=this.wet=cx.createGain();wet.gain.value=.26;cv.connect(wet);wet.connect(out);
+    this.eg=cx.createGain();this.eg.gain.value=0;this.lp=cx.createBiquadFilter();this.lp.type='lowpass';this.lp.Q.value=.6;this.eg.connect(this.lp);this.lp.connect(out);this.lp.connect(cv);
+    const b=cx.createBuffer(1,sr*3,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const nz=(type,f,q,echo)=>{const s=cx.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=Math.random();const F=cx.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const g=cx.createGain();g.gain.value=0;s.connect(F);F.connect(g);g.connect(out);if(echo)g.connect(cv);s.start(0,Math.random()*2);return{F,g}};
+    this.ty=nz('bandpass',900,3.5,1);this.sq=nz('bandpass',1350,9,1);this.ws=nz('bandpass',520,.7);this.gr=nz('lowpass',240,.8);
+    // wind: a low buffeting, a broad rush, and a thin whistle round the helmet
+    this.w1=nz('lowpass',300,.5);this.w2=nz('bandpass',900,.55);this.w3=nz('bandpass',2300,3.2);this.gust=[0,0,0];this.gt=[0,0,0];
+    if(this.J)this.engine();
   }
+  engine(){if(this.loops)return;const cx=this.cx,J=this.J;this.loops=J.l.map(q=>{const s=atob(q.b),n=s.length/2,b=cx.createBuffer(1,n,J.fs),d=b.getChannelData(0);for(let i=0;i<n;i++){let v=s.charCodeAt(i*2)|s.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;d[i]=v/32768}
+    const o=cx.createBufferSource();o.buffer=b;o.loop=true;const g=cx.createGain();g.gain.value=0;o.connect(g);g.connect(this.eg);o.start(0,Math.random()*b.duration);return{k:q.k,rpm:q.rpm,o,g}})}
   set(rpm,thr,slip,v,rough,live,x={slide:0,wall:0}){
-    if(!this.cx)return;const t=this.cx.currentTime,k=.04,f=rpm/120*1.12;this.o2.frequency.setTargetAtTime(f*2.003,t,.025);this.og.gain.setTargetAtTime(.10+.22*thr*Math.min(1,rpm/6000),t,k);const sl=Math.min(1,x.slide||0);this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.16*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
-    this.o.forEach(o=>o.frequency.setTargetAtTime(f,t,.025));this.lp.frequency.setTargetAtTime(500+rpm*.28+thr*1500,t,k);this.eg.gain.setTargetAtTime(.16+.2*thr,t,k);
+    if(!this.cx)return;const t=this.cx.currentTime,k=.04;
+    if(this.loops){const r=this.r=(this.r||rpm)+(rpm-(this.r||rpm))*.45,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.22;
+      for(const K of['on','off']){const A=this.loops.filter(q=>q.k===K),kg=K==='on'?Math.sqrt(clamp(T*1.15,0,1)):Math.sqrt(1-clamp(T*1.15,0,1));let j=0;while(j<A.length-2&&r>A[j+1].rpm)j++;const a=A[j],b=A[j+1],m=clamp((r-a.rpm)/(b.rpm-a.rpm),0,1);
+        for(const q of A){const w=q===a?Math.cos(m*Math.PI/2):q===b?Math.sin(m*Math.PI/2):0;q.g.gain.setTargetAtTime(w*kg,t,.03);q.o.playbackRate.setTargetAtTime(clamp(r/q.rpm,.5,1.8),t,.02)}}
+      this.eg.gain.setTargetAtTime(.62+.42*T,t,k);this.lp.frequency.setTargetAtTime((x.ob?5200:7500)*(.42+.58*T)+r*.2,t,k)}
+    const sl=Math.min(1,x.slide||0);this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.17*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
     this.ty.g.gain.setTargetAtTime(Math.min(.14,Math.max(0,slip-.75)*.25)*Math.min(1,v/8),t,k);this.ty.F.frequency.setTargetAtTime(620+v*14,t,k);
-    this.wd.g.gain.setTargetAtTime(Math.min(.24,v*v*.00040),t,k);this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*.5,t,k);
-    this.out.gain.setTargetAtTime(live&&this.on?.75:0,t,.06);
+    // gusts wander: each layer drifts towards a new strength every so often
+    for(let i=0;i<3;i++){if(Math.random()<[.05,.03,.02][i])this.gt[i]=Math.random();this.gust[i]+=(this.gt[i]-this.gust[i])*[.14,.06,.05][i]}
+    const q=clamp((v-6)/18.5,0,1.15),q2=q*q,near=x.ob?1.25:1;this.w1.g.gain.setTargetAtTime(.40*q2*(.55+.75*this.gust[0])*near,t,.06);this.w1.F.frequency.setTargetAtTime(190+v*13,t,k);this.w2.g.gain.setTargetAtTime(.21*q2*(.6+.6*this.gust[1])*near,t,.08);this.w2.F.frequency.setTargetAtTime(480+v*34+220*this.gust[1],t,.1);this.w3.g.gain.setTargetAtTime(.055*q2*q*(.3+this.gust[2])*near,t,.1);this.w3.F.frequency.setTargetAtTime(1500+v*42+350*this.gust[2],t,.12);
+    this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*.5,t,k);this.wet.gain.setTargetAtTime(.22+.10*(x.wall||0),t,.1);
+    this.out.gain.setTargetAtTime(live&&this.on?.85:0,t,.06);
   }
 }

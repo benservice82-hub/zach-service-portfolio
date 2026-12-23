@@ -25,7 +25,7 @@ function solve3(A,r){ // tiny Gaussian elimination
   return [M[0][3]/M[0][0],M[1][3]/M[1][1],M[2][3]/M[2][2]];
 }
 export class Kart{
-  constructor(P=GAME_KART){this.P={...P};this.aids=true;this.reset(0,0,0,0)}
+  constructor(P=GAME_KART){this.P={...P};this.aids=true;this.grade=[0,0];this.reset(0,0,0,0)}
   reset(x,y,yaw,v){Object.assign(this,{x,y,yaw,vx:v,vy:0,r:0,U:v,ax:0,ay:0,steer:0,thr:0,brk:0,rpm:0,N:[0,0,0,0],slip:[0,0,0,0],used:[0,0,0,0],lift:false,off:0,slide:0,beta:0,lock:0,surf:['tar','tar','tar','tar'],dist:0})}
   loads(ax,ay,d){
     const p=this.P,a=(1-p.f)*p.L,b=p.f*p.L,X=[a,a,-b,-b],Y=[p.tf/2,-p.tf/2,p.tr/2,-p.tr/2],K=[p.kf,p.kf,p.kr,p.kr],J=[1,-1,0,0].map(q=>q*p.jk*d*57.3/1000);
@@ -91,7 +91,8 @@ export class Kart{
       if(S>.05){const scrub=Math.abs(Fy*Math.sin(this.beta));Fx+=scrub*A.carry*S*(.35+.65*this.thr);Fy-=Math.sign(this.vy)*Math.min(Math.abs(this.vy)*60,p.m*2.2)*S}
     }
     const axb=Fx/p.m,ayb=Fy/p.m;
-    this.vx+=dt*(axb+this.r*this.vy);this.vy+=dt*(ayb-this.r*this.vx);this.r+=dt*Mz/p.Iz;
+    const[gx,gy]=this.grade,gf=G*(gx*c+gy*s),gl=G*(gy*c-gx*s); // up and down hill, and camber
+    this.vx+=dt*(axb-gf+this.r*this.vy);this.vy+=dt*(ayb-gl*(this.vx>1?1:0)-this.r*this.vx);this.r+=dt*Mz/p.Iz;
     if(this.vx<.3&&this.thr<.02){this.vx*=1-4*dt;this.vy*=1-8*dt;this.r*=1-8*dt}
     const k=1-Math.exp(-dt/.045);this.ax+=(axb-this.ax)*k;this.ay+=(ayb-this.ay)*k;
     this.yaw+=dt*this.r;const c2=Math.cos(this.yaw),s2=Math.sin(this.yaw);this.x+=dt*(this.vx*c2-this.vy*s2);this.y+=dt*(this.vx*s2+this.vy*c2);this.dist+=dt*Math.hypot(this.vx,this.vy);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lap Clay Pigeon</title>
-<meta name="claude:search" content="A 3D browser kart game. Drive a purple cadet kart round Clay Pigeon Raceway against the ghost of Zach Service's record lap. Steer by tilting a phone, with a thumb or with a keyboard. Lap timing with sectors, a live gap to the ghost, chase and onboard views.">
+<meta name="claude:search" content="A 3D browser kart game. Drive a purple cadet kart round Clay Pigeon Raceway against the ghost of Zach Service's record lap. Steer by tilting a phone, with a thumb or with a keyboard. Standing start from pole on the dummy grid, lap timing with sectors, a live gap to the ghost, chase and onboard views.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Clay Pigeon">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="theme-color" content="#0D0B12">
+<meta name="theme-color" content="#17111f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a1f66'/%3E%3Cpath d='M7 25V7h11v4h7v9H14v5z' fill='%23E6C35C'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
@@ -59,24 +59,46 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #go{background:rgba(32,110,66,.62)}
 .man #brake{right:calc(var(--sr) + 112px);width:88px}.man #steer{width:min(calc(100cqw - 252px),300px)}.tilt.man #brake{right:auto;left:var(--sl);width:104px}.man #steer::before,.man #steer::after{opacity:.4}
 #brake.on{background:#c7323a}#go.on{background:#2c9a5c}
-#menu{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(var(--st) + 8px) var(--sr) calc(var(--sb) + 6px) var(--sl);background:linear-gradient(180deg,rgba(13,11,18,0) 0,rgba(13,11,18,.3) 38%,rgba(13,11,18,.86) 62%,#0D0B12 88%)}
-#menu>div{width:100%;max-width:560px;margin:auto 0 0}
-h1{font:800 clamp(38px,11cqw,68px)/.98 "Archivo","Arial Black",sans-serif;font-stretch:80%;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
-#menu p{margin:0 0 16px;color:#dcd8e6;max-width:46ch}
-#menu p b{color:var(--gold);font-weight:500;font-variant-numeric:tabular-nums}
-#shr{position:absolute;right:var(--sr);top:var(--st);--claude-color:#fff;--claude-background:rgba(13,11,18,.62)}
-#play{display:block;width:100%;min-height:60px;border:0;border-radius:14px;background:var(--gold);color:#17120a;font:800 22px/1 "Archivo",sans-serif;font-stretch:90%}
-#restart{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;border:1.5px solid var(--line);background:rgba(23,20,31,.8);font-size:17px}
-.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:16px 0 0}
+/* menu: a slab of ink across the picture, cut on the slant of his side pods, edged like his livery */
+#menu{position:absolute;inset:0;overflow:hidden}
+.slab,.slab::before,.slab::after{position:absolute;inset:0;pointer-events:none}
+.slab{background:#17111f;clip-path:polygon(0 0,var(--a) 0,var(--b) 100%,0 100%);--a:52%;--b:37%}
+.slab::before,.slab::after{content:""}
+.slab::before{background:var(--gold);clip-path:polygon(calc(var(--a) - 1.0%) 0,calc(var(--a) - .4%) 0,calc(var(--b) - .4%) 100%,calc(var(--b) - 1.0%) 100%)}
+.slab::after{background:#6a28c4;clip-path:polygon(calc(var(--a) - 3.6%) 0,calc(var(--a) - 1.5%) 0,calc(var(--b) - 1.5%) 100%,calc(var(--b) - 3.6%) 100%)}
+#front,#panel{position:absolute;left:var(--sl);bottom:var(--sb);top:var(--st);display:flex;flex-direction:column;justify-content:center;gap:14px}
+#front{width:min(33cqw,520px)}
+#panel{width:min(100cqw - var(--sl) - var(--sr),640px);justify-content:center}
+#menu.open .slab{--a:100%;--b:78%}
+h1{font:900 clamp(34px,min(8cqw,17cqh),128px)/.86 "Archivo","Arial Black",sans-serif;font-stretch:70%;letter-spacing:-.005em;word-spacing:.14em;text-transform:uppercase;margin:0;transform:skewX(-9deg);transform-origin:0 100%;color:#fff;-webkit-text-stroke:clamp(5px,.7cqw,9px) #17111f;paint-order:stroke fill;text-shadow:clamp(3px,.42cqw,6px) clamp(3px,.42cqw,6px) 0 #6a28c4}
+h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
+#menu p{margin:0;color:#e6e1f0;max-width:36ch;font-size:clamp(15px,1.55cqw,21px)}
+#menu p b{color:var(--gold);font:800 1.06em "Archivo",sans-serif;font-stretch:88%;font-variant-numeric:tabular-nums}
+#shr{position:absolute;right:var(--sr);top:var(--st);--claude-color:#fff;--claude-background:#17111f}
+.plate{position:relative;isolation:isolate;border:0;background:#17111f;color:#17111f;min-height:54px;padding:0 26px;font:900 clamp(20px,2.1cqw,28px)/1 "Archivo",sans-serif;font-stretch:78%;text-transform:uppercase;letter-spacing:.01em;clip-path:polygon(0 0,100% 0,100% 58%,calc(100% - 20px) 100%,0 100%);text-align:left}
+.plate::before{content:"";position:absolute;inset:3px;z-index:-1;background:var(--f,var(--gold));clip-path:polygon(0 0,100% 0,100% 58%,calc(100% - 19px) 100%,0 100%)}
+.plate::after{content:"";position:absolute;right:26px;top:3px;bottom:3px;width:34px;z-index:-1;background:linear-gradient(100deg,transparent 30%,#fff 31%,#fff 48%,transparent 49%,transparent 60%,#fff 61%,#fff 72%,transparent 73%);opacity:.75}
+.plate:hover::before{filter:brightness(1.08)}.plate:active{transform:translateY(2px)}
+.plate:focus-visible{outline:none}.plate:focus-visible::before{box-shadow:inset 0 0 0 3px #17111f}
+#play{min-height:clamp(56px,8cqw,84px);font-size:clamp(28px,3.6cqw,46px);width:100%}
+.two{display:flex;gap:10px}.two .plate{flex:1;--f:#efeaf8;font-size:clamp(16px,1.5cqw,20px);min-height:46px;padding:0 16px}.two .plate::after{display:none}
+#panel .plate{align-self:flex-start;min-width:180px}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:0}
 .sets>div{display:grid;gap:5px}
-.sets span{font:600 14px/1 "Barlow Semi Condensed",sans-serif;color:var(--muted)}
-.seg{display:flex;border:1.5px solid var(--line);border-radius:11px;overflow:hidden;background:rgba(23,20,31,.85)}
-.seg button{flex:1;min-height:44px;border:0;background:none;font:600 16px/1.05 "Barlow Semi Condensed",sans-serif;color:var(--muted);padding:4px}
-.seg button[aria-pressed=true]{background:var(--brand);color:#120c1c}
-#keys{margin:14px 0 0!important;font-size:14px;color:var(--muted)!important}
-#load{position:absolute;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
-#load h1{margin:0}#bar{width:min(300px,70cqw);height:6px;border-radius:3px;background:#2a2040;overflow:hidden}#bar i{display:block;height:100%;width:3%;background:var(--gold)}
-@container (max-height:520px){#map{width:66px;height:106px}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#menu>div{max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;align-items:end}#menu p{margin-bottom:12px}h1{font-size:40px}.sets{margin-top:0;gap:8px 12px}.seg button{min-height:40px}#keys{display:none}#menu{background:linear-gradient(180deg,rgba(13,11,18,.1),rgba(13,11,18,.88) 45%,#0D0B12)}#play{min-height:52px}}
+.sets span{font:600 15px/1 "Barlow Semi Condensed",sans-serif;color:#cfc8df}
+.seg{display:flex;gap:3px}
+.seg button{flex:1;min-height:42px;border:0;background:#342a49;font:700 16px/1.05 "Barlow Semi Condensed",sans-serif;color:#d9d2ea;padding:4px;transform:skewX(-9deg)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#17111f}
+#keys{font-size:15px!important;color:#cfc8df!important;max-width:none!important}
+/* splash: Zach on the start line */
+#load{position:absolute;inset:0;background:#3f93df;transition:opacity .7s;overflow:hidden}#load.gone{opacity:0;pointer-events:none}
+#load img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+#load .strip{position:absolute;left:0;right:0;bottom:0;padding:26px var(--sr) var(--sb) var(--sl);background:#17111f;clip-path:polygon(0 26px,100% 0,100% 100%,0 100%);display:flex;align-items:center;gap:24px}
+#load h1{position:absolute;left:var(--sl);top:var(--st);font-size:clamp(34px,min(7.6cqw,18cqh),120px)}
+#bar{flex:1;height:14px;background:#3a2c55;transform:skewX(-24deg);overflow:hidden}#bar i{display:block;height:100%;width:3%;background:linear-gradient(90deg,#6a28c4 0,#6a28c4 calc(100% - 26px),#fff calc(100% - 26px),#fff calc(100% - 20px),var(--gold) calc(100% - 20px));transition:width .3s}
+#lmsg{white-space:nowrap;font-size:16px}
+@container (max-height:520px){#map{width:66px;height:106px}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#front{gap:10px}.sets{gap:7px 14px}.seg button{min-height:36px}.sets span{font-size:14px}#panel{gap:10px;width:min(100cqw - var(--sl) - var(--sr) - 40px,720px)}#panel.many .sets{grid-template-columns:repeat(3,minmax(0,1fr))}#keys{display:none}#load img{object-position:50% 74%}#load .strip{padding-top:20px}.plate{min-height:44px}}
+@container (max-aspect-ratio:1.15/1){.slab{clip-path:polygon(0 60%,100% 50%,100% 100%,0 100%)}.slab::before{clip-path:polygon(0 60.6%,100% 50.6%,100% 51.1%,0 61.1%)}.slab::after{clip-path:polygon(0 61.7%,100% 51.7%,100% 53%,0 63%)}#menu.open .slab{clip-path:none}#menu.open .slab::before,#menu.open .slab::after{display:none}#front{width:auto;right:var(--sr);justify-content:flex-end}h1{font-size:clamp(44px,13cqw,92px)}#load h1{font-size:clamp(44px,13cqw,110px)}}
 #hud .num,#hud #note,#hud .pad,#hud .lab,#hud #mph,#big{text-shadow:none;-webkit-text-stroke:3px #17111f;paint-order:stroke fill}#hud{text-shadow:none}#hud .bs{-webkit-text-stroke:0}</style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -90,12 +112,12 @@ h1{font:800 clamp(38px,11cqw,68px)/.98 "Archivo","Arial Black",sans-serif;font-s
   <div id="spd"><div id="mph" class="num">0</div><div class="lab">mph</div></div>
   <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden>Brake</div><div id="go" class="pad" hidden>Go</div>
 </div>
-<div id="menu" hidden><claude-share id="shr"></claude-share><div>
-  <section><h1 id="ttl">Lap Clay Pigeon</h1><p id="say">Zach Service’s record lap here is <b>39.431</b> in a Honda Cadet. Chase his ghost round, driving at his real speeds.</p>
-  <button id="play">Drive</button><button id="restart" hidden>Start again</button></section>
-  <section class="sets" id="sets"></section>
-</div></div>
-<div id="load"><h1>Lap Clay Pigeon</h1><div id="bar"><i></i></div><div class="lab" id="lmsg">Loading the track</div></div>
+<div id="menu" hidden><div class="slab"></div><claude-share id="shr"></claude-share>
+  <section id="front"><h1 id="ttl"><span>Lap Clay</span><span>Pigeon</span></h1><p id="say">Zach Service’s record here is <b>39.431</b> in a Honda Cadet. Leave the grid from pole, warm it up on the out lap, then chase his ghost.</p>
+  <button id="play" class="plate">Drive</button><div class="two"><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button></div></section>
+  <section id="panel" hidden><div class="sets" id="sets"></div><button id="done" class="plate">Done</button></section>
+</div>
+<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Drawing of Zach in his kart on the start line at Clay Pigeon, thumb up, with a winner’s cup beside him" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div></div></div>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

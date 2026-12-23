@@ -205,7 +205,8 @@ let dashT=0;function dash(dt,d){dashT-=dt;if(dashT>0)return;dashT=.1;const x=dx2
 
 // ---------- input ----------
 const key={},pad={steer:0,brake:0,go:0};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(e.repeat)return;key[k]=1;if(k==='c'){opt.view=opt.view==='chase'?'onboard':'chase';store.set('view',opt.view);sets()}if(k==='r'&&mode==='run')start();if(k==='p'||k==='escape'){mode==='run'?pause():mode==='pause'&&resume()}if(k==='enter'&&mode==='menu'&&document.activeElement===document.body)go()});
+const typing=e=>/^(INPUT|TEXTAREA)$/.test(e.target?.tagName||'');
+addEventListener('keydown',e=>{if(typing(e))return;const k=e.key.toLowerCase();if(/^arrow| /.test(k))e.preventDefault();if(e.repeat)return;key[k]=1;if(k==='c'){opt.view=opt.view==='chase'?'onboard':'chase';store.set('view',opt.view);sets()}if(k==='r'&&mode==='run')start();if(k==='p'||k==='escape'){mode==='run'?pause():mode==='pause'&&resume()}if(k==='enter'&&mode==='menu'&&document.activeElement===document.body)go()});
 addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);const letGo=()=>{sid=bid=gid=null;pad.steer=pad.brake=pad.go=0;$('steer').firstElementChild.style.transform='';ped()},drop=()=>{for(const k in key)key[k]=0;letGo()};addEventListener('blur',drop);addEventListener('pagehide',drop);
 let sid=null,sx=0,bid=null,gid=null;
 const c=$('c'),box=id=>{const q=$(id).getBoundingClientRect();if(!q.width)return null;const a=gp({clientX:q.left,clientY:q.top}),b=gp({clientX:q.right,clientY:q.bottom});return{l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),t:Math.min(a.y,b.y)}},inBox=(id,p,m)=>{const q=box(id);return q&&p.x>q.l-m&&p.x<q.r+m&&p.y>q.t-90};
@@ -251,7 +252,7 @@ function start(grid=false){snd.start();outLap=grid&&opt.from==='grid';runT=0;fps
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START)*PACE_());prog=START-N;lapT=(Gt(START)-GX().T)/PACE_()}
   valid=true;secs=[];sIdx=0;last=null;cnt=2.09;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':'<span>Brake as you turn in to slide, then hold it on the steering</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';snapCam=true;marks.count=mi=0;lastM.fill(null);layout()}
-function pause(){mode='pause';$('ttl').innerHTML='<span>Paused</span>';$('say').innerHTML=sayBest();$('play').textContent='Carry on';$('restart').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;$('play').focus({preventScroll:true})}
+function pause(){mode='pause';$('ttl').innerHTML='<span>Paused</span>';$('say').innerHTML=sayBest();$('play').textContent='Carry on';$('restart').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
 // targets: bronze and silver on the way to gold, which is beating Zach's record
@@ -261,7 +262,7 @@ function line(at){ // crossed the start line, `at` seconds ago
   if(lapOn){const t=lapT-at;secs.push(t);last=t;const s3=t-(secs[1]||0);
     if(valid&&prog>N*.98){const d=t-Gh.T;let h;if(t<Gh.T)h=`<span>${fmt(t)}. You beat Zach by ${Math.abs(d).toFixed(3)}!</span>`;else h=`<span>Last lap ${fmt(t)}</span>`;
       if(secs.length>=3){const s=[secs[0],secs[1]-secs[0],t-secs[1]],b=bestLap;h+='<span class="secs">'+s.map((x,i)=>`<i${!b||x<b[i]-1e-6?' class="pb"':''}>${x.toFixed(2)}</i>`).join(' ')+'</span>';bestLap=b?b.map((x,i)=>Math.min(x,s[i])):s;store.set('bestSec',bestLap)}
-      mine.keep(t);const was=medal(best);if(best==null||t<best){best=t;store.set('best',t);const m=medal(t);h+=m&&m!==was?`<span class="med ${m.toLowerCase()}">${m}!</span>`:'<span>Your best yet</span>';flash(t<Gh.T?'You beat Zach!':m&&m!==was?m+'!':fmt(t))}note(h,7)}
+      mine.keep(t);const was=medal(best);if(best==null||t<best){best=t;store.set('best',t);const m=medal(t);if(board)h+='<span>Pause to add it to the leaderboard</span>';h+=m&&m!==was?`<span class="med ${m.toLowerCase()}">${m}!</span>`:'<span>Your best yet</span>';flash(t<Gh.T?'You beat Zach!':m&&m!==was?m+'!':fmt(t))}note(h,7)}
     else note('<span class="bad">Lap not counted: all four wheels went off</span>',5)}
   lapOn=true;lapT=at;mine.R.i=-1;prog-=lapOn&&prog>=N?N:0;if(prog>N*.5)prog-=N;valid=true;secs=[];sIdx=0}
 function rescue(){place(Math.floor(((prog%N)+N)%N),7);valid=false;note(lapOn?'<span class="bad">Back on track. This lap won’t count</span>':'<span>Back on track</span>',4);snapCam=true}
@@ -405,6 +406,22 @@ function sets(){
   $('sets').innerHTML=rows.map(([l,k,o])=>`<div><span>${l}</span><div class="seg" role="group" aria-label="${l}">${o.map(([v,t],i)=>`<button data-k="${k}" data-i="${i}" aria-pressed="${k==='pace'?(own()?'me':opt.pace==='me'?1:opt.pace)===v:opt[k]===v}"${v==='me'&&!mine.L?' disabled title="Set a clean lap first"':''}>${t}</button>`).join('')}</div></div>`).join('')+(touch?(noTilt?'<p id="keys" style="grid-column:1/-1">To steer by tilting, open the game in Safari or Chrome. The Claude app doesn’t allow it.</p>':''):'<p id="keys" style="grid-column:1/-1">Arrow keys or WASD to drive, C changes the view, R starts again, P pauses.</p>');
   $('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(q=>q[1]===b.dataset.k),v=r[2][+b.dataset.i][0];opt[r[1]]=v;store.set(r[1],v);snd.on=opt.sound;sets();if(r[1]==='gfx')gfx();if(r[1]==='pace'&&mode==='pause'){restartOnly=true;$('play').textContent='Start again';$('restart').hidden=true}};
 }
+// ---------- leaderboard: only appears where data/board.json names a database ----------
+let board=null;const lapMs=()=>mine.L?Math.floor(mine.L.T*1000+1e-6):null,tms=ms=>fmt(ms/1000);
+const boardBtn=()=>{$('lead').hidden=!board};
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js');board=new Board(store,c);boardBtn()}).catch(()=>{});
+const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),bsay=(s,bad)=>{$('bmsg').textContent=s;$('bmsg').className=bad?'bad':''};
+function bform(){const t=lapMs(),s=board.me?.t,better=t&&(!s||t<s);$('bwhy').textContent=!t&&!s?'Set a clean lap first, then you can add it here.':better?(s?`You’ve gone quicker: ${tms(t)}. Send it to move up.`:`Your best clean lap is ${tms(t)}.`):`Your time on the board is ${tms(s)}. Go quicker to move up.`;$('bin').hidden=!better;$('bsend').hidden=!better;$('bsend').textContent=s?'Send new time':'Add my time';$('bdel').hidden=!s}
+async function bload(){$('bpos').textContent='Loading';try{const r=await board.load();$('btop').replaceChildren(...r.top.map((x,i)=>{const l=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span'),w=document.createElement('i');b.textContent=i+1;n.textContent=x.n;w.textContent=tms(x.t);if(x.u===board.me?.u)l.className='me';l.append(b,n,w);return l}));
+    $('bpos').textContent=r.pos?`You’re ${nth(r.pos)} of ${Math.max(r.all,r.pos)}.`:r.all?`${r.all} ${r.all===1?'driver':'drivers'} so far.`:'No times yet. Yours could be the first.'}
+  catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
+const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;if(o){bsay('');$('bnick').value=board.me?.n||'';$('binsta').value=board.me?.i||'';bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
+$('lead').onclick=()=>bopen(true);$('bdone').onclick=()=>bopen(false);
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js'),n=m.cleanName($('bnick').value),i=m.cleanInsta($('binsta').value),bad=m.badName(n)||(i&&!/^[a-z0-9._]{1,30}$/.test(i)?'That Instagram name doesn’t look right. Check it, or leave it empty.':'');if(bad){bsay(bad,true);return}
+  const t=lapMs(),L=mine.L;if(!t)return;$('bsend').disabled=true;bsay('Sending');
+  try{const lap=JSON.stringify([2,...['t','o','v','y'].map((k,j)=>{const q=[];for(let a=0;a<N;a+=4)q.push(Math.round(L[k][a]*[1000,100,10,100][j]));return q})]);await board.send(n,i,t,lap);bsay('Sent.');bform();await bload()}
+  catch(x){bsay(x.status===403?'The leaderboard didn’t accept that time.':'That didn’t send. Check your connection and try again.',true)}$('bsend').disabled=false};
+$('bdel').onclick=async()=>{const b=$('bdel');if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},4000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed.');bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};
 $('play').onclick=go;$('restart').onclick=()=>{restartOnly=false;start()};$('pause').onclick=pause;
 sets();gfx();mode='menu';if(best)$('say').innerHTML=`Zach Service’s record here is <b>39.431</b>. `+sayBest();$('hud').hidden=true;$('bar').firstElementChild.style.width='100%';$('lmsg').textContent='Ready';
@@ -415,4 +432,4 @@ world.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});scene.traverse(o=
 {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});try{R.compile(scene,cam,RT);R.compile(inkS,inkC)}catch(e){}hid.forEach(o=>o.visible=false)}
 requestAnimationFrame(frame);
 // for tests and, later, simulation runs
-window.CLAY={adapt,mine,line,get q(){return{pr,lite,settled}},gz,SC,snd,segs,me,lamps,THREE,hd,hintSet(i){hint=i},hold:false,K,T,D,tilt,gp,surfAt,side,puff,get rot(){return rot},opt,start:(g=true)=>start(g),stick,pad,get s(){return{mode,prog,lapT,lapOn,valid,best,last,hint,pr}},set auto(f){auto=f},tick(dt,fx){if(mode==='run'){if(cnt>0)cnt=0;sim(dt);if(fx)effects(dt,true)}},R,scene,cam};
+window.CLAY={adapt,get board(){return board},bopen,mine,line,get q(){return{pr,lite,settled}},gz,SC,snd,segs,me,lamps,THREE,hd,hintSet(i){hint=i},hold:false,K,T,D,tilt,gp,surfAt,side,puff,get rot(){return rot},opt,start:(g=true)=>start(g),stick,pad,get s(){return{mode,prog,lapT,lapOn,valid,best,last,hint,pr}},set auto(f){auto=f},tick(dt,fx){if(mode==='run'){if(cnt>0)cnt=0;sim(dt);if(fx)effects(dt,true)}},R,scene,cam};

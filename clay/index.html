@@ -88,7 +88,7 @@ h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
 .sets span{font:600 15px/1 "Barlow Semi Condensed",sans-serif;color:#cfc8df}
 .seg{display:flex;gap:3px}
 .seg button{flex:1;min-height:42px;border:0;background:#342a49;font:700 16px/1.05 "Barlow Semi Condensed",sans-serif;color:#d9d2ea;padding:4px;transform:skewX(-9deg)}
-.seg button[aria-pressed=true]{background:var(--gold);color:#17111f}
+.seg button:disabled{opacity:.45}.seg button[aria-pressed=true]{background:var(--gold);color:#17111f}
 #keys{font-size:15px!important;color:#cfc8df!important;max-width:none!important}
 /* splash: Zach on the start line */
 #load{position:absolute;inset:0;background:#3f93df;transition:opacity .7s;overflow:hidden}#load.gone{opacity:0;pointer-events:none}

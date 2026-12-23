@@ -1,0 +1,1 @@
+{"name": "Lap Clay Pigeon", "short_name": "Clay Pigeon", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0D0B12", "theme_color": "#0D0B12", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

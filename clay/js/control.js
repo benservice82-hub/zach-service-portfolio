@@ -1,0 +1,14 @@
+// Turns a thumb, key or stick position into a steering angle. No browser needed, so it can be tested on its own.
+// The whole travel covers only the lock that is useful at this speed: lots in the hairpin, a little on the straight.
+export const FEEL={gentle:{travel:1.3,curve:1.75,rate:1.5,tau:.075},normal:{travel:1.05,curve:1.55,rate:2.1,tau:.05},quick:{travel:.8,curve:1.3,rate:3.2,tau:.03}};
+// wheel angle that gives about 93% of full grip at each speed (m/s), measured from the kart model
+const LOCK=[[0,.44],[6,.38],[9,.22],[12,.18],[15,.155],[18,.127],[21,.10],[25,.072],[30,.055]];
+export const usefulLock=(P,v)=>{let i=1;while(i<LOCK.length-1&&v>LOCK[i][0])i++;const a=LOCK[i-1],b=LOCK[i],k=Math.min(1,Math.max(0,(v-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*k};
+export const travelPx=(w,h,feel)=>Math.min(170,Math.max(86,(h>w?w*.27:w*.15)))*FEEL[feel].travel;
+export class Stick{
+  constructor(){this.f=0;this.out=0}
+  reset(){this.f=this.out=0}
+  // raw -1..1 (left +). Returns the kart's steer input, -1..1 of full lock
+  step(dt,raw,P,v,feel){const q=FEEL[feel];this.f+=(raw-this.f)*(1-Math.exp(-dt/q.tau));const a=Math.abs(this.f),d=.03,u=a<d?0:(a-d)/(1-d);
+    const want=Math.sign(this.f)*Math.pow(u,q.curve)*usefulLock(P,v)/P.steerMax,m=dt*q.rate;this.out+=Math.max(-m,Math.min(m,want-this.out));return this.out}
+}

@@ -53,8 +53,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #sec .old{opacity:.8}#sec .neg em{color:#8df5bb}#sec .pur em,#sec .grn em{color:#fff}#sec .gold em{color:#17111f}#sec .hit::before{animation:hit .45s}@keyframes hit{0%{background:#fff}60%{background:#fff}100%{background:var(--p)}}
 #tr{position:absolute;right:var(--sr);top:var(--st);display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 #map{width:92px;height:148px;display:block}
-#pause{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:0;background:rgba(13,11,18,.62);display:grid;place-items:center}
-#pause i{width:16px;height:18px;border-inline:5px solid #fff}
+#tb{display:flex;gap:8px}#pause,#recs{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:0;background:rgba(13,11,18,.62);display:grid;place-items:center}
+#recs{color:#fff}#pause i{width:16px;height:18px;border-inline:5px solid #fff}
 #spd{position:absolute;left:50%;bottom:calc(var(--sb) + 4px);transform:translateX(-50%);text-align:center}
 .tch #spd{left:auto;right:calc(var(--sr) + 106px);transform:none;bottom:calc(var(--sb) + 4px);text-align:right}.tch.man #spd{right:calc(var(--sr) + 210px)}.tch.tilt.man #spd{right:calc(var(--sr) + 106px)}
 #mph{font-size:46px}
@@ -159,7 +159,7 @@ body.still #menu *{animation:none!important}
 <div id="hud" hidden>
   <div id="tl"><div id="time" class="num">0.000</div><div id="delta" class="num"></div><div id="note" class="lab"></div></div>
   <div id="sec" role="group" aria-label="Sector times"><div class="wait"><i></i><span>S1</span><b>–</b><em></em></div><div class="wait"><i></i><span>S2</span><b>–</b><em></em></div><div class="wait"><i></i><span>S3</span><b>–</b><em></em></div></div>
-  <div id="tr"><button id="pause" aria-label="Pause"><i></i></button><canvas id="map" aria-hidden="true"></canvas></div>
+  <div id="tr"><div id="tb"><button id="recs" aria-label="Fastest laps"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.8c0 3 1.2 4.7 3.6 5M17 5.5h3.2c0 3-1.2 4.7-3.6 5M12 14v3.5M8.5 20h7"/></svg></button><button id="pause" aria-label="Pause"><i></i></button></div><canvas id="map" aria-hidden="true"></canvas></div>
   <div id="big" class="num" aria-live="polite"></div>
   <div id="spd"><div id="mph" class="num">0</div><div class="lab">mph</div></div>
   <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden role="img" aria-label="Brake pedal"><i></i></div><div id="go" class="pad" hidden role="img" aria-label="Throttle pedal"><i></i></div>
@@ -167,7 +167,7 @@ body.still #menu *{animation:none!important}
 <div id="menu" hidden><div class="slab"><i></i></div><claude-share id="shr"></claude-share>
   <div class="now" aria-hidden="true"><i></i><i></i><i></i><i></i><span>Paddock Lounge</span></div>
   <section id="front"><div class="tag">Time attack</div><h1 id="ttl"><span>Lap Clay</span><span>Pigeon</span></h1><p id="say">Leave the grid from pole, warm it up on the out lap, then go for a time. Gold is <b>39.500</b>.</p>
-  <button id="play" class="plate">Drive</button><div class="two"><button id="lead" class="plate">Fastest laps</button><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button></div><button id="drv" type="button" hidden></button></section>
+  <button id="play" class="plate">Drive</button><div class="two"><button id="lead" class="plate">Fastest laps</button><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button><button id="home" class="plate" hidden>Main menu</button></div><button id="drv" type="button" hidden></button></section>
   <section id="who" hidden aria-labelledby="whoh"><h2 id="whoh">Who’s driving?</h2><form id="wform" autocomplete="off"><label for="wnick">Nickname</label><div class="wr"><input id="wnick" name="driver-nickname" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go"><button id="wgo" class="plate" type="submit">Drive</button></div><p id="wmsg" class="bad" role="alert"></p><div id="wold" role="group" aria-label="Drivers on this device"></div><p class="fine">Use a nickname, not your full name. It goes next to your laps.</p><p class="fine fs" hidden>For full screen on an iPhone, do this first: tap Share, then Add to Home Screen, and open the game from there.</p></form></section>
   <section id="board" hidden aria-label="Leaderboard"><div id="bcols"><div id="blist"><h2 id="bh">Leaderboard</h2><ol id="btop"></ol><p id="bpos" aria-live="polite"></p></div>
     <form id="bform" autocomplete="off"><p id="bwhy"></p><div id="bin"><label>Nickname<input id="bnick" maxlength="16" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label><label>Instagram (optional)<input id="binsta" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><p class="fine">Everyone sees the nickname and time, so don’t use your full name. Only Zach’s family can see the Instagram name. If you’re under 18, ask a parent first.</p></div>

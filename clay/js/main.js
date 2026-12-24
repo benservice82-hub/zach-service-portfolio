@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=6af6055e';
+import * as ART from './art.js?v=ed41b69e';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=6af6055e';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=6af6055e';
-import {Sound,Music} from './sound.js?v=6af6055e';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=6af6055e';
-import {Tilt,RANGE} from './tilt.js?v=6af6055e';
-import {dress} from './trackside.js?v=6af6055e';
-import {Quality,gfxPref} from './quality.js?v=6af6055e';
-import {Pool,weld} from './lod.js?v=6af6055e';
-import {rubberIn,lineData} from './rubber.js?v=6af6055e';
-import {land,H as gz,slope,landTex} from './land.js?v=6af6055e';
-import {country} from './country.js?v=6af6055e';
-import {badName,cleanName,nameKey} from './board.js?v=6af6055e';
-import {firstGo} from './hint.js?v=6af6055e';
-import './scale.js?v=6af6055e';
+import {Kart,GAME_KART,SURF} from './sim.js?v=ed41b69e';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=ed41b69e';
+import {Sound,Music} from './sound.js?v=ed41b69e';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ed41b69e';
+import {Tilt,RANGE} from './tilt.js?v=ed41b69e';
+import {dress} from './trackside.js?v=ed41b69e';
+import {Quality,gfxPref} from './quality.js?v=ed41b69e';
+import {Pool,weld} from './lod.js?v=ed41b69e';
+import {rubberIn,lineData} from './rubber.js?v=ed41b69e';
+import {land,H as gz,slope,landTex} from './land.js?v=ed41b69e';
+import {country} from './country.js?v=ed41b69e';
+import {badName,cleanName,nameKey} from './board.js?v=ed41b69e';
+import {firstGo} from './hint.js?v=ed41b69e';
+import './scale.js?v=ed41b69e';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -370,7 +370,7 @@ let acc=0;const H=1/480;
 // new slicks: glossy and very slippery off the dummy grid. They start to scrub in from halfway round the out lap and are matte black, with all their grip, before the line.
 // Only ever on the out lap: every timed lap has the same grip for everybody
 let scrub=1,wasIn=true;const MU0=K.P.mu,MR0=K.P.muR;
-function tyresIn(){const x=outLap&&!lapOn&&prog<0?clamp((prog/N+.52)/.44,0,1):1;scrub=x*x*(3-2*x);const g=scrub*.9+.1*clamp((prog/N+1.1)/.6,0,1);K.P.mu=MU0*lerp(.64,1,x>=1?1:g);K.P.muR=MR0*lerp(.93,1,scrub);ART.artU.shine.value=1-scrub;const now=x>=1;if(now&&!wasIn&&mode==='run')note('<span>Tyres are in. Next time past the line, it counts</span>',5);wasIn=now}
+function tyresIn(){const x=outLap&&!lapOn&&prog<0?clamp((prog/N+.52)/.44,0,1):1;scrub=x*x*(3-2*x);const g=scrub*.9+.1*clamp((prog/N+1.1)/.6,0,1);K.P.mu=MU0*lerp(.75,1,x>=1?1:g);K.P.muR=MR0*lerp(.95,1,scrub);ART.artU.shine.value=1-scrub;const now=x>=1;if(now&&!wasIn&&mode==='run')note('<span>Tyres are in. Next time past the line, it counts</span>',5);wasIn=now}
 function sim(dt){
   tyresIn();  acc+=Math.min(dt,.15);let n=0;
   while(acc>=H){acc-=H;n++;read(H);if(n%6===1){K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
@@ -576,7 +576,18 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);$('wnick').blur();who(false);drv
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=6af6055e');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=ed41b69e');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+// ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
+const toasts=[];let toastOn=false;
+function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
+  e.querySelector('b').textContent=x.n;e.querySelector('i').textContent=tms(x.t);e.querySelector('span').textContent=x.say;e.className='on'+(x.p===1?' top':'');setTimeout(()=>{e.className='';setTimeout(toast,350)},5200)}
+let newsWait=0,newsGap=10,newsBusy=false;
+async function news(){if(!board||!online||newsBusy||document.hidden||replay||(mode!=='run'&&mode!=='menu')||--newsWait>0)return;newsBusy=true;
+  try{const L=(await board.news()).filter(x=>x.u!==board.me?.u);newsGap=10;
+    if(L.length){online=await board.top(12);record();if(mode==='run'){for(const x of L.slice(-3)){if(badName(x.n))continue;const p=online.findIndex(y=>y.k===x.k)+1,ten=p>0&&p<=10;if(!x.again&&!ten)continue;
+      toasts.push({...x,p,say:p===1?'Fastest lap of all':x.again?ten?`New best, ${nth(p)} on the board`:'New personal best':`Into the top ten, ${nth(p)}`})}if(!toastOn)toast()}}
+  }catch(e){newsGap=Math.min(120,newsGap*2)}newsBusy=false;newsWait=newsGap}
+setInterval(news,1000);
 function nth(n){return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')}
 const nth_=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),bsay=(s,bad)=>{$('bmsg').textContent=s;$('bmsg').className=bad?'bad':''};
 // Your best clean lap goes on the leaderboard by itself, under the nickname you are driving as: when you set it, and when the game opens if it isn't there yet
@@ -595,7 +606,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=6af6055e'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ed41b69e'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

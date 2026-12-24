@@ -53,6 +53,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #sec{position:absolute;left:50%;top:var(--st);transform:translateX(-50%);display:flex;gap:4px;width:min(48cqw,560px,100cqw - var(--sr) - var(--sr) - 340px)}
 #sec>div{--p:#2a2338;--t:#fff;position:relative;flex:1;height:clamp(38px,4.6cqw,50px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;align-items:center;column-gap:7px;padding:4px 14px 7px 16px;isolation:isolate;color:var(--t);-webkit-text-stroke:0}
 #sec>div::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--p);transform:skewX(-12deg);border-bottom:4px solid #17111f;transition:background .15s}
+#toast{position:absolute;left:50%;top:calc(var(--st) + clamp(38px,4.6cqw,50px) + 10px);z-index:3;display:flex;align-items:center;gap:10px;max-width:min(62cqw,560px);padding:8px 16px 8px 18px;isolation:isolate;color:#fff;white-space:nowrap;-webkit-text-stroke:0;text-shadow:none;opacity:0;transform:translate(-50%,-14px);transition:opacity .22s,transform .28s cubic-bezier(.2,.9,.3,1.2)}
+#toast::before{content:"";position:absolute;inset:0;z-index:-1;background:#6a28c4;border:2px solid #17111f;border-left:6px solid #E6C35C;transform:skewX(-12deg)}#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{font:800 clamp(15px,1.7cqw,20px)/1.1 "Archivo",sans-serif;font-stretch:84%;overflow:hidden;text-overflow:ellipsis}#toast i{font:800 clamp(15px,1.7cqw,20px)/1.1 "Archivo",sans-serif;font-stretch:84%;font-style:normal;font-variant-numeric:tabular-nums;color:#ffd970}#toast span{font:600 clamp(13px,1.4cqw,16px)/1.1 "Barlow Semi Condensed",sans-serif}
+#toast.top{color:#17111f}#toast.top::before{background:#E6C35C;border-left-color:#6a28c4}#toast.top i{color:#17111f}
 #sec i{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:-1;background:#fff;transform:scaleX(0);transform-origin:0 50%}
 #sec span{font:700 clamp(13px,1.35cqw,16px)/1 "Barlow Semi Condensed",sans-serif;grid-row:1/3;opacity:.85}
 #sec b{font:800 clamp(15px,1.75cqw,21px)/1 "Archivo",sans-serif;font-stretch:84%;font-variant-numeric:tabular-nums;text-align:right}
@@ -93,7 +97,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #hint .sets2{display:flex;gap:10px;align-items:center;font-size:14px}
 #hint kbd{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;background:#efeaf8;color:#17111f;border-radius:6px;box-shadow:0 4px 0 #6a28c4;font:800 15px/1 "Archivo",sans-serif;font-stretch:80%}
 #hint kbd.wide{min-width:128px}
-@media (prefers-reduced-motion:reduce){#hint{animation:none}}
+@media (prefers-reduced-motion:reduce){#hint{animation:none}#toast{transition:none}}
 /* menu: a slab of ink across the picture, cut on the slant of his side pods, edged like his livery */
 #menu{position:absolute;inset:0;overflow:hidden}
 .slab,.slab::before,.slab::after{position:absolute;inset:0;pointer-events:none}
@@ -176,7 +180,7 @@ body.still #menu *{animation:none!important}
 @container (max-height:520px) and (max-width:700px) and (min-aspect-ratio:1.15/1){.two .plate{font-size:15px;padding:0 10px}}
 @container (max-aspect-ratio:1.15/1){#bcols{grid-template-columns:minmax(0,1fr)}.slab{clip-path:polygon(0 60%,100% 50%,100% 100%,0 100%)}.slab::before{clip-path:polygon(0 60.6%,100% 50.6%,100% 51.1%,0 61.1%)}.slab::after{clip-path:polygon(0 61.7%,100% 51.7%,100% 53%,0 63%)}#menu.open .slab{clip-path:none}#menu.open .slab::before,#menu.open .slab::after{display:none}#front{width:auto;right:var(--sr);justify-content:flex-end}h1{font-size:clamp(44px,13cqw,92px)}#load h1{font-size:clamp(44px,13cqw,110px)}}
 /* big windows: menu and head-up display drawn larger. --k comes from js/scale.js; sizes here are for k=1 so none of them may follow the window */
-[data-big] #front,[data-big] #who,[data-big] #panel,[data-big] #board,[data-big] #tl,[data-big] #tr,[data-big] #sec,[data-big] #big,[data-big] #hint>*,[data-big] #rep .rt,[data-big] #rback,[data-big] #hud:not(.tch) #spd{zoom:var(--k)}
+[data-big] #front,[data-big] #who,[data-big] #panel,[data-big] #board,[data-big] #tl,[data-big] #tr,[data-big] #sec,[data-big] #toast,[data-big] #big,[data-big] #hint>*,[data-big] #rep .rt,[data-big] #rback,[data-big] #hud:not(.tch) #spd{zoom:var(--k)}
 [data-big] #front{width:380px}[data-big] #front h1{font-size:68px;-webkit-text-stroke-width:7px;text-shadow:4px 4px 0 #6a28c4}[data-big] #menu p{font-size:17px}[data-big] #menu p.fine{font-size:15px}[data-big] .tag{font-size:15px}[data-big] #play{min-height:66px;font-size:38px}[data-big] .two .plate{font-size:18px}[data-big] .plate{font-size:22px}
 [data-big] #who{width:600px}[data-big] #who h2{font-size:42px}[data-big] #panel{width:860px}[data-big] #panel .sets{grid-template-columns:repeat(3,minmax(0,1fr))}
 [data-big] #board{width:960px}[data-big] #board h2{font-size:36px}[data-big] #board:not(.local) #bcols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}[data-big] #board:not(.local) #btop{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}[data-big] #board:not(.local) #bin{grid-template-columns:minmax(0,1fr)}
@@ -189,6 +193,7 @@ body.still #menu *{animation:none!important}
 <div id="stage">
 <canvas id="c" aria-label="Kart track, driven with touch or arrow keys"></canvas>
 <div id="hud" hidden>
+  <div id="toast" role="status" aria-live="polite"><b></b><i class="t"></i><span></span></div>
   <div id="tl"><div id="time" class="num">0.000</div><div id="delta" class="num"></div><div id="note" class="lab"></div></div>
   <div id="sec" role="group" aria-label="Sector times"><div class="wait"><i></i><span>S1</span><b>–</b><em></em></div><div class="wait"><i></i><span>S2</span><b>–</b><em></em></div><div class="wait"><i></i><span>S3</span><b>–</b><em></em></div></div>
   <div id="tr"><div id="tb"><button id="again" aria-label="Start again"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M18 2.5v4.6h-4.6"/></svg></button><button id="recs" aria-label="Fastest laps"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.8c0 3 1.2 4.7 3.6 5M17 5.5h3.2c0 3-1.2 4.7-3.6 5M12 14v3.5M8.5 20h7"/></svg></button><button id="pause" aria-label="Pause"><i></i></button></div><canvas id="map" aria-hidden="true"></canvas></div>
@@ -217,6 +222,6 @@ body.still #menu *{animation:none!important}
 const f=()=>{try{window.CLAY_CX??=new A();window.CLAY_CX.resume?.()}catch(e){}if(window.CLAY_CX)for(const k of K)removeEventListener(k,f,true);if(!off)lmsg.textContent='Loading the track'};for(const k of K)addEventListener(k,f,true);
 if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the track. Tap for music'})();
 </script>
-<script type="module" src="js/main.js?v=6af6055e"></script>
+<script type="module" src="js/main.js?v=ed41b69e"></script>
 </body>
 </html>

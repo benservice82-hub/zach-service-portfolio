@@ -34,6 +34,11 @@ export class Board{
   async top(n=10){const j=await this.call(`${this.fs}${this.db}:runQuery?key=${this.c.key}`,{structuredQuery:this.q({orderBy:[{field:{fieldPath:'t'},direction:'ASCENDING'}],limit:n})});
     const seen=new Set();return j.filter(x=>x.document).map(x=>this.row(x.document)).filter(x=>!seen.has(x.k)&&!!seen.add(x.k))}
   row(d){const f=d.fields;return{k:decodeURIComponent(d.name.split('/').pop()),u:f.u?.stringValue,n:String(f.nick?.stringValue||'').slice(0,16),t:+f.t?.integerValue}}
+  // times that have gone up since the last look, by the database's own clock. An empty look costs one read, so it can be done every few seconds
+  async news(){const f={fieldPath:'at'},run=q=>this.call(`${this.fs}${this.db}:runQuery?key=${this.c.key}`,{structuredQuery:this.q(q)}),at=x=>x.document.fields.at.timestampValue;
+    if(!this.seen){const j=(await run({orderBy:[{field:f,direction:'DESCENDING'}],limit:1})).filter(x=>x.document);this.seen=j.length?at(j[0]):'2026-01-01T00:00:00Z';return[]}
+    const j=(await run({where:{fieldFilter:{field:f,op:'GREATER_THAN',value:{timestampValue:this.seen}}},orderBy:[{field:f,direction:'ASCENDING'}],limit:6})).filter(x=>x.document);if(j.length)this.seen=at(j[j.length-1]);
+    return j.map(x=>({...this.row(x.document),again:x.document.createTime!==x.document.updateTime}))}   // again: the name was already on the board, so this beat its own best
   // the one time held under this driver's name, whoever's phone it came from
   async entry(){const k=this.key,r=await fetch(`${this.fs}${this.db}/names/${encodeURIComponent(k)}?key=${this.c.key}`);if(!r.ok&&r.status!==404)throw Error(r.status);const e=r.ok?this.row(await r.json()):null;if(k===this.key)this.ent=e;return e}
   async count(t){const where=t==null?{}:{where:{fieldFilter:{field:{fieldPath:'t'},op:'LESS_THAN',value:{integerValue:String(t)}}}};

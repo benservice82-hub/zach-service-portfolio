@@ -6,7 +6,7 @@ export class Sound{
   give(J){this.J=J;if(this.cx)this.engine()}
   start(){
     if(this.cx){this.cx.resume?.();return}
-    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=new A(),sr=cx.sampleRate;
+    const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=window.CLAY_CX||new A(),sr=cx.sampleRate;cx.resume?.();
     const out=this.out=cx.createGain();out.gain.value=0;const comp=cx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.16;out.connect(comp);comp.connect(cx.destination);
     // open-air echo: a few early slaps off the banks, barriers and clubhouse, then a short soft tail
     const L=Math.floor(sr*1.25),ir=cx.createBuffer(2,L,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/sr,k=.10+.75*Math.exp(-t*4);lp+=k*((Math.random()*2-1)-lp);d[i]=t<.012?0:lp*Math.exp(-t*5.2)*.55}
@@ -43,12 +43,15 @@ export class Sound{
 
 // The menu tune. It is our own, written for this game. The file holds a little extra at both ends so the loop can turn round inside it without a gap.
 export class Music{
-  constructor(snd,url){this.s=snd;this.url=url;this.on=true;this.want=0}
+  // len: seconds in one pass of the loop. The file is fetched straight away so that the first tap has something to play
+  constructor(snd,url,len,heard){this.s=snd;this.len=len;this.heard=heard;this.on=true;this.want=0;this.raw=null;this.url=url}
+  fetch(){return this.raw??=fetch(this.url).then(r=>r.arrayBuffer()).catch(()=>{this.raw=null})}
   // k: how loud, 0 to stop; muffled when the game is paused behind it
   play(k,muffled=false){this.want=k;this.muf=muffled;const cx=this.s.cx;if(!cx)return;
     if(!this.g){this.g=cx.createGain();this.g.gain.value=0;this.f=cx.createBiquadFilter();this.f.type='lowpass';this.f.frequency.value=18000;this.f.Q.value=.3;this.f.connect(this.g);this.g.connect(cx.destination)}
-    const lv=this.on?k:0,t=cx.currentTime;if(lv&&!this.buf&&!this.ld){this.ld=fetch(this.url).then(r=>r.arrayBuffer()).then(b=>new Promise((y,n)=>cx.decodeAudioData(b,y,n))).then(b=>{this.buf=b;this.play(this.want,this.muf)}).catch(()=>{this.ld=null})}
-    if(lv&&this.buf&&!this.src){const o=this.src=cx.createBufferSource();o.buffer=this.buf;o.loop=true;o.loopStart=.2;o.loopEnd=64.2;o.connect(this.f);o.start(0,.27)}
+    const lv=this.on?k:0,t=cx.currentTime;if(lv&&!this.buf&&!this.ld){this.ld=this.fetch().then(b=>new Promise((y,n)=>cx.decodeAudioData(b,y,n))).then(b=>{this.buf=b;this.raw=null;this.play(this.want,this.muf)}).catch(()=>{this.ld=null})}
+    if(lv&&this.buf&&!this.src){const o=this.src=cx.createBufferSource();o.buffer=this.buf;o.loop=true;o.loopStart=.2;o.loopEnd=.2+this.len;o.connect(this.f);o.start(0,.27)}
+    if(lv&&this.src&&cx.state==='running'&&!this.told){this.told=true;this.heard?.()}
     this.g.gain.setTargetAtTime(lv,t,lv?.25:.18);this.f.frequency.setTargetAtTime(muffled?700:18000,t,.12);
     clearTimeout(this.tm);if(!lv&&this.src)this.tm=setTimeout(()=>{if(this.src&&!(this.on&&this.want)){this.src.stop();this.src=null}},1400)}
 }

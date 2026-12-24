@@ -265,7 +265,12 @@ function read(dt){
 }
 
 // ---------- lap ----------
-const K=new Kart(),snd=new Sound(),tune=new Music(snd,'data/menu.mp3');snd.on=opt.sound;tune.on=opt.music;fetch('data/engine.json').then(q=>q.json()).then(J=>snd.give(J)).catch(()=>{});
+const K=new Kart(),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
+  TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??o[Math.floor(Math.random()*o.length)];store.set('tune',i);return TUNES[i]})(),
+  tune=new Music(snd,pickT[0],pickT[2],()=>{const n=$('now');n.lastElementChild.textContent=pickT[1];n.hidden=false;n.classList.toggle('top',$('menu').hidden)});snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
+// Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
+const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
+fetch('data/engine.json').then(q=>q.json()).then(J=>snd.give(J)).catch(()=>{});
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,stuck=0,rough=0,bestLap=pget('bestSec',null);
@@ -286,7 +291,7 @@ async function go(){if(asking)return;if(!nick){who(true);return}snd.start();if(t
 let wiping=false;function wipe(f){if(calm||window.CLAY_QUICK){f?.();return}if(wiping)return;wiping=true;const w=$('wipe');w.hidden=false;w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{try{f?.()}finally{wiping=false}},f?400:0);setTimeout(()=>{if(!wiping)w.hidden=true},950)}
 let noTilt=false,upT=0;
 const P1=SC.grid.find(g=>g[2]===2&&g[3]===0),GA=Math.atan2(-.848,-.53);let outLap=false;
-function start(grid=false){snd.start();tune.play(0);outLap=grid&&opt.from==='grid';runT=0;fpsT=fpsN=0;lapOn=false;
+function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=grid&&opt.from==='grid';runT=0;fpsT=fpsN=0;lapOn=false;
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
   valid=true;secs=[];sIdx=0;last=null;cnt=2.09;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':touch?'<span>Brake: slide up to press harder, down to ease off. All the way up locks the rear</span>':'<span>Down arrow brakes and eases off when you let go. Space locks the rear, to start a slide</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';snapCam=true;marks.count=mi=0;lastM.fill(null);layout()}
@@ -543,7 +548,7 @@ function home(){if(wiping)return;const f=()=>{mode='menu';lapOn=false;outLap=fal
 const ready=()=>{if(!$('menu').hidden||wiping)return;const live=$('load').classList.contains('live');if(live){snd.start();tune.play(MV);if(!calm)wipe(()=>{})}
   setTimeout(()=>{$('menu').hidden=false;if(air)air.menu=true;$('load').classList.add('gone');$('play').focus({preventScroll:true});setTimeout(()=>$('load').hidden=true,800)},live&&!calm?400:0)};
 $('load').onclick=()=>{if($('load').classList.contains('live'))ready()};
-const lift=()=>{if(window.CLAY_QUICK){document.body.classList.add('still');setTimeout(ready,300);return}$('load').classList.add('live');$('ps').firstElementChild.textContent=touch?'Tap to start':'Press start';if(air&&!calm)air.go=true;clock=Gh.T-10.6};
+const lift=()=>{if(!window.CLAY_QUICK&&(snd.cx||navigator.userActivation?.hasBeenActive||navigator.getAutoplayPolicy?.('audiocontext')==='allowed'))wake();if(window.CLAY_QUICK){document.body.classList.add('still');setTimeout(ready,300);return}$('load').classList.add('live');$('ps').firstElementChild.textContent=touch?'Tap to start':'Press start';if(air&&!calm)air.go=true;clock=Gh.T-10.6};
 let padWas=true;const padPress=()=>{let d=false;for(const g of navigator.getGamepads?.()||[])if(g?.connected&&(g.buttons[0]?.pressed||g.buttons[9]?.pressed))d=true;const r=d&&!padWas;padWas=d;return r};
 document.addEventListener('visibilitychange',()=>{const c=snd.cx;if(!c)return;document.hidden?c.suspend?.():c.resume?.()});
 if(touch)tilt.probe().then(q=>{if(q==='no'&&!tilt.on){noTilt=true;sets()}});

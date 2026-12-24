@@ -114,7 +114,7 @@ h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
 #play::after{animation:glint 2s 1.2s ease-in-out infinite}@keyframes glint{0%,55%{transform:translateX(0)}70%{transform:translateX(26px);opacity:0}71%{transform:translateX(-60cqw);opacity:0}72%{opacity:.75}100%{transform:none}}
 body.still #menu *{animation:none!important}
 /* what's playing */
-.now{position:absolute;right:var(--sr);bottom:var(--sb);display:flex;align-items:flex-end;gap:3px;height:34px;padding:9px 16px 9px 14px;background:#17111f;color:#efeaf8;transform:skewX(-9deg);box-shadow:-6px 0 0 var(--gold);font:700 15px/16px "Barlow Semi Condensed",sans-serif;animation:nowin .5s 1s cubic-bezier(.16,1.18,.32,1) both,nowout .4s 7s ease-in forwards}.now span{margin-left:8px}
+.now.top{bottom:auto;top:calc(var(--st) + 4px)}.now{pointer-events:none;position:absolute;right:var(--sr);bottom:var(--sb);display:flex;align-items:flex-end;gap:3px;height:34px;padding:9px 16px 9px 14px;background:#17111f;color:#efeaf8;transform:skewX(-9deg);box-shadow:-6px 0 0 var(--gold);font:700 15px/16px "Barlow Semi Condensed",sans-serif;animation:nowin .5s .3s cubic-bezier(.16,1.18,.32,1) both,nowout .4s 6.5s ease-in forwards}.now span{margin-left:8px}
 .now i{width:4px;height:16px;background:#b48cf5;transform-origin:50% 100%;animation:eq .5s ease-in-out infinite alternate}.now i:nth-child(2){animation-delay:-.31s;background:var(--gold)}.now i:nth-child(3){animation-delay:-.17s}.now i:nth-child(4){animation-delay:-.42s;background:#fff}@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
 .mute .now{display:none}@keyframes nowin{from{translate:130% 0}to{translate:0 0}}@keyframes nowout{to{translate:130% 0}}
 @media (prefers-reduced-motion:reduce){#menu *,#load *,#wipe *{animation:none!important;transition:none!important}.now{display:none}}
@@ -165,7 +165,6 @@ body.still #menu *{animation:none!important}
   <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden role="img" aria-label="Brake pedal"><i></i></div><div id="go" class="pad" hidden role="img" aria-label="Throttle pedal"><i></i></div>
 </div>
 <div id="menu" hidden><div class="slab"><i></i></div><claude-share id="shr"></claude-share>
-  <div class="now" aria-hidden="true"><i></i><i></i><i></i><i></i><span>Paddock Lounge</span></div>
   <section id="front"><div class="tag">Time attack</div><h1 id="ttl"><span>Lap Clay</span><span>Pigeon</span></h1><p id="say">Leave the grid from pole, warm it up on the out lap, then go for a time. Gold is <b>39.500</b>.</p>
   <button id="play" class="plate">Drive</button><div class="two"><button id="lead" class="plate">Fastest laps</button><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button><button id="home" class="plate" hidden>Main menu</button></div><button id="drv" type="button" hidden></button></section>
   <section id="who" hidden aria-labelledby="whoh"><h2 id="whoh">Who’s driving?</h2><form id="wform" autocomplete="off"><label for="wnick">Nickname</label><div class="wr"><input id="wnick" name="driver-nickname" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go"><button id="wgo" class="plate" type="submit">Drive</button></div><p id="wmsg" class="bad" role="alert"></p><div id="wold" role="group" aria-label="Drivers on this device"></div><p class="fine">Use a nickname, not your full name. It goes next to your laps.</p><p class="fine fs" hidden>For full screen on an iPhone, do this first: tap Share, then Add to Home Screen, and open the game from there.</p></form></section>
@@ -175,8 +174,15 @@ body.still #menu *{animation:none!important}
   <section id="panel" hidden><div class="sets" id="sets"></div><p class="fine fs" hidden>For full screen on an iPhone, tap Share, then Add to Home Screen, and open the game from there.</p><button id="done" class="plate">Done</button></section>
 </div>
 <div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Clay Pigeon Raceway from the air: the circuit, clubhouse and paddock, with Dorset fields beyond" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><button id="ps"><span>Press start</span></button><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div><div class="tick" id="tick" aria-hidden="true"></div></div></div>
+<div class="now" id="now" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div>
 <div id="wipe" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 </div>
+<script>
+// a phone only allows sound after a touch, and the touch may come while the track is still loading: keep it for later
+(()=>{const A=window.AudioContext||window.webkitAudioContext,K=['pointerup','touchend','keydown'];if(!A)return;let off=false;try{off=localStorage.getItem('clay.music')==='false'}catch(e){}
+const f=()=>{try{window.CLAY_CX??=new A();window.CLAY_CX.resume?.()}catch(e){}if(window.CLAY_CX)for(const k of K)removeEventListener(k,f,true);if(!off)lmsg.textContent='Loading the track'};for(const k of K)addEventListener(k,f,true);
+if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the track. Tap for music'})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

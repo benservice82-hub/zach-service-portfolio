@@ -13,7 +13,7 @@ export const HONDA_CADET={
 };
 // The game's own version of the kart: the same chassis and tyres underneath, tuned to be fun. More shove out of corners, tyres that let go
 // gently and keep pulling while they slide, and a slide you start with the brake and steer with the wheel. HONDA_CADET above stays true to life.
-export const GAME_KART={...HONDA_CADET,mu:1.41,C:1.22,stR:1.05,stF:1.3,muF:1.05,muR:1.165,brakeMax:900,kf:18e3,kr:13e3,jk:.3,weave:12,bind:.12,rot:13,rotB:.085,hold:24,arc:{turn:9,hold:7,angle:.41,carry:.72},sc:{help:.4,cs:.3,lock:.25,free:.95,sl:.7,damp:.45},
+export const GAME_KART={...HONDA_CADET,mu:1.41,C:1.22,stR:1.05,stF:1.3,muF:1.05,muR:1.165,brakeMax:900,kf:18e3,kr:13e3,jk:.3,weave:12,bind:.12,rot:13,rotB:.085,hold:24,slow:[.11,.8,.8],arc:{turn:9,hold:7,angle:.41,carry:.72},sc:{help:.4,cs:.3,lock:.25,free:.95,sl:.7,damp:.45},
   eng:[[0,395],[6,392],[10,378],[14,350],[17.5,314],[19,288],[20.5,248],[22.5,232],[23.5,220],[24.5,200],[25.3,155],[26.5,50],[27.5,0],[60,-60]]};
 export const SURF={tar:{mu:1,drag:0},kerb:{mu:1.05,drag:.013},conc:{mu:.95,drag:.002},dirt:{mu:.92,drag:.008},sausage:{mu:.68,drag:.14},grass:{mu:.5,drag:.11}};
 // how much brake the rear will take for a given share of the useful lock
@@ -62,6 +62,7 @@ export class Kart{
       const go=clamp((v-5)/4,0,1),same=u*-this.beta>0,over=this.brk-brakeRoom(Math.abs(u)),ask=over>0;
       if(ask)this.slide=Math.min(1,this.slide+dt*clamp(1.2+over*10,1.2,6)*go);else this.slide=Math.max(0,this.slide-dt*(Math.abs(u)<.16?4.2:!same&&Math.abs(this.beta)>.1?5:this.thr>.4?.42:1.6)-(go<.3?dt*3:0));
       const cs=this.aids?.75:sc.cs;if(this.slide>.05)want=want*(1-this.slide*cs)+clamp(-Math.atan2(-this.vy-this.r*a,Math.max(v,3))*.9,-p.steerMax,p.steerMax)*this.slide*cs}
+    const slow=p.slow?clamp((18-this.vx)/7,0,1):0; // hairpin pace: the front end bites harder and the kart answers quicker
     this.steer+=clamp(want-this.steer,-dt*(p.arc?7:4.5),dt*(p.arc?7:4.5));
     const d=this.steer,N=this.N=this.loads(this.ax,this.ay,d);
     let Fx=0,Fy=0,Mz=0,offN=0;const w=[];
@@ -72,7 +73,7 @@ export class Kart{
     this.off=offN;this.dirt=offN?Math.min(1,this.dirt+dt*offN*.45):Math.max(0,this.dirt-dt/3.2); // grass on the tyres takes a few seconds to clean off
     // front
     for(let i=0;i<2;i++){const q=w[i],di=d+(i?-1:1)*.3*p.tf*d*d/p.L*Math.sign(1),cc=Math.cos(di),ss=Math.sin(di),lu=q.u*cc+q.v*ss,lv=-q.u*ss+q.v*cc,den=Math.max(Math.abs(lu),2.2);
-      const f=this.tyre(0,-lv/den,N[i],q.S.mu*q.m*(p.muF||1),p.syp/(p.stF||1));const rr=-(p.roll+q.S.drag)*N[i]*clamp(lu/1,-1,1);const fx=f[0]+rr,X1=fx*cc-f[1]*ss,Y1=fx*ss+f[1]*cc;Fx+=X1;Fy+=Y1;Mz+=X[i]*Y1-Y[i]*X1;this.slip[i]=f[2];}
+      const f=this.tyre(0,-lv/den,N[i],q.S.mu*q.m*(p.muF||1)*(1+(p.slow?.[0]||0)*slow*(1-clamp((this.brk-.45)/.2,0,1))),p.syp/(p.stF||1));const rr=-(p.roll+q.S.drag)*N[i]*clamp(lu/1,-1,1);const fx=f[0]+rr,X1=fx*cc-f[1]*ss,Y1=fx*ss+f[1]*cc;Fx+=X1;Fy+=Y1;Mz+=X[i]*Y1-Y[i]*X1;this.slip[i]=f[2];}
     // rear: one axle speed U for both wheels; stiff, so step it implicitly
     let drive=lerpT(p.eng,Math.max(0,this.U))*this.thr*(!this.aids&&p.arc&&this.U>2.5?.70+.30*clamp((this.U-3.5)/6,0,1):1)-(1-this.thr)*clamp(this.U*3.2,0,60);
     let brake=this.brk*p.brakeMax;
@@ -88,11 +89,11 @@ export class Kart{
       const A=p.arc,v=this.vx,path=this.ay/v,S=this.slide,onG=1-Math.min(1,offN/3)*.25,k=clamp((v-1)/3,0,1)*onG*help;
       const bT=-this.want*A.angle*S,rS=path+A.hold*(this.beta-bT),lim=1.06*p.mu*G/v,rN=clamp(v*Math.tan(clamp(this.steer,-.4,.4))/(p.L+.0045*v*v),-lim,lim);
       const str=this.brk>.3&&p.weave?1-clamp((Math.abs(this.want)-.18)/.22,0,1):0,free=clamp((Math.abs(this.beta)-.10)/.14,0,1)*(1-str),rT=str*this.beta*(5+22*this.lock)+rN*(1-S)*(1-free)+(S>0||free>0?rS*Math.max(S,free):0);
-      Mz+=p.Iz*k*(this.aids?1:(1-free*sc.free)*(1-S*sc.sl))*(A.turn*(1+S*1.1+str*this.lock*9))*(clamp(rT,-4,4)-this.r); // with help off the hand lets go once it slides
+      Mz+=p.Iz*k*(this.aids?1:(1-free*sc.free)*(1-S*sc.sl))*(A.turn*(1+S*1.1+str*this.lock*9+(p.slow?.[1]||0)*slow*(1-str)))*(clamp(rT,-4,4)-this.r); // with help off the hand lets go once it slides
       // past the point where the fronts are giving all they have, more wheel swings the back round instead of scrubbing the nose wide. It fades as
       // the kart gets to a few degrees of slide, and under the brakes, so it turns the kart in and never spins it
       if(p.rot){const u=Math.abs(this.want),g=Math.sign(this.want||1),b=-this.beta*g,w=p.Iz*g*k*(1-S);
-        Mz+=w*p.rot*clamp((u-.5)/.45,0,1)*clamp((p.rotB-b)/.05,-.6,1)*(1-clamp((this.brk-.1)/.3,0,1));
+        Mz+=w*p.rot*(1+(p.slow?.[2]||0)*slow)*clamp((u-.5)/.45,0,1)*clamp((p.rotB-b)/.05,-.6,1)*(1-clamp((this.brk-.1)/.3,0,1));
         // easing the brake off into a corner must not throw it round: up to about half brake the back is caught as it steps out. Any harder and you are on your own
         Mz-=w*(p.hold||0)*clamp((b-.07)/.06,0,1.6)*clamp((this.brk-.08)/.1,0,1)*(1-clamp((this.brk-.42)/.14,0,1))}
       if(p.weave&&this.brk>.3){const q=this.dist,hunt=Math.sin(q*.33+this.y*.05)*.62+Math.sin(q*.71+1.7)*.34+Math.sin(q*1.9)*.16,w8=clamp((this.brk-.3)/.7,0,1);Mz+=p.Iz*p.weave*w8*(1+2.5*this.lock)*hunt*clamp((v-3)/6,0,1)*(1-S)}

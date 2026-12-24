@@ -15,7 +15,7 @@ const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k
 const store={get(k,d){try{const v=localStorage.getItem('clay.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('clay.'+k,JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const opt={view:store.get('view','chase'),aids:store.get('aids',true),sound:store.get('sound',true),music:store.get('music',true),pedal:store.get('pedal','auto'),feel:store.get('feel','normal'),ctl:store.get('ctl','tilt'),gfx:store.get('gfx','full'),fx:store.get('fx',true),from:store.get('from','grid')};
+const opt={view:store.get('view','chase'),aids:store.get('aids',true),sound:store.get('sound',true),music:store.get('music',true),pedal:store.get('pedal','man'),feel:store.get('feel','normal'),ctl:store.get('ctl','thumb'),gfx:store.get('gfx','full'),fx:store.get('fx',true),from:store.get('from','grid')};
 const fmt=t=>{if(t==null)return'';const m=Math.floor(t/60),s=t-m*60;return m?`${m}:${s.toFixed(3).padStart(6,'0')}`:s.toFixed(3)};
 const sgn=d=>(d<0?'−':'+')+Math.abs(d).toFixed(2);
 

@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=ed41b69e';
+import * as ART from './art.js?v=a8a83121';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=ed41b69e';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=ed41b69e';
-import {Sound,Music} from './sound.js?v=ed41b69e';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ed41b69e';
-import {Tilt,RANGE} from './tilt.js?v=ed41b69e';
-import {dress} from './trackside.js?v=ed41b69e';
-import {Quality,gfxPref} from './quality.js?v=ed41b69e';
-import {Pool,weld} from './lod.js?v=ed41b69e';
-import {rubberIn,lineData} from './rubber.js?v=ed41b69e';
-import {land,H as gz,slope,landTex} from './land.js?v=ed41b69e';
-import {country} from './country.js?v=ed41b69e';
-import {badName,cleanName,nameKey} from './board.js?v=ed41b69e';
-import {firstGo} from './hint.js?v=ed41b69e';
-import './scale.js?v=ed41b69e';
+import {Kart,GAME_KART,SURF} from './sim.js?v=a8a83121';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=a8a83121';
+import {Sound,Music} from './sound.js?v=a8a83121';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=a8a83121';
+import {Tilt,RANGE} from './tilt.js?v=a8a83121';
+import {dress} from './trackside.js?v=a8a83121';
+import {Quality,gfxPref} from './quality.js?v=a8a83121';
+import {Pool,weld} from './lod.js?v=a8a83121';
+import {rubberIn,lineData} from './rubber.js?v=a8a83121';
+import {land,H as gz,slope,landTex} from './land.js?v=a8a83121';
+import {country} from './country.js?v=a8a83121';
+import {badName,cleanName,nameKey} from './board.js?v=a8a83121';
+import {firstGo} from './hint.js?v=a8a83121';
+import './scale.js?v=a8a83121';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -244,7 +244,7 @@ vec4 bone(vec3 p){float s=p.z<0.?-1.:1.;vec3 e=vec3(${AR.E.map(v=>v.toFixed(4)).
     o.material=o.material.clone();o.material.onBeforeCompile=bend;const gk='arms'+(ghost?1:0);o.material.customProgramCacheKey=()=>gk;o.frustumCulled=false;if(!ghost){const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=bend;d.customProgramCacheKey=()=>'armsd';o.customDepthMaterial=d}});
   for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms','dash'])p[n]=g.getObjectByName(n);const root=new THREE.Group(),tilt=new THREE.Group();tilt.add(g);root.add(tilt);root.userData={p,tilt,wh,arm:AR,roll:0,spin:0};for(const n of['wheel_fl','wheel_fr'])p[n].rotation.order='YZX';scene.add(root);return root};
 const me=mkKart(false);
-let artSeg=0;if(ARTON){me.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial){const m=o.material,h={};m.color.getHSL(h);o.userData.dark=!m.map&&!m.vertexColors&&h.l<.12}});{const P=me.userData.p;me.traverse(o=>{if(o.isMesh&&o.material.vertexColors)o.userData.gloss=o.material.customProgramCacheKey()==='ink1'?2:0});for(const k of['driver','arms'])P[k].traverse(o=>{if(o.isMesh)o.userData.gloss=0});for(const k of['wheel_fl','wheel_fr','axle_r'])P[k].traverse(o=>{if(o.isMesh&&!o.userData.gloss)o.userData.gloss=4});P.head.traverse(o=>{if(o.isMesh&&o.material.map)o.userData.gloss=3})}artSeg=ART.illustrate(me,me.userData.p,touch);me.add(ART.pool())}
+let artSeg=0;if(ARTON){me.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial){const m=o.material,h={};m.color.getHSL(h);o.userData.dark=!m.map&&!m.vertexColors&&h.l<.12}});{const P=me.userData.p;me.traverse(o=>{if(o.isMesh&&o.material.vertexColors)o.userData.gloss=o.material.customProgramCacheKey()==='ink1'?2:0});for(const k of['driver','arms'])P[k].traverse(o=>{if(o.isMesh)o.userData.gloss=5});P.steer.traverse(o=>{if(o.isMesh&&o.material.map)o.userData.gloss=5});for(const k of['wheel_fl','wheel_fr','axle_r'])P[k].traverse(o=>{if(o.isMesh&&!o.userData.gloss)o.userData.gloss=4});P.head.traverse(o=>{if(o.isMesh&&o.material.map)o.userData.gloss=3})}artSeg=ART.illustrate(me,me.userData.p,touch);me.add(ART.pool())}
 // your own best lap, driving with you: a see-through gold kart. It thins out as you get close, so it never hides the corner
 let ghost=null;const gMat=[];
 function ghostLap(dt,run){const L=opt.ghost&&run&&lapOn&&prog>=0&&lapT>0?mine.L:null;if(!L||lapT>L.T+1){if(ghost)ghost.visible=false;return}
@@ -576,7 +576,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);$('wnick').blur();who(false);drv
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=ed41b69e');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=a8a83121');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -606,7 +606,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ed41b69e'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=a8a83121'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

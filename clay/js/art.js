@@ -20,7 +20,8 @@ float mt=${g>1?'smoothstep(.12,.30,lum)*(1.-smoothstep(.10,.30,max(B.r,max(B.g,B
 float a=CUT(.10,L0),b=CUT(.52,L0);
 vec3 lo=B*mix(vec3(.40,.31,.52),vec3(.56,.55,.70),wh),md=B*mix(vec3(.72,.62,.84),vec3(.86,.85,.94),wh),c=mix(lo,mix(md,B*1.04,b),a);
 float ry=Rr.y+wob;
-${g===4?`// tyres: wet-look black when new, wearing through in streaks round the tread to a flat, dusty black
+${g===5?`// cloth: flat light and shade only. No reflections, no streaks, no hot spots
+c=mix(B*mix(vec3(.56,.48,.66),vec3(.70,.69,.80),wh),B*.96,a)+vec3(.010,.009,.013)*dk*a;`:g===4?`// tyres: wet-look black when new, wearing through in streaks round the tread to a flat, dusty black
 float top=CUT(.30,Nw.y+wob*.6);c=mix(vec3(.0135,.012,.017),vec3(.030,.028,.036),top*mix(.35,1.,a));c=mix(c,vec3(.0065,.005,.009),1.-CUT(-.35,Nw.y));if(lum>.05)c=mix(lo,mix(md,B*1.04,b),a);
 if(shine>.003&&lum<.05){float an=atan(vArt.y,vArt.x),st=sin(vArt.z*310.+sin(an*2.)*.9)*.5+.5,s2=sin(vArt.z*127.+an*1.+1.7)*.5+.5,br=sin(an*5.+vArt.z*60.)*.5+.5,wr=st*.45+s2*.33+br*.22,sm=smoothstep(wr-.05,wr+.05,shine*1.12-.05);
 vec3 g0=mix(vec3(.003,.0025,.006),vec3(.016,.015,.028),CUT(.25,ry));g0=mix(g0,vec3(.085,.09,.15),CUT(.50,ry)*(1.-CUT(.80,ry)));g0=mix(g0,vec3(.92,.94,1.),CUT(.600,ry)*(1.-CUT(.655,ry)));g0=mix(g0,vec3(.20,.21,.32),CUT(.08,ry)*(1.-CUT(.115,ry)));
@@ -39,6 +40,10 @@ ${g===3?`// the helmet also mirrors a window: two tall panes, always on the shou
 {vec2 q=normal.xy-vec2(-.40,.42);q=mat2(.86,.51,-.51,.86)*q;q.x+=q.y*q.y*.55;vec2 e=abs(q)-vec2(.125,.235);float w=max(fwidth(q.x),fwidth(q.y));float bx=1.-smoothstep(-w,w,max(e.x,e.y)-.0),br=smoothstep(.016-w,.016+w,abs(q.x+.03))*smoothstep(.014-w,.014+w,abs(q.y+.05));c=mix(c,vec3(1.),bx*br*.86);
 vec2 k=normal.xy;float cr=length(k-vec2(-.10,.06));c=mix(c,B*1.25+vec3(.34,.30,.46),smoothstep(.86-w,.86+w,cr)*(1.-smoothstep(.93-w,.93+w,cr))*smoothstep(.05,.25,k.x-k.y*.4)*.85);}`:''}`:`float bd=CUT(.40,ry)*(1.-CUT(.66,ry));c=mix(c,B+vec3(.115,.115,.165),dk*bd*mix(.35,1.,a));c=mix(c,B+vec3(.30,.30,.38),dk*CUT(.47,ry)*(1.-CUT(.515,ry))*a);`}
 ${g===1?`{float sl=fract(vArt.x*1.15+vArt.y*.9-vArt.z*.8+dot(Vw,vec3(.9,.2,.7))),fl=(1.-smoothstep(.7,1.9,length(fwidth(Nw))/max(length(fwidth(vArt)),1e-5)))*b;c=mix(c,mix(B*1.35+vec3(.10),vec3(1.),.35),(CUT(.40,sl)*(1.-CUT(.47,sl))+CUT(.50,sl)*(1.-CUT(.52,sl)))*fl*.55*(1.-wh));}`:''}
+${g===1?`// his legs, the seat and the fuel tank share the kart's livery picture but are not painted bodywork: flat cloth and plastic, no lacquer
+#ifdef USE_MAP
+{vec2 q=vMapUv;if((q.x>.340&&q.x<.657&&q.y>.3115&&q.y<.457)||q.y>.897||(q.x>.8485&&q.y>.1915&&q.y<.3095))c=mix(B*mix(vec3(.56,.48,.66),vec3(.70,.69,.80),wh),B*.96,a)+vec3(.010,.009,.013)*dk*a;}
+#endif`:''}
 c=mix(c,c*.12,smoothstep(-.55,-.75,Nw.y));
 outgoingLight=c;}`;
 export function tone(m,g){const f=m.onBeforeCompile,k=m.customProgramCacheKey?.()||'';m.onBeforeCompile=(s,r)=>{f?.(s,r);s.uniforms.shine=artU.shine;
@@ -74,7 +79,7 @@ export function illustrate(root,parts,small){let n=0;const LM=lineMat(small?2.0:
       if(q.index)for(let i=0;i<q.index.count;i++)I.push(q.index.getX(i)+v0);else for(let i=0;i<c;i++)I.push(i+v0);v0+=c;
       if(!bend){const e=strokes(q,K,{min:small?.07:.03});if(e){const a=e.attributes;A.push(...a.pa.array);B.push(...a.pb.array);for(let i=0;i<e.instanceCount;i++){const w=q.attributes.color;T.push(a.tt.array[i*3],a.tt.array[i*3+1],a.tt.array[i*3+2],dark)}}}q.deleteAttribute('sn')}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(S,3));g.setIndex(I);
-    for(const[px,push,z]of small?[[5.2,.16,'out']]:[[1.7,.012,'in'],[6.2,.34,'out']]){const h=new THREE.Mesh(g,hullMat(bend,px,push,z+(bend?'arm':'')));h.frustumCulled=false;L[0].parent.add(h);n++}
+    const thin=k==='head';for(const[px,push,z]of thin?(small?[[2.2,.16,'hd']]:[[1.0,.012,'hi'],[2.5,.34,'hd']]):small?[[5.2,.16,'out']]:[[1.7,.012,'in'],[6.2,.34,'out']]){const h=new THREE.Mesh(g,hullMat(bend,px,push,z+(bend?'arm':'')));h.frustumCulled=false;L[0].parent.add(h);n++}
     if(A.length){const e=new THREE.InstancedBufferGeometry();e.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));e.setIndex([0,1,2,0,2,3]);e.setAttribute('pa',new THREE.InstancedBufferAttribute(new Float32Array(A),3));e.setAttribute('pb',new THREE.InstancedBufferAttribute(new Float32Array(B),3));e.setAttribute('tt',new THREE.InstancedBufferAttribute(new Float32Array(T),4));e.instanceCount=T.length/4;const l=new THREE.Mesh(e,LM);l.frustumCulled=false;L[0].parent.add(l);n++}}
   return n}
 // his real shadow, but solid ink with a clean cut edge, and a pool of black under the floor

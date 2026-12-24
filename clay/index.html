@@ -96,14 +96,15 @@ h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
 .seg button{flex:1;min-height:42px;border:0;background:#342a49;font:700 16px/1.05 "Barlow Semi Condensed",sans-serif;color:#d9d2ea;padding:4px;transform:skewX(-9deg)}
 .seg button:disabled{opacity:.45}.seg button[aria-pressed=true]{background:var(--gold);color:#17111f}
 #keys{font-size:15px!important;color:#cfc8df!important;max-width:none!important}
-/* splash: Zach on the start line */
+/* splash: Clay Pigeon from the air. The picture lifts to show the same view, live */
 #load{position:absolute;inset:0;background:#3f93df;transition:opacity .7s;overflow:hidden}#load.gone{opacity:0;pointer-events:none}
+#load.live{background:none}#load.live.gone{display:none}#load picture{transition:opacity .9s}#load.live picture{opacity:0}#load .strip{transition:transform .6s .25s}#load.live .strip{transform:translateY(102%)}
 #load img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 #load .strip{position:absolute;left:0;right:0;bottom:0;padding:26px var(--sr) var(--sb) var(--sl);background:#17111f;clip-path:polygon(0 26px,100% 0,100% 100%,0 100%);display:flex;align-items:center;gap:24px}
 #load h1{position:absolute;left:var(--sl);top:var(--st);font-size:clamp(34px,min(7.6cqw,18cqh),120px)}
 #bar{flex:1;height:14px;background:#3a2c55;transform:skewX(-24deg);overflow:hidden}#bar i{display:block;height:100%;width:3%;background:linear-gradient(90deg,#6a28c4 0,#6a28c4 calc(100% - 26px),#fff calc(100% - 26px),#fff calc(100% - 20px),var(--gold) calc(100% - 20px));transition:width .3s}
 #lmsg{white-space:nowrap;font-size:16px}
-@container (max-height:520px){#board{gap:10px}#bcols{gap:10px 28px}#board h2{margin-bottom:8px}#btop li{padding:7px 10px}#bform,#bin{gap:7px}#bform input{height:36px}#board .fine{font-size:13px;line-height:1.25}#map{width:66px;height:106px}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#front{gap:10px}.sets{gap:7px 14px}.seg button{min-height:36px}.sets span{font-size:14px}#panel{gap:10px;width:min(100cqw - var(--sl) - var(--sr) - 40px,720px)}#panel.many .sets{grid-template-columns:repeat(3,minmax(0,1fr))}#keys{display:none}#load img{object-position:50% 74%}#load .strip{padding-top:20px}.plate{min-height:44px}}
+@container (max-height:520px){#board{gap:10px}#bcols{gap:10px 28px}#board h2{margin-bottom:8px}#btop li{padding:7px 10px}#bform,#bin{gap:7px}#bform input{height:36px}#board .fine{font-size:13px;line-height:1.25}#map{width:66px;height:106px}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#front{gap:10px}.sets{gap:7px 14px}.seg button{min-height:36px}.sets span{font-size:14px}#panel{gap:10px;width:min(100cqw - var(--sl) - var(--sr) - 40px,720px)}#panel.many .sets{grid-template-columns:repeat(3,minmax(0,1fr))}#keys{display:none}#load .strip{padding-top:22px}.plate{min-height:44px}}
 @container (max-aspect-ratio:1.15/1){#bcols{grid-template-columns:minmax(0,1fr)}.slab{clip-path:polygon(0 60%,100% 50%,100% 100%,0 100%)}.slab::before{clip-path:polygon(0 60.6%,100% 50.6%,100% 51.1%,0 61.1%)}.slab::after{clip-path:polygon(0 61.7%,100% 51.7%,100% 53%,0 63%)}#menu.open .slab{clip-path:none}#menu.open .slab::before,#menu.open .slab::after{display:none}#front{width:auto;right:var(--sr);justify-content:flex-end}h1{font-size:clamp(44px,13cqw,92px)}#load h1{font-size:clamp(44px,13cqw,110px)}}
 #hud .num,#hud #note,#hud .pad,#hud .lab,#hud #mph,#big{text-shadow:none;-webkit-text-stroke:3px #17111f;paint-order:stroke fill}#hud{text-shadow:none}#hud .bs{-webkit-text-stroke:0}</style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
@@ -126,7 +127,7 @@ h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
     <p id="bmsg" role="status"></p><div class="brow"><button id="bsend" class="plate" type="submit">Add my time</button><button id="bdel" type="button" hidden>Remove my time</button></div></form></div><button id="bdone" class="plate">Back</button></section>
   <section id="panel" hidden><div class="sets" id="sets"></div><button id="done" class="plate">Done</button></section>
 </div>
-<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Drawing of Zach in his kart on the start line at Clay Pigeon, one finger raised to his visor, with a winner’s cup beside him" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div></div></div>
+<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Clay Pigeon Raceway from the air: the circuit, clubhouse and paddock, with Dorset fields beyond" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div></div></div>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

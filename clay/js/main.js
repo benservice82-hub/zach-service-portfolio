@@ -42,15 +42,20 @@ const kerbW={L:new Float32Array(N),R:new Float32Array(N)};
 for(const[a,b,s]of SC.kerbs)for(let i=a;i<=b;i++)kerbW[s][(i+N)%N]=.76;
 // ribbed concrete edging on the outside of Billy's Blind, the hairpin and the Horseshoe
 for(const[a,b,s,w]of[[88,152,'L',.84],[326,380,'L',1.1],[426,524,'R',.66]])for(let i=a;i<=b;i++)kerbW[s][i]=Math.max(kerbW[s][i],w);
+// how high each kerb stands, and its shape from the track side to the drop behind. Tallest at Billy's, the Esses and the Horseshoe
+const kerbH={L:new Float32Array(N),R:new Float32Array(N)},KP=[[0,.10],[.20,.55],[.55,1],[.90,.96],[1,.62],[1.03,0]];
+for(const[a,b,s]of SC.kerbs){const h=[80,112,167,194,443,479].includes(a)?.095:.065;for(let i=a;i<=b;i++)kerbH[s][(i+N)%N]=h*clamp(Math.min((i-a)/4,(b-i)/4),0,1)}
+const kerbUp=(s,i,e)=>{if(s==='R'&&i>206&&i<228)return e<.05||e>.95?0:.112*Math.min(1,(e-.05)/.2,(.95-e)/.15);const h=kerbH[s][i];if(!h||e<.06)return 0;const u=(e-.06)/.72;if(u>1.03)return 0;let k=1;while(KP[k][0]<u)k++;const a=KP[k-1],b=KP[k];return h*(a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]))};
+const kerbAt=(x,y,h0)=>{const f=T.find(x,y,h0),i=((Math.round(f.i)%N)+N)%N,L=f.off>0;return kerbUp(L?'L':'R',i,Math.abs(f.off)-(L?D.l[i]:D.r[i]))};
 // the three concrete run-offs (after the Esses, the hairpin and Top Bend) count as track: no lap is lost for using them
 const run=SC.run,allow={L:[],R:[]};for(const s of['L','R'])for(let i=0;i<N;i++){let m=0;for(let k=-4;k<=4;k++)m=Math.max(m,run[s][(i+k+N)%N]);allow[s].push(m)}
-// the Esses, after Billy's: everybody hooks both kerbs, so the grass behind them is worn away to hard, muddy ground. Two wheels over there is the line, not an offence
-const worn={L:new Float32Array(N),R:new Float32Array(N)};for(const[s,a,b]of[['R',165,195],['L',192,224]])for(let i=a;i<=b;i++){const u=(i-a)/(b-a);worn[s][i]=kerbW[s][i]+1.0*Math.sin(Math.PI*u)**.8;if(u>.06&&u<.94)allow[s][i]=Math.max(allow[s][i],.60)}
+// the way in to Billy's, and the Esses after it: everybody hooks these kerbs, so the grass behind them is worn away to hard, muddy ground. Two wheels over there is the line, not an offence
+const worn={L:new Float32Array(N),R:new Float32Array(N)};for(const[s,a,b]of[['R',77,111],['R',165,195],['L',192,224]])for(let i=a;i<=b;i++){const u=(i-a)/(b-a);worn[s][i]=kerbW[s][i]+1.0*Math.sin(Math.PI*u)**.8;if(u>.06&&u<.94)allow[s][i]=Math.max(allow[s][i],.60)}
 const inPoly=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
 let hint=0;
 for(const P of SC.hard||[]){let a=9e9,b=9e9,c=-9e9,d=-9e9;for(const[x,y]of P){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}P.bb=[a,b,c,d]}const onHard=(x,y)=>(SC.hard||[]).some(P=>x>P.bb[0]&&x<P.bb[2]&&y>P.bb[1]&&y<P.bb[3]&&inPoly(P,x,y));
 const grassAt=(x,y)=>{const h=hint;hint=Math.round(T.find(x,y).i);const r=surfAt(x,y)==='grass';hint=h;return r};
-const surfAt=(x,y)=>{const f=T.find(x,y,hint),i=((Math.round(f.i)%N)+N)%N,L=f.off>0,e=Math.abs(f.off)-(L?D.l[i]:D.r[i]),s=L?'L':'R';
+const surfAt=(x,y)=>{const f=T.find(x,y,hint),i=((Math.round(f.i)%N)+N)%N,L=f.off>0,e=Math.abs(f.off)-(L?D.l[i]:D.r[i]),s=L?'L':'R';surfAt.h=e>.05&&e<1?kerbUp(s,i,e):0;
   if(e<.12)return'tar';if(s==='R'&&i>206&&i<228&&e<.93)return'sausage';if(e<kerbW[s][i])return'kerb';if(e<worn[s][i])return'dirt';if(e<run[s][i]||e<.42||s==='R'&&i>0&&i<45&&e<2.4)return'conc';for(const P of SC.runoff)if(inPoly(P,x,y))return'conc';for(const P of SC.conc)if(inPoly(P,x,y))return'conc';return onHard(x,y)?'conc':'grass'};
 // barrier segments in a coarse grid
 const segs=[];for(const k in SC.barriers){const P=SC.barriers[k];for(let i=1;i<P.length;i++)segs.push([...P[i-1],...P[i]])}
@@ -346,13 +351,13 @@ let wall=0;function nearWall(v){let m=9;const S=cell.get(ck(K.x,K.y));if(S)for(c
 // ---------- draw ----------
 let mside=1,fovS=62,pull=0,bank=0,clock2=0;
 const hd={x:0,y:0,p:0,b:0,s:0,h:0};let runT=0,gA=0,gC=0,hop=0,hopV=0,snapCam=true,cy=0,rSm=0,stS=0,shake=0,camS={x:0,y:0},fpsT=0,fpsN=0;
-function pose(g,x,y,yaw,o){const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,b)=>gz(x+c*a-s*b,y+s*a+c*b),f=(P(.54,.46)+P(.54,-.46))/2,b=(P(-.39,.49)+P(-.39,-.49))/2,sl=(P(0,.5)-P(0,-.5));u.gy=b+(f-b)*.42;u.sf=(f-b)/.93;u.sl=sl;g.rotation.order='YZX';g.position.set(x,u.gy+(o.h||0),-y);g.rotation.set(Math.atan(sl),yaw,Math.atan(u.sf))}p.wheel_fl.rotation.y=p.wheel_fr.rotation.y=o.st;for(const k of['steer','dash']){p[k].rotation.set(0,0,0);p[k].rotateOnAxis(AX,-o.st*3)}u.wh.value=-o.st*3;u.spin-=o.spin;p.axle_r.rotation.z=u.spin*.98;p.wheel_fl.rotation.z=p.wheel_fr.rotation.z=u.spin;u.roll=lerp(u.roll,o.ay,o.k);u.pit=lerp(u.pit||0,o.ax,.2);
+function pose(g,x,y,yaw,o){const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,b)=>gz(x+c*a-s*b,y+s*a+c*b),W=(k,a,b)=>{const X=x+c*a-s*b,Y=y+s*a+c*b,z=kerbAt(X,Y,o.hint);u.kz??=[0,0,0,0];return P(a,b)+(u.kz[k]+=(z-u.kz[k])*.6)},w0=W(0,.54,.46),w1=W(1,.54,-.46),w2=W(2,-.39,.49),w3=W(3,-.39,-.49),f=(w0+w1)/2,b=(w2+w3)/2,sl=((w0+w2)-(w1+w3))/1.9;u.rs=((w0-w1)-(w2-w3))/4;u.gy=b+(f-b)*.42;u.sf=(f-b)/.93;u.sl=sl;g.rotation.order='YZX';g.position.set(x,u.gy+(o.h||0),-y);g.rotation.set(Math.atan(sl),yaw,Math.atan(u.sf))}p.wheel_fl.rotation.y=p.wheel_fr.rotation.y=o.st;for(const k of['steer','dash']){p[k].rotation.set(0,0,0);p[k].rotateOnAxis(AX,-o.st*3)}u.wh.value=-o.st*3;u.spin-=o.spin;p.axle_r.rotation.z=u.spin*.98;p.wheel_fl.rotation.z=p.wheel_fr.rotation.z=u.spin;u.roll=lerp(u.roll,o.ay,o.k);u.pit=lerp(u.pit||0,o.ax,.2);
   // the axle stays on the road; the frame twists forward of it, so the outside front takes the weight and the inside front picks up. Braking squats the nose, power the tail
   {const g=u.roll/9.81,q=Math.abs(g),want=Math.sign(g)*(q*.0085+Math.max(0,q-.7)*.095+(o.gap||0)*6)+(o.hopy||0);u.tw=lerp(u.tw||0,clamp(want,-.1,.1),.22);const F=u.tw,B=F*.62,ho=.46;
    u.tilt.rotation.x=B;u.tilt.rotation.z=u.pit*.0032;u.tilt.position.y=Math.abs(B)*.30;
    // wheels: put each back where the road is, whatever the frame is doing. Left is -z in the model
    const L=p.wheel_fl,Rr=p.wheel_fr,A=p.axle_r;L.userData.y??=L.position.y;Rr.userData.y??=Rr.position.y;A.userData.y??=A.position.y;const nose=.54*u.tilt.rotation.z,tail=-.39*u.tilt.rotation.z,up=u.tilt.position.y;
-   const lift=s=>Math.max(0,s*F)*2*ho,body=s=>s*Math.sin(B)*ho+nose+up;L.position.y=L.userData.y+lift(1)-body(1);Rr.position.y=Rr.userData.y+lift(-1)-body(-1);A.position.y=A.userData.y-tail-up;A.rotation.x=-B;
+   const lift=s=>Math.max(0,s*F)*2*ho,body=s=>s*Math.sin(B)*ho+nose+up;L.position.y=L.userData.y+lift(1)-body(1)+u.rs;Rr.position.y=Rr.userData.y+lift(-1)-body(-1)-u.rs;A.position.y=A.userData.y-tail-up;A.rotation.x=-B-u.rs/.49;
    // lean: the front wheels lie over with the lock, as the kingpins are raked back
    L.rotation.x=Rr.rotation.x=-B-o.st*.16;u.lift=lift(Math.sign(F)||1)}
   p.head.rotation.x=-u.roll*.021;p.head.rotation.y=o.st*.55-(o.be||0)*.55;p.head.rotation.z=u.pit*.012;p.driver.rotation.x=-u.roll*.011}
@@ -360,7 +365,7 @@ function drawGhost(dt){
   const m=mode==='menu',g=m?Gh:GX();let t;if(m)t=clock;else if(!lapOn&&outLap)t=Gt(((hint%N)+N)%N,g)+1.5*clamp(-prog/60,0,1);else if(!lapOn)t=lapT*PACE_()+g.T;else t=(lapT*PACE_())%g.T;
   const s=gIdx(t,g),p=T.pos(s,T.at(g.o,s)),a=T.pos(s-2,T.at(g.o,s-2)),b=T.pos(s+2,T.at(g.o,s+2)),e=T.pos(s+4,T.at(g.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(g.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h0)/(2*T.ds);
   let h=h0;if(g.y){const f=Math.floor(s)%N,y0=g.y[f],y1=g.y[(f+1)%N];h=y0+wrapA(y1-y0)*(s-Math.floor(s))} // your own slides are replayed too
-  pose(m?me:gh,p.x,p.y,h,{st:clamp(k*1.2,-.4,.4),spin:v*dt/.131,ay:clamp(k*v*v,-15,15),ax:0,k:.15});return{x:p.x,y:p.y,h,v,s}}
+  pose(m?me:gh,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.131,ay:clamp(k*v*v,-15,15),ax:0,k:.15});return{x:p.x,y:p.y,h,v,s}}
 function frame(now){
   requestAnimationFrame(frame);const dt=clamp((now-(frame.t||now))/1000,0,.1);frame.t=now;
   // drop resolution if the device can't keep up
@@ -371,13 +376,13 @@ function frame(now){
   if(ft>0){ft-=dt;if(ft<=0)$('big').className='num'}
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
   const G=drawGhost(dt),run=mode==='run'||mode==='pause';me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
-  const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,K.surf.reduce((a,s)=>a+(s==='grass'?.35:s==='kerb'?.22:s==='conc'?.09:s==='dirt'?.16:s==='sausage'?.6:0),0)*(v>1?1:0),.3);
-  if(run){pose(me,K.x,K.y,K.yaw,{st:K.steer,spin:K.vx*dt/.131*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,gap:K.gap[K.ay>0?0:1],hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
+  const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,K.surf.reduce((a,s)=>a+(s==='grass'?.35:s==='kerb'?.30:s==='conc'?.09:s==='dirt'?.16:s==='sausage'?.6:0),0)*(v>1?1:0),.3);
+  if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.131*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,gap:K.gap[K.ay>0?0:1],hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
   const dg=Math.hypot(G.x-K.x,G.y-K.y);gh.visible=mode!=='menu'&&dg>(ob?1.6:.9)&&!(mode==='pause')&&!(outLap&&!lapOn&&prog<4-N);gh.traverse(o=>{if(o.isMesh)o.material.opacity=clamp((dg-.6)*.14,.12,.5)});
   effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);
   ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4?lapT-Gt(Math.min(prog,N-.01))/PACE_():null)}
-  snd.set(K.rpm,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob});
+  snd.set(K.rpm,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);
 }
 // [until, stands at, side, metres back from the edge, height, how wide]

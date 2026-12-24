@@ -18,6 +18,8 @@ export class Sound{
     this.ty=nz('bandpass',900,3.5,1);this.sq=nz('bandpass',1350,9,1);this.ws=nz('bandpass',520,.7);this.gr=nz('lowpass',240,.8);
     // wind: a low buffeting, a broad rush, and a thin whistle round the helmet
     this.w1=nz('lowpass',300,.5);this.w2=nz('bandpass',900,.55);this.w3=nz('bandpass',2300,3.2);this.gust=[0,0,0];this.gt=[0,0,0];
+    // the drumming of a ribbed kerb under the tyres
+    {const o=this.ko=cx.createOscillator();o.type='sawtooth';o.frequency.value=40;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=260;f.Q.value=1.2;const g=this.kg=cx.createGain();g.gain.value=0;o.connect(f);f.connect(g);g.connect(out);o.start()}
     if(this.J)this.engine();
   }
   engine(){if(this.loops)return;const cx=this.cx,J=this.J;this.loops=J.l.map(q=>{const s=atob(q.b),n=s.length/2,b=cx.createBuffer(1,n,J.fs),d=b.getChannelData(0);for(let i=0;i<n;i++){let v=s.charCodeAt(i*2)|s.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;d[i]=v/32768}
@@ -33,6 +35,7 @@ export class Sound{
     // gusts wander: each layer drifts towards a new strength every so often
     for(let i=0;i<3;i++){if(Math.random()<[.05,.03,.02][i])this.gt[i]=Math.random();this.gust[i]+=(this.gt[i]-this.gust[i])*[.14,.06,.05][i]}
     const q=clamp((v-6)/18.5,0,1.15),q2=q*q,near=x.ob?1.25:1;this.w1.g.gain.setTargetAtTime(.40*q2*(.55+.75*this.gust[0])*near,t,.06);this.w1.F.frequency.setTargetAtTime(190+v*13,t,k);this.w2.g.gain.setTargetAtTime(.21*q2*(.6+.6*this.gust[1])*near,t,.08);this.w2.F.frequency.setTargetAtTime(480+v*34+220*this.gust[1],t,.1);this.w3.g.gain.setTargetAtTime(.055*q2*q*(.3+this.gust[2])*near,t,.1);this.w3.F.frequency.setTargetAtTime(1500+v*42+350*this.gust[2],t,.12);
+    this.ko.frequency.setTargetAtTime(clamp(v/.26,14,110),t,.02);this.kg.gain.setTargetAtTime(.34*(x.kerb||0)*Math.min(1,v/7),t,.02);
     this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*.5,t,k);this.wet.gain.setTargetAtTime(.22+.10*(x.wall||0),t,.1);
     this.out.gain.setTargetAtTime(live&&this.on?.85:0,t,.06);
   }

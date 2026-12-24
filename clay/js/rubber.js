@@ -2,11 +2,11 @@
 // how hard the track is being worked there, and how far round the lap it is; the shader draws the rest. No textures.
 import * as THREE from 'three';
 
-export function rubberIn(material){
+export function rubberIn(material,bare){
   const f=material.onBeforeCompile;
   material.onBeforeCompile=s=>{f.call(material,s);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 rl;varying vec3 vrl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvrl=rl;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vrl;').replace('float f1=',`{float rw=.45+.55*vrl.y,rd=abs(vrl.x+(f3-.5)*.4),fw=fwidth(rd)+.03,on=step(.01,vrl.y);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vrl;');if(!bare)s.fragmentShader=s.fragmentShader.replace('float f1=',`{float rw=.45+.55*vrl.y,rd=abs(vrl.x+(f3-.5)*.4),fw=fwidth(rd)+.03,on=step(.01,vrl.y);
 float band=(1.-smoothstep(rw-fw,rw+fw,rd))*on,core=(1.-smoothstep(rw*.45-fw,rw*.45+fw,rd))*on;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.060,.056,.078),(band*.17+core*.15)*vrl.y);
 float z=vrl.z,fz=fwidth(z),ok=on*step(fz,1.5),seam=0.;

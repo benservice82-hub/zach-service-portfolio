@@ -25,9 +25,11 @@ export class Board{
     return j.filter(x=>x.document).map(x=>({u:x.document.name.split('/').pop(),n:String(x.document.fields.nick?.stringValue||'').slice(0,16),t:+x.document.fields.t?.integerValue}))}
   async count(t){const where=t==null?{}:{where:{fieldFilter:{field:{fieldPath:'t'},op:'LESS_THAN',value:{integerValue:String(t)}}}};
     const j=await this.call(`${this.fs}${this.db}:runAggregationQuery?key=${this.c.key}`,{structuredAggregationQuery:{structuredQuery:this.q(where),aggregations:[{alias:'n',count:{}}]}});return+j[0].result.aggregateFields.n.integerValue}
+  // quickest each sector has ever been done by anybody, in thousandths
+  async sectors(){return Promise.all(['s1','s2','s3'].map(async k=>{const j=await this.call(`${this.fs}${this.db}:runQuery?key=${this.c.key}`,{structuredQuery:this.q({orderBy:[{field:{fieldPath:k},direction:'ASCENDING'}],limit:1})});const d=j.find(x=>x.document);return d?+d.document.fields[k].integerValue:null}))}
   async load(){const t=this.me?.t,[top,all,ahead]=await Promise.all([this.top(),this.count(),t?this.count(t):null]);return{top,all,pos:t?ahead+1:null}}
-  async send(nick,insta,t,lap){const go=async()=>{const tok=await this.token(),u=this.me.u,w=(c,f)=>({update:{name:`${this.db}/${c}/${u}`,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}),S=stringValue=>({stringValue}),I=v=>({integerValue:String(v)});
-      return this.call(`${this.fs}${this.db}:commit?key=${this.c.key}`,{writes:[w('private',{insta:S(insta),t:I(t),lap:S(lap)}),w('times',{nick:S(nick),t:I(t)})]},tok)};
+  async send(nick,insta,t,lap,s){const go=async()=>{const tok=await this.token(),u=this.me.u,w=(c,f)=>({update:{name:`${this.db}/${c}/${u}`,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}),S=stringValue=>({stringValue}),I=v=>({integerValue:String(v)});
+      return this.call(`${this.fs}${this.db}:commit?key=${this.c.key}`,{writes:[w('private',{insta:S(insta),t:I(t),lap:S(lap)}),w('times',{nick:S(nick),t:I(t),s1:I(s[0]),s2:I(s[1]),s3:I(s[2])})]},tok)};
     await go();this.save({n:nick,i:insta,t})}
   async remove(){const tok=await this.token(),u=this.me.u;await this.call(`${this.fs}${this.db}:commit?key=${this.c.key}`,{writes:['times','private'].map(c=>({delete:`${this.db}/${c}/${u}`}))},tok);this.save({t:null,n:'',i:''})}
 }

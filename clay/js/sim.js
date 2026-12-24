@@ -13,9 +13,11 @@ export const HONDA_CADET={
 };
 // The game's own version of the kart: the same chassis and tyres underneath, tuned to be fun. More shove out of corners, tyres that let go
 // gently and keep pulling while they slide, and a slide you start with the brake and steer with the wheel. HONDA_CADET above stays true to life.
-export const GAME_KART={...HONDA_CADET,mu:1.57,C:1.22,stR:1.22,brakeMax:900,arc:{turn:9,hold:7,angle:.41,carry:.72},sc:{help:.4,cs:.3,lock:.25,free:.95,sl:.7,damp:.45},
+export const GAME_KART={...HONDA_CADET,mu:1.57,C:1.22,stR:1.22,brakeMax:900,kf:21e3,kr:11.5e3,jk:.3,weave:12,bind:.12,arc:{turn:9,hold:7,angle:.41,carry:.72},sc:{help:.4,cs:.3,lock:.25,free:.95,sl:.7,damp:.45},
   eng:[[0,395],[6,392],[10,378],[14,350],[17.5,314],[19,288],[20.5,248],[22.5,232],[23.5,220],[24.5,200],[25.3,155],[26.5,50],[27.5,0],[60,-60]]};
-export const SURF={tar:{mu:1,drag:0},kerb:{mu:.97,drag:.01},conc:{mu:.95,drag:.002},sausage:{mu:.68,drag:.14},grass:{mu:.5,drag:.11}};
+export const SURF={tar:{mu:1,drag:0},kerb:{mu:.97,drag:.01},conc:{mu:.95,drag:.002},dirt:{mu:.92,drag:.008},sausage:{mu:.68,drag:.14},grass:{mu:.5,drag:.11}};
+// how much brake the rear will take for a given share of the useful lock
+const ROOM=[[0,2],[.16,1.6],[.24,1],[.4,.76],[.6,.6],[.8,.5],[1,.45]];export const brakeRoom=u=>lerpT(ROOM,u);
 const lerpT=(T,x)=>{let i=1;while(i<T.length-1&&x>T[i][0])i++;const a=T[i-1],b=T[i],k=Math.min(1,Math.max(0,(x-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*k};
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 function solve3(A,r){ // tiny Gaussian elimination
@@ -27,7 +29,7 @@ function solve3(A,r){ // tiny Gaussian elimination
 export class Kart{
   constructor(P=GAME_KART){this.P={...P};this.aids=!P.sc; // the game kart has one handling model for everybody: no driver aids to switch
     this.grade=[0,0];this.lf=1;this.dirt=0;this.reset(0,0,0,0)}
-  reset(x,y,yaw,v){Object.assign(this,{x,y,yaw,vx:v,vy:0,r:0,U:v,ax:0,ay:0,steer:0,thr:0,brk:0,rpm:0,N:[0,0,0,0],slip:[0,0,0,0],used:[0,0,0,0],lift:false,off:0,dirt:0,slide:0,beta:0,lock:0,surf:['tar','tar','tar','tar'],dist:0})}
+  reset(x,y,yaw,v){Object.assign(this,{x,y,yaw,vx:v,vy:0,r:0,U:v,ax:0,ay:0,steer:0,thr:0,brk:0,rpm:0,N:[0,0,0,0],slip:[0,0,0,0],used:[0,0,0,0],lift:false,gap:[0,0,0,0],off:0,dirt:0,slide:0,beta:0,lock:0,surf:['tar','tar','tar','tar'],dist:0})}
   loads(ax,ay,d){
     const p=this.P,a=(1-p.f)*p.L,b=p.f*p.L,X=[a,a,-b,-b],Y=[p.tf/2,-p.tf/2,p.tr/2,-p.tr/2],K=[p.kf,p.kf,p.kr,p.kr],J=[1,-1,0,0].map(q=>q*p.jk*d*57.3/1000);
     let act=[1,1,1,1],N=[0,0,0,0];
@@ -35,7 +37,7 @@ export class Kart{
       const A=[[0,0,0],[0,0,0],[0,0,0]],R=[p.m*G*this.lf,-p.m*ax*p.h,-p.m*ay*p.h];
       for(let i=0;i<4;i++)if(act[i]){const e=[1,X[i],Y[i]];for(let q=0;q<3;q++){R[q]-=K[i]*J[i]*e[q];for(let w=0;w<3;w++)A[q][w]+=K[i]*e[q]*e[w]}}
       const u=solve3(A,R);let same=true;
-      const nx=act.map((o,i)=>{const c=u[0]+u[1]*X[i]+u[2]*Y[i]+J[i];N[i]=o?Math.max(0,K[i]*c):0;const n=c>0?1:0;if(n!==o)same=false;return n});
+      const nx=act.map((o,i)=>{const c=u[0]+u[1]*X[i]+u[2]*Y[i]+J[i];N[i]=o?Math.max(0,K[i]*c):0;this.gap[i]=Math.max(0,-c);const n=c>0?1:0;if(n!==o)same=false;return n});
       if(same||nx.reduce((q,w)=>q+w)<3)break;act=nx;
     }
     return N;
@@ -57,8 +59,8 @@ export class Kart{
     }
     if(p.arc){ // is the driver asking for a slide? brake and turn together, then hold it on the wheel and the throttle
       const A=p.arc,v=Math.max(this.vx,0),u=clamp(inp.steer*p.steerMax/usefulLock(p,v),-1,1);this.want=u;this.beta=Math.atan2(this.vy,Math.max(v,3));
-      const go=clamp((v-5)/4,0,1),same=u*-this.beta>0,ask=(this.lock>.13||this.brk>.72)&&Math.abs(u)>.38?1:0;
-      if(ask)this.slide=Math.min(1,this.slide+dt*5.5*go);else this.slide=Math.max(0,this.slide-dt*(Math.abs(u)<.16?4.2:!same&&Math.abs(this.beta)>.1?5:this.thr>.4?.42:1.6)-(go<.3?dt*3:0));
+      const go=clamp((v-5)/4,0,1),same=u*-this.beta>0,over=this.brk-brakeRoom(Math.abs(u)),ask=over>0;
+      if(ask)this.slide=Math.min(1,this.slide+dt*clamp(1.2+over*10,1.2,6)*go);else this.slide=Math.max(0,this.slide-dt*(Math.abs(u)<.16?4.2:!same&&Math.abs(this.beta)>.1?5:this.thr>.4?.42:1.6)-(go<.3?dt*3:0));
       const cs=this.aids?.75:sc.cs;if(this.slide>.05)want=want*(1-this.slide*cs)+clamp(-Math.atan2(-this.vy-this.r*a,Math.max(v,3))*.9,-p.steerMax,p.steerMax)*this.slide*cs}
     this.steer+=clamp(want-this.steer,-dt*(p.arc?7:4.5),dt*(p.arc?7:4.5));
     const d=this.steer,N=this.N=this.loads(this.ax,this.ay,d);
@@ -74,7 +76,7 @@ export class Kart{
     // rear: one axle speed U for both wheels; stiff, so step it implicitly
     let drive=lerpT(p.eng,Math.max(0,this.U))*this.thr*(!this.aids&&p.arc&&this.U>2.5?.70+.30*clamp((this.U-3.5)/6,0,1):1)-(1-this.thr)*clamp(this.U*3.2,0,60);
     let brake=this.brk*p.brakeMax;
-    const sR=p.syp/p.stR;const rear=U=>{let S=0;const o=[];for(let i=2;i<4;i++){const q=w[i],den=Math.max(Math.abs(q.u),2.2),f=this.tyre((U-q.u)/den,-q.v/den,N[i],q.S.mu*q.m*p.muR,sR);S+=f[0];o.push(f)}return[S,o]};
+    const sR=p.syp/p.stR;const rear=U=>{let S=0;const o=[];for(let i=2;i<4;i++){const q=w[i],den=Math.max(Math.abs(q.u),2.2),f=this.tyre((U-this.vx-(q.u-this.vx)*(p.bind??1))/den,-q.v/den,N[i],q.S.mu*q.m*p.muR,sR);S+=f[0];o.push(f)}return[S,o]};
     if((this.aids||p.arc)&&this.brk>0){const lock=(this.vx-this.U)/Math.max(this.vx,2.2);if(p.arc)brake*=clamp(1-(lock-(this.aids?.13:sc.lock)-this.slide*(this.aids?.14:.2))/.12,0,1);else brake*=clamp(1-(lock-p.sxp*.55)/(p.sxp*.6),0,1)}
     this.lock=clamp((this.vx-this.U)/Math.max(this.vx,2.2),0,1);
     const [S0]=rear(this.U),e=.02,[S1]=rear(this.U+e),dS=Math.max(0,(S1-S0)/e);
@@ -85,8 +87,9 @@ export class Kart{
     if(p.arc&&this.vx>1){ // a hand on the kart's shoulder: crisp turn-in, and a slide angle that follows the wheel instead of running away
       const A=p.arc,v=this.vx,path=this.ay/v,S=this.slide,onG=1-Math.min(1,offN/3)*.25,k=clamp((v-1)/3,0,1)*onG*help;
       const bT=-this.want*A.angle*S,rS=path+A.hold*(this.beta-bT),lim=1.06*p.mu*G/v,rN=clamp(v*Math.tan(clamp(this.steer,-.4,.4))/(p.L+.0045*v*v),-lim,lim);
-      const free=clamp((Math.abs(this.beta)-.10)/.14,0,1),rT=rN*(1-S)*(1-free)+(S>0||free>0?rS*Math.max(S,free):0);
-      Mz+=p.Iz*k*(this.aids?1:(1-free*sc.free)*(1-S*sc.sl))*(A.turn*(1+S*1.1))*(clamp(rT,-4,4)-this.r); // with help off the hand lets go once it slides
+      const str=this.brk>.3&&p.weave?1-clamp((Math.abs(this.want)-.18)/.22,0,1):0,free=clamp((Math.abs(this.beta)-.10)/.14,0,1)*(1-str),rT=str*this.beta*(5+22*this.lock)+rN*(1-S)*(1-free)+(S>0||free>0?rS*Math.max(S,free):0);
+      Mz+=p.Iz*k*(this.aids?1:(1-free*sc.free)*(1-S*sc.sl))*(A.turn*(1+S*1.1+str*this.lock*9))*(clamp(rT,-4,4)-this.r); // with help off the hand lets go once it slides
+      if(p.weave&&this.brk>.3){const q=this.dist,hunt=Math.sin(q*.33+this.y*.05)*.62+Math.sin(q*.71+1.7)*.34+Math.sin(q*1.9)*.16,w8=clamp((this.brk-.3)/.7,0,1);Mz+=p.Iz*p.weave*w8*(1+2.5*this.lock)*hunt*clamp((v-3)/6,0,1)*(1-S)}
       // past the point of no return? there isn't one: the further round it gets, the harder it is pulled straight
       const over=Math.abs(this.beta)-A.angle*1.12;if(over>0&&this.aids)Mz+=p.Iz*(Math.sign(this.beta)*over*60-this.r*over*9)*clamp((v-1)/3,0,1);
       if(S>.05){const scrub=Math.abs(Fy*Math.sin(this.beta));Fx+=scrub*A.carry*S*(.35+.65*this.thr);Fy-=Math.sign(this.vy)*Math.min(Math.abs(this.vy)*60,p.m*2.2)*S*(this.aids?1:sc.damp)}

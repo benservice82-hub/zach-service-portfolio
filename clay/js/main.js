@@ -400,7 +400,7 @@ function pose(g,x,y,yaw,o){const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Mat
 // behind the menu the kart laps on its own, along the recorded line; a leaderboard lap being watched back is drawn the same way, slides and all
 let replay=null;
 function menuLap(dt){const g=replay?replay.g:Gh,s=gIdx(replay?replay.t:clock,g),p=T.pos(s,T.at(g.o,s)),a=T.pos(s-2,T.at(g.o,s-2)),b=T.pos(s+2,T.at(g.o,s+2)),e=T.pos(s+4,T.at(g.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(g.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h0)/(2*T.ds);
-  let h=h0;if(g.y){const f=Math.floor(s)%N,y0=g.y[f],y1=g.y[(f+1)%N];h=y0+wrapA(y1-y0)*(s-Math.floor(s))}
+  let h=h0;if(g.y){const i=Math.floor(s),f=((i%N)+N)%N,y0=g.y[f],y1=g.y[(f+1)%N],q=y0+wrapA(y1-y0)*(s-i);if(q===q)h=q}
   pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.131,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});return{x:p.x,y:p.y,h,v,s}}
 // watch a leaderboard lap: the recording is every fourth metre, so the gaps are filled in
 async function watch(x){if(!board||watch.busy)return;watch.busy=true;try{const[,t_,o_,v_,y_]=await board.lap(x.u),m=t_.length,up=(A,k,last)=>Array.from({length:N},(_,i)=>{const a=Math.floor(i/4),f=i/4-a,p=A[a]/k,q=a+1<m?A[a+1]/k:last??A[0]/k;return p+(last==null&&k===100&&A===y_?wrapA(q-p):q-p)*f});
@@ -432,7 +432,7 @@ function camera(dt,G,run,ob){
   const port=SH>SW;
   if(!run){ // trackside, following his lap
     let c=TV.findIndex(q=>G.s<q[0]);if(c<0)c=0;const[,at,sd,o,h,w]=TV[c],e=(sd>0?T.at(D.l,at):T.at(D.r,at))+o,p=T.pos(at,sd*e),d=Math.hypot(G.x-p.x,G.y-p.y),gh_=gz(G.x,G.y),br=1-Math.exp(-dt*(c===tvc?7:99));tvc=c;
-    cam.position.set(p.x,gz(p.x,p.y)+h,-p.y);cam.up.set(0,1,0);const lead=.35;tvx=lerp(tvx,G.x+Math.cos(G.h)*lead,br);tvy=lerp(tvy,G.y+Math.sin(G.h)*lead,br);tvz=lerp(tvz,gh_+.33,br);cam.lookAt(tvx,tvz,-tvy);
+    cam.position.set(p.x,gz(p.x,p.y)+h,-p.y);cam.up.set(0,1,0);const lead=.35,ax=G.x+Math.cos(G.h)*lead,ay=G.y+Math.sin(G.h)*lead,az=gh_+.33;if(!Number.isFinite(tvx+tvy+tvz)){tvx=ax;tvy=ay;tvz=az}if(Number.isFinite(ax+ay+az)){tvx=lerp(tvx,ax,br);tvy=lerp(tvy,ay,br);tvz=lerp(tvz,az,br)}cam.lookAt(tvx,tvz,-tvy);
     // hold him about the same size, a little to the side the words are not on
     const f=clamp(2*Math.atan(w/Math.max(d,2.5))*180/Math.PI,7,58);cam.fov=tvf=c===tvc&&tvf?lerp(tvf,f,1-Math.exp(-dt*6)):f;const wd=SW/SH>1.25;cam.setViewOffset(SW,SH,wd?-SW*.17*mside:0,wd?SH*.02:SH*.16*mside,SW,SH);cam.updateProjectionMatrix();snapCam=true;return}
   if(cam.view?.enabled)cam.clearViewOffset();const v=Math.hypot(K.vx,K.vy);

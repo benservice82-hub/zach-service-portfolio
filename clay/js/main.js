@@ -8,13 +8,14 @@ import {Tilt,RANGE} from './tilt.js';
 import {dress} from './trackside.js';
 import {land,H as gz,slope,landTex} from './land.js';
 import {country} from './country.js';
+import {badName,cleanName} from './board.js';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const store={get(k,d){try{const v=localStorage.getItem('clay.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('clay.'+k,JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const opt={view:store.get('view','chase'),aids:store.get('aids',true),pace:store.get('pace',1),sound:store.get('sound',true),music:store.get('music',true),pedal:store.get('pedal','auto'),feel:store.get('feel','normal'),ctl:store.get('ctl','tilt'),gfx:store.get('gfx','full'),fx:store.get('fx',true),from:store.get('from','grid')};
+const opt={view:store.get('view','chase'),aids:store.get('aids',true),sound:store.get('sound',true),music:store.get('music',true),pedal:store.get('pedal','auto'),feel:store.get('feel','normal'),ctl:store.get('ctl','tilt'),gfx:store.get('gfx','full'),fx:store.get('fx',true),from:store.get('from','grid')};
 const fmt=t=>{if(t==null)return'';const m=Math.floor(t/60),s=t-m*60;return m?`${m}:${s.toFixed(3).padStart(6,'0')}`:s.toFixed(3)};
 const sgn=d=>(d<0?'−':'+')+Math.abs(d).toFixed(2);
 
@@ -31,11 +32,11 @@ let done=0;const step=()=>{done++;$('bar').firstElementChild.style.width=8+done*
 const json=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()}).then(x=>(step(),x));
 // models travel as text so that they also load for visitors on a public link
 const glb=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new GLTFLoader().parseAsync(u.buffer,'').then(x=>(step(),x.scene))};
-let D,SC,world,kartSrc,ghostSrc;
+let D,SC,world,kartSrc;
 // a computer also gets a smoother kart; phones never download it
-try{let m,hj,hd;[D,SC,m,hj,hd]=await Promise.all([json('data/track.json'),json('data/scene.json'),json('data/models.json'),json('data/height.json'),touch||opt.gfx==='smooth'?null:fetch('data/kart-hd.json').then(q=>q.ok?q.json():null).catch(()=>null)]);if(hd)m.kart=hd.kart;land(hj);[world,kartSrc,ghostSrc]=await Promise.all([glb(m.clay),glb(m.kart),glb(m.ghost)])}
+try{let m,hj,hd;[D,SC,m,hj,hd]=await Promise.all([json('data/track.json'),json('data/scene.json'),json('data/models.json'),json('data/height.json'),touch||opt.gfx==='smooth'?null:fetch('data/kart-hd.json').then(q=>q.ok?q.json():null).catch(()=>null)]);if(hd)m.kart=hd.kart;land(hj);[world,kartSrc]=await Promise.all([glb(m.clay),glb(m.kart)])}
 catch(e){$('lmsg').textContent='The track didn’t load. Check your connection and refresh.';throw e}
-const T=new Track(D),N=D.n,Gh=D.ghost;
+const T=new Track(D),N=D.n,Gh=D.ghost;   // the line round the lap: it places a rolling start and drives the kart behind the menu
 
 // ---------- what is under a wheel ----------
 const kerbW={L:new Float32Array(N),R:new Float32Array(N)};
@@ -189,9 +190,10 @@ scene.add(world);
  const two=[];for(const k of['h','t'])for(const t of by(k))for(let j=0;j<2;j++)two.push([...t,j]);
  const bl1=new THREE.IcosahedronGeometry(1,1);{const P=bl1.attributes.position,q=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const l=Math.hypot(P.getX(i),P.getY(i),P.getZ(i));q[i*3]=P.getX(i)/l;q[i*3+1]=P.getY(i)/l;q[i*3+2]=P.getZ(i)/l}bl1.setAttribute('normal',new THREE.BufferAttribute(q,3))}shade(bl1,.5);
  const leaf=([x,y,h,w,k,j],I,i)=>{const R=(k==='h'?h*.55:h*.42)*w*(j?.75:1);q.setFromEuler(E.set(0,r()*6.3,0));M.compose(new THREE.Vector3(x+(j?(r()-.5)*R*1.7:0),gz(x,y)+(k==='h'?h*(j?.36:.46):h*(j?.36:.58)),-y+(j?(r()-.5)*R*1.7:0)),q,new THREE.Vector3(R,h*(k==='h'?.56:j?.38:.46),R));I.setMatrixAt(i,M);I.setColorAt(i,c.setHSL(.25+r()*.06,.48+r()*.1,.30+r()*.08))};plant(two.filter(t=>t[4]!=='t'||Math.hypot(t[0],t[1])<190),bl,leaf);plant(two.filter(t=>t[4]==='t'&&Math.hypot(t[0],t[1])>=190),bl1,leaf,'outland');}
-// the timing board over the start line shows the time to beat
-{let lo=null;world.traverse(o=>{if(!lo&&o.isMesh&&/^lamp/.test(gname(o)))lo=o});if(lo){world.updateMatrixWorld(true);const z=new THREE.Box3().setFromObject(lo).getCenter(new THREE.Vector3()).y,[a,,b]=SC.lamps,gx=(b[0]-a[0])/.9,gy=(b[1]-a[1])/.9,q=T.pos(3),p=T.pos(0),L=Math.hypot(q.x-p.x,q.y-p.y),tx=(q.x-p.x)/L,ty=(q.y-p.y)/L,c=document.createElement('canvas');c.width=768;c.height=400;const x=c.getContext('2d');x.fillStyle='#1e2136';x.fillRect(0,0,768,400);x.fillStyle='#14162a';for(const u of[192,384,576])x.fillRect(u-2,0,4,400);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#f3f3fa';x.font='900 58px Archivo,Arial,sans-serif';x.fillText('LAP RECORD',384,82);x.fillStyle='#ffce54';x.font='900 190px Archivo,Arial,sans-serif';x.fillText(fmt(D.ghost.T),384,248);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=touch?8:16;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.35),new THREE.MeshBasicMaterial({map:t}));m.position.set(a[0]-gx*1.75-tx*.34,z+.005,-(a[1]-gy*1.75-ty*.34));m.rotation.y=Math.atan2(-tx,ty);scene.add(m)}}
+// the timing board over the start line shows the fastest lap so far and who did it
+let lineBoard=()=>{};
+{let lo=null;world.traverse(o=>{if(!lo&&o.isMesh&&/^lamp/.test(gname(o)))lo=o});if(lo){world.updateMatrixWorld(true);const z=new THREE.Box3().setFromObject(lo).getCenter(new THREE.Vector3()).y,[a,,b]=SC.lamps,gx=(b[0]-a[0])/.9,gy=(b[1]-a[1])/.9,q=T.pos(3),p=T.pos(0),L=Math.hypot(q.x-p.x,q.y-p.y),tx=(q.x-p.x)/L,ty=(q.y-p.y)/L,c=document.createElement('canvas');c.width=768;c.height=400;const x=c.getContext('2d');const paint=top=>{x.fillStyle='#1e2136';x.fillRect(0,0,768,400);x.fillStyle='#14162a';for(const u of[192,384,576])x.fillRect(u-2,0,4,400);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#f3f3fa';x.font='900 58px Archivo,Arial,sans-serif';x.fillText(top?'FASTEST LAP':'CLAY PIGEON',384,72);x.fillStyle='#ffce54';x.font='900 190px Archivo,Arial,sans-serif';x.fillText(top?fmt(top.t/1000):'815 m',384,205);if(top){x.fillStyle='#b48cf5';x.font='900 74px Archivo,Arial,sans-serif';x.fillText(top.n||'',384,340,720)}};paint(null);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=touch?8:16;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.35),new THREE.MeshBasicMaterial({map:t}));m.position.set(a[0]-gx*1.75-tx*.34,z+.005,-(a[1]-gy*1.75-ty*.34));m.rotation.y=Math.atan2(-tx,ty);scene.add(m);lineBoard=q=>{paint(q);t.needsUpdate=true}}}
 const addSeg=s=>{segs.push(s);const n=Math.ceil(Math.hypot(s[2]-s[0],s[3]-s[1])/3)+1,put=new Set();for(let i=0;i<=n;i++)for(const dx of[-2,2])for(const dy of[-2,2])put.add(ck(lerp(s[0],s[2],i/n)+dx,lerp(s[1],s[3],i/n)+dy));for(const k of put)(cell.get(k)||cell.set(k,[]).get(k)).push(s)};
 const side=dress({scene,SC,T,D,touch,world,grassAt,gz});for(const p of side.solid)addSeg([p.x-Math.cos(p.a)*.45,p.y-Math.sin(p.a)*.45,p.x+Math.cos(p.a)*.45,p.y+Math.sin(p.a)*.45]);
 // downland on the horizon
@@ -201,7 +203,7 @@ const side=dress({scene,SC,T,D,touch,world,grassAt,gz});for(const p of side.soli
 const livery=new THREE.TextureLoader().load('data/kart.jpg');livery.flipY=false;livery.colorSpace=THREE.SRGBColorSpace;livery.anisotropy=touch?8:16;
 const inkPaint=s=>{const g=s.name==='k_decalv'?2:s.roughness<.5?1:0,q=s.color.clone(),h={};q.getHSL(h);if(!s.name.startsWith('k_decal'))q.setHSL(h.h,Math.min(1,h.s*1.15),h.l);const m=new THREE.MeshLambertMaterial({color:q,map:s.name.startsWith('k_decal')?livery:null,vertexColors:!!s.vertexColors,side:THREE.DoubleSide});
  m.onBeforeCompile=z=>{z.fragmentShader=z.fragmentShader.replace('#include <opaque_fragment>',`vec3 vd=normalize(vViewPosition),ld=directionalLights[0].direction;float hs=dot(normal,normalize(ld+vd)),rm=1.-abs(dot(normal,vd));outgoingLight+=vec3(1.,.97,.9)*${g===2?'.75*smoothstep(.955,.965,hs)':g?'.34*smoothstep(.972,.980,hs)':'0.'};outgoingLight+=vec3(.16,.17,.24)*smoothstep(.72,.76,rm)*step(.05,normal.y);\n#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'ink'+g;return m};
-const slim=ghost=>{const g=(ghost?ghostSrc:kartSrc).clone(true);for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms']){const o=g.getObjectByName(n),L=[];o.traverse(m=>{if(m.isMesh)L.push(m)});const B=new Map();
+const slim=ghost=>{const g=kartSrc.clone(true);for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms']){const o=g.getObjectByName(n),L=[];o.traverse(m=>{if(m.isMesh)L.push(m)});const B=new Map();
   for(const m of L){const a=m.material,dec=a.name.startsWith('k_decal'),k=ghost?'gold':dec?a.name:a.roughness<.5?'gloss':'matt',q=m.geometry.clone();for(const z of Object.keys(q.attributes))if(!['position','normal','uv'].includes(z))q.deleteAttribute(z);
     if(ghost||!dec){const c=a.color.clone();if(ghost)c.setScalar(a.color.getHSL({}).l<.12?.55:1);else{const h={};c.getHSL(h);c.setHSL(h.h,Math.min(1,h.s*1.15),h.l)}const v=new Float32Array(q.attributes.position.count*3);for(let i=0;i<v.length;i+=3){v[i]=c.r;v[i+1]=c.g;v[i+2]=c.b}q.setAttribute('color',new THREE.BufferAttribute(v,3))}(B.get(k)||B.set(k,{a,L:[]}).get(k)).L.push(q)}
   const G=new THREE.Group();G.name=n;G.position.copy(o.position);G.quaternion.copy(o.quaternion);G.scale.copy(o.scale);for(const[k,{a,L:Q}]of B){const m=new THREE.Mesh(mergeGeometries(Q),k.startsWith('k_decal')?a:Object.assign(new THREE.MeshStandardMaterial({color:'#ffffff',roughness:k==='gloss'?.3:.9,vertexColors:true}),{name:'merged'}));G.add(m)}o.parent.add(G);o.removeFromParent()}return g};
@@ -215,11 +217,11 @@ vec3 turn(vec3 v,float a){vec3 k=vec3(${AX.x},${AX.y},0.);return v*cos(a)+cross(
 float hold(vec3 p){return smoothstep(-.24,.10,p.x);}`).replace('#include <beginnormal_vertex>','vec3 objectNormal=turn(normal,wh*hold(position));').replace('#include <begin_vertex>','float hw=hold(position);vec3 transformed=mix(position,wc+turn(position-wc,wh),hw);')};
     o.material=o.material.clone();o.material.onBeforeCompile=bend;const gk='arms'+(ghost?1:0);o.material.customProgramCacheKey=()=>gk;o.frustumCulled=false;if(!ghost){const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=bend;d.customProgramCacheKey=()=>'armsd';o.customDepthMaterial=d}});
   for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms','dash'])p[n]=g.getObjectByName(n);const root=new THREE.Group(),tilt=new THREE.Group();tilt.add(g);root.add(tilt);root.userData={p,tilt,wh,roll:0,spin:0};for(const n of['wheel_fl','wheel_fr'])p[n].rotation.order='YZX';scene.add(root);return root};
-const me=mkKart(false),gh=mkKart(true);gh.visible=false;
+const me=mkKart(false);
 // live dash on the wheel
 const dc=document.createElement('canvas');dc.width=256;dc.height=150;const dx2=dc.getContext('2d'),dt2=new THREE.CanvasTexture(dc);dt2.flipY=false;dt2.colorSpace=THREE.SRGBColorSpace;{const d=me.userData.p.dash,m=d.isMesh?d:d.children[0];m.material=new THREE.MeshBasicMaterial({map:dt2});m.castShadow=false}
 let dashT=0;function dash(dt,d){dashT-=dt;if(dashT>0)return;dashT=.1;const x=dx2;x.fillStyle='#b9c7b0';x.fillRect(0,0,256,150);x.fillStyle='#15181a';x.fillRect(0,0,256,26);const n=Math.round(clamp((K.rpm-3600)/2700,0,1)*8);for(let i=0;i<8;i++){x.beginPath();x.arc(24+i*29.7,13,8,0,7);x.fillStyle=i<n?(i<4?'#4be07a':i<6?'#ffd23e':'#ff4a3d'):'#33393c';x.fill()}
-  x.fillStyle='#14181a';x.textAlign='center';x.font='800 58px Archivo,Arial,sans-serif';x.fillText(lapOn?lapT.toFixed(1):'–',128,86);x.font='700 34px Archivo,Arial,sans-serif';x.textAlign='left';x.fillText(Math.round(Math.hypot(K.vx,K.vy)*2.237)+' mph',12,136);x.textAlign='right';if(d!=null)x.fillText(sgn(d),246,136);else if(best)x.fillText('best '+best.toFixed(2),246,136);dt2.needsUpdate=true}
+  x.fillStyle='#14181a';x.textAlign='center';x.font='800 58px Archivo,Arial,sans-serif';x.fillText(lapOn?lapT.toFixed(1):'–',128,86);x.font='700 25px Archivo,Arial,sans-serif';x.textAlign='left';x.fillText(Math.round(Math.hypot(K.vx,K.vy)*2.237)+' mph',12,136);x.textAlign='right';if(d!=null)x.fillText(sgn(d),246,136);else if(best)x.fillText('best '+best.toFixed(2),246,136);dt2.needsUpdate=true}
 
 // ---------- input ----------
 const key={},pad={steer:0,brake:0,go:0};
@@ -235,6 +237,8 @@ c.addEventListener('pointerdown',e=>{if(mode!=='run'||e.pointerType==='mouse')re
   if(tilting()){if(opt.pedal==='man'&&p.x>SW/2){gid=e.pointerId;pad.go=1}else brk0(e,p)}
   else if(inBox('brake',p,5)||opt.pedal==='auto'&&p.x>SW*.7)brk0(e,p);else if(opt.pedal==='man'&&(inBox('go',p,14)||p.x>SW*.7)){gid=e.pointerId;pad.go=1}else if(sid==null){sid=e.pointerId;sx=p.x;mv(e)}ped()});
 const mv=e=>{if(e.pointerId===bid){slide.move(gp(e).y);pad.brake=slide.v;ped();return}if(e.pointerId!==sid)return;const w=travelPx(SW,SH,opt.feel),d=sx-gp(e).x;pad.steer=clamp(d>0?d/Math.max(56,Math.min(w,sx-8)):d/w,-1,1);$('steer').firstElementChild.style.transform=`translateX(${-pad.steer*($('steer').clientWidth/2-36)}px)`};
+// a held thumb is a pedal, not somebody choosing text: stops the iPhone's magnifying glass and its copy menu while driving
+c.addEventListener('touchstart',e=>{if(mode==='run'&&e.cancelable)e.preventDefault()},{passive:false});for(const k of['selectstart','contextmenu'])document.addEventListener(k,e=>{if(!typing(e)&&touch)e.preventDefault()});
 c.addEventListener('pointermove',mv);const upp=e=>{if(e.pointerId===sid){sid=null;pad.steer=0;$('steer').firstElementChild.style.transform=''}if(e.pointerId===bid){bid=null;slide.up_();pad.brake=0}if(e.pointerId===gid){gid=null;pad.go=0}ped()};c.addEventListener('pointerup',upp);c.addEventListener('pointercancel',upp);
 const ped=()=>{$('brake').classList.toggle('on',bid!=null);$('brake').style.setProperty('--p',pad.brake.toFixed(3));$('go').classList.toggle('on',!!pad.go)};
 const stick=new Stick(),rest={};let ks=0,kb=0,auto=null;const inp={steer:0,thr:0,brk:0};
@@ -251,47 +255,63 @@ function read(dt){
 
 // ---------- lap ----------
 const K=new Kart(),snd=new Sound(),tune=new Music(snd,'data/menu.mp3');snd.on=opt.sound;tune.on=opt.music;fetch('data/engine.json').then(q=>q.json()).then(J=>snd.give(J)).catch(()=>{});
-let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=store.get('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,stuck=0,rough=0,bestLap=store.get('bestSec',null);
+// whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
+let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
+let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,stuck=0,rough=0,bestLap=pget('bestSec',null);
 const START=N-150;
 // your own best lap, kept in this browser: time, distance from the centre, speed and heading at every metre
-const mine={get L(){return this._??=(()=>{const g=store.get('mylap',null);return g&&g.k===1&&g.t?.length===N&&g.T>20?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null})()},
+const mine={get L(){return this._!==undefined?this._:this._=(()=>{const g=pget('mylap',null);return g&&g.k===1&&g.t?.length===N&&g.T>20?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null})()},
   R:{i:-1,t:new Float64Array(N),o:new Float32Array(N),v:new Float32Array(N),y:new Float32Array(N)},
   put(p0,p1,t1,off){const R=this.R;for(let k=R.i+1;k<N&&k<=p1;k++){R.t[k]=t1-H*(p1>p0?clamp((p1-k)/(p1-p0),0,1):0);R.o[k]=off;R.v[k]=Math.hypot(K.vx,K.vy);R.y[k]=K.yaw;R.i=k}},
-  keep(T_){const R=this.R;if(R.i<N-2||(this.L&&this.L.T<=T_))return;for(let k=R.i+1;k<N;k++){R.t[k]=T_;R.o[k]=R.o[R.i];R.v[k]=R.v[R.i];R.y[k]=R.y[R.i]}const q=(a,m)=>Array.from(a,x=>Math.round(x*m));store.set('mylap',{k:1,T:T_,t:q(R.t,1000),o:q(R.o,100),v:q(R.v,100),y:q(R.y.map(wrapA),1000)});this._=undefined;const had=this.had;this.had=true;if(!had)sets()}};
-const own=()=>opt.pace==='me'&&mine.L,GX=()=>own()||Gh,PACE_=()=>opt.pace===.9?.9:1;
+  keep(T_){const R=this.R;if(R.i<N-2||(this.L&&this.L.T<=T_))return;for(let k=R.i+1;k<N;k++){R.t[k]=T_;R.o[k]=R.o[R.i];R.v[k]=R.v[R.i];R.y[k]=R.y[R.i]}const q=(a,m)=>Array.from(a,x=>Math.round(x*m));pset('mylap',{k:1,T:T_,t:q(R.t,1000),o:q(R.o,100),v:q(R.v,100),y:q(R.y.map(wrapA),1000)});this._=undefined;}};
+// the gap you see while driving is to your own best lap; until you have one there is no gap to show
+const GX=()=>mine.L||Gh;
 const Gt=(s,g=GX())=>{const i=((s%N)+N)%N,f=Math.floor(i),a=g.t[f],b=f+1<N?g.t[f+1]:g.T;return a+(b-a)*(i-f)};
 const gIdx=(t,g=GX())=>{t=((t%g.T)+g.T)%g.T;let a=0,b=N;while(b-a>1){const m=(a+b)>>1;g.t[m]<=t?a=m:b=m}const x=g.t[a],y=a+1<N?g.t[a+1]:g.T;return a+(t-x)/Math.max(1e-6,y-x)};
-const gSect=[Gt(D.sect[0]*N,Gh),Gt(D.sect[1]*N,Gh),Gh.T];
 function place(s,v){const o=T.at(Gh.o,s),p=T.pos(s,o),q=T.pos(s+2,T.at(Gh.o,s+2));K.reset(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),v);hint=((s%N)+N)%N;acc=0;ks=0;stick.reset()}
 let asking=false;
-async function go(){if(asking)return;snd.start();if(touch&&opt.ctl==='tilt'&&!tilt.on){asking=true;const ok=await tilt.start();asking=false;if(!ok){noTilt=true;sets()}}const first=mode==='menu';if(mode==='pause'&&!restartOnly)resume();else{restartOnly=false;wipe(()=>start(first))}}
+const full=()=>{const d=document,e=d.documentElement;if(touch&&!d.fullscreenElement&&!navigator.standalone)try{e.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{})}catch(x){}};   // iPads and Android phones can; Safari on an iPhone can't
+async function go(){if(asking)return;if(!nick){who(true);return}snd.start();if(touch&&opt.ctl==='tilt'&&!tilt.on){asking=true;const w=tilt.start();full();const ok=await w;asking=false;if(!ok){noTilt=true;sets()}}else full();const first=mode==='menu';if(mode==='pause'&&!restartOnly)resume();else{restartOnly=false;wipe(()=>start(first))}}
 let wiping=false;function wipe(f){if(calm||window.CLAY_QUICK){f?.();return}if(wiping)return;wiping=true;const w=$('wipe');w.hidden=false;w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{try{f?.()}finally{wiping=false}},f?400:0);setTimeout(()=>{if(!wiping)w.hidden=true},950)}
 let noTilt=false,upT=0;
 const P1=SC.grid.find(g=>g[2]===2&&g[3]===0),GA=Math.atan2(-.848,-.53);let outLap=false;
 function start(grid=false){snd.start();tune.play(0);outLap=grid&&opt.from==='grid';runT=0;fpsT=fpsN=0;lapOn=false;
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
-  else{place(START,T.at(Gh.v,START)*PACE_());prog=START-N;lapT=(Gt(START)-GX().T)/PACE_()}
+  else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
   valid=true;secs=[];sIdx=0;last=null;cnt=2.09;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':touch?'<span>Brake: slide up to press harder, down to ease off. All the way up locks the rear</span>':'<span>Down arrow brakes and eases off when you let go. Space locks the rear, to start a slide</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';snapCam=true;marks.count=mi=0;lastM.fill(null);layout()}
-const MV=.62;function pause(){mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('say').innerHTML=sayBest();$('play').textContent='Carry on';$('restart').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();$('play').focus({preventScroll:true})}
+const MV=.62;function pause(){mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('say').innerHTML=sayBest();$('play').textContent='Carry on';$('restart').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
-// targets: bronze and silver on the way to gold, which is beating Zach's record
-const MED=[['Gold',Gh.T],['Silver',41.5],['Bronze',45]],medal=t=>t==null?null:t<Gh.T?'Gold':t<=41.5?'Silver':t<=45?'Bronze':null,target=t=>{const m=medal(t);return m==='Gold'?null:m==='Silver'?MED[0]:m==='Bronze'?MED[1]:MED[2]};
-const sayBest=()=>{const m=medal(best),n=target(best);return(best?`Your best is <b>${fmt(best)}</b>${m?` <b class="med ${m.toLowerCase()}">${m}</b>`:''}. `:'')+(n?`${n[0]} is <b>${n[0]==='Gold'?'beating Zach’s '+fmt(Gh.T):fmt(n[1])}</b>.`:`You hold gold. Zach’s lap is <b>${fmt(Gh.T)}</b>.`)};
-// ---------- sector times: colours as on live timing. Green: your best ever. Purple: best of the session, and Zach's record lap is in the session
-// with you, so it has to beat his too. Gold: best by anybody on the leaderboard
-const secR=[null,null,null],ses=[1e9,1e9,1e9],zSec=()=>[gSect[0],gSect[1]-gSect[0],gSect[2]-gSect[1]],rSec=()=>{const g=GX(),a=Gt(D.sect[0]*N,g),b=Gt(D.sect[1]*N,g),k=1/PACE_();return[a*k,(b-a)*k,(g.T-b)*k]};let all=null;
-function secDone(i,m){const pb=Math.min(bestLap?.[i]??1e9,ses[i]),c=!valid?'void':all?.[i]&&m<Math.min(all[i]/1000,ses[i])-1e-6?'gold':m<zSec()[i]-1e-6&&m<ses[i]?'pur':m<pb-1e-6?'grn':'slo';secR[i]={m,c,d:m-rSec()[i],at:clock2};if(valid)ses[i]=Math.min(ses[i],m)}
+// targets
+const MED=[['Gold',39.5],['Silver',41.5],['Bronze',45]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
+const sayBest=()=>{const m=medal(best),n=target(best);return(best?`Your best is <b>${fmt(best)}</b>${m?` <b class="med ${m.toLowerCase()}">${m}</b>`:''}. `:'')+(n?`${n[0]} is <b>${fmt(n[1])}</b>.`:'')};
+// ---------- sector times: colours as on live timing. Green: your own best. Purple: the best by anybody on this device. Gold: the best by anybody on the online leaderboard, once there is one
+const secR=[null,null,null],ses=[1e9,1e9,1e9],rSec=()=>{const g=mine.L;if(!g)return null;const a=Gt(D.sect[0]*N,g),b=Gt(D.sect[1]*N,g);return[a,b-a,g.T-b]};let all=null,topSec=store.get('topSec',bestLap);
+function secDone(i,m){const pb=Math.min(bestLap?.[i]??1e9,ses[i]),dev=Math.min(topSec?.[i]??1e9,ses[i]),r=rSec(),c=!valid?'void':all?.[i]&&m<Math.min(all[i]/1000,ses[i])-1e-6?'gold':m<dev-1e-6?'pur':m<pb-1e-6?'grn':'slo';secR[i]={m,c,d:r?m-r[i]:null,at:clock2};if(valid)ses[i]=Math.min(ses[i],m)}
 const secE=[...document.querySelectorAll('#sec>div')].map(e=>({e,t:e.querySelector('b'),d:e.querySelector('em'),f:e.querySelector('i')}));
 const secB=$('sec');function secHud(){const on=lapOn&&prog>=0;if(secB.hidden===on)secB.hidden=!on;const cuts=[0,D.sect[0]*N,D.sect[1]*N,N];secE.forEach((q,i)=>{const live=on&&i===sIdx,r=secR[i];let c,a,b='',f=0;
-  if(live){const t0=i?secs[i-1]:0,g=GX(),el=lapT-t0,k=clamp((prog-cuts[i])/(cuts[i+1]-cuts[i]),0,1),ref=(Gt(Math.min(prog,N-.01),g)-(i?Gt(cuts[i],g):0))/PACE_();f=k;a=el.toFixed(1);const d=el-ref;b=k>.04?sgn(d):'';c='live '+(k>.04?d<0?'up':'dn':'')+(valid?'':' void')}
-  else if(r){a=r.m.toFixed(3);b=sgn(r.d);c=r.c+(r.d<0?' neg':'')+(on&&i>sIdx?' old':'')+(clock2-r.at<.5?' hit':'')}else{a='–';c='wait'}
+  if(live){const t0=i?secs[i-1]:0,g=GX(),el=lapT-t0,k=clamp((prog-cuts[i])/(cuts[i+1]-cuts[i]),0,1),ref=Gt(Math.min(prog,N-.01),g)-(i?Gt(cuts[i],g):0),has=k>.04&&mine.L;f=k;a=el.toFixed(1);const d=el-ref;b=has?sgn(d):'';c='live '+(has?d<0?'up':'dn':'')+(valid?'':' void')}
+  else if(r){a=r.m.toFixed(3);b=r.d==null?'':sgn(r.d);c=r.c+(r.d<0?' neg':'')+(on&&i>sIdx?' old':'')+(clock2-r.at<.5?' hit':'')}else{a='–';c='wait'}
   if(q.lc!==c){q.lc=c;q.e.className=c}if(q.la!==a){q.la=a;q.t.textContent=a}if(q.lb!==b){q.lb=b;q.d.textContent=b}if(live||q.lf){q.f.style.transform=`scaleX(${f.toFixed(3)})`;q.lf=live}})}
+// every clean lap goes in the list with the driver's nickname: the quickest fifty stay, in this browser only, until there is a database for them
+function logLap(t,q){const T_=Math.floor(t*1000+1e-6),L=store.get('laps',[]),a=q.length>=3?Math.round(q[0]*1000):0,b=q.length>=3?Math.round(q[1]*1000):0,e={n:nick,t:T_,s:a?[a,b-a,T_-b]:null,d:Date.now()};L.push(e);L.sort((x,y)=>x.t-y.t||x.d-y.d);const i=L.indexOf(e);store.set('laps',L.slice(0,50));return i+1}
+function setNick(n){const first=!nick;if(nick&&n.toLowerCase()===nick.toLowerCase()){nick=n;store.set('nick',n);return false}
+  const old=first?['best','bestSec','mylap'].map(k=>[k,store.get(k,null)]):[];nick=n;store.set('nick',n);
+  if(first&&old[0][1]!=null&&pget('best',null)==null){for(const[k,v]of old)if(v!=null)pset(k,v);if(!store.get('laps',[]).length)store.set('laps',[{n,t:Math.floor(old[0][1]*1000+1e-6),s:null,d:Date.now()}])}
+  for(const[k]of old)try{localStorage.removeItem('clay.'+k)}catch(e){}
+  store.set('drivers',[n,...store.get('drivers',[]).filter(x=>x.toLowerCase()!==n.toLowerCase())].slice(0,6));
+  best=pget('best',null);bestLap=pget('bestSec',null);mine._=undefined;ses.fill(1e9);secR.fill(null);record();return true}
+// the quickest lap goes up on the board over the line, and the quickest dozen run along the bottom of the start screen
+const topLaps=()=>board&&online.length?online:store.get('laps',[]);let online=[];
+function record(){const L=topLaps();lineBoard(L[0]);const S=(a,b,c)=>{const s=document.createElement('span');s.append(a);if(b){const e=document.createElement('b');e.textContent=b;s.append(' ',e)}return s},it=[];
+  if(L.length){it.push(['Fastest laps']);for(const[i,x]of L.slice(0,12).entries())it.push([`${i+1}. ${x.n||'No name'}`,tms(x.t)])}else it.push(['No laps yet'],['Set the first one']);
+  if(L.length<5)it.push(['Clay Pigeon Raceway'],['815 metres'],['Honda Cadet 200'],['Time attack']);
+  const k=$('tick');k.replaceChildren(...[0,1].map(()=>{const p=document.createElement('p');p.append(...it.map(q=>S(...q)));p.style.animationDuration=Math.max(16,it.length*3.2)+'s';return p}))}
 function line(at){ // crossed the start line, `at` seconds ago
   if(lapOn){const t=lapT-at;secs.push(t);last=t;if(secs.length>=3)secDone(2,t-secs[1]);
-    if(valid&&prog>N*.98){const d=t-Gh.T;let h;if(t<Gh.T)h=`<span>${fmt(t)}. You beat Zach by ${Math.abs(d).toFixed(3)}!</span>`;else h=`<span>Last lap ${fmt(t)}</span>`;
-      if(secs.length>=3){const s=[secs[0],secs[1]-secs[0],t-secs[1]],b=bestLap;bestLap=b?b.map((x,i)=>Math.min(x,s[i])):s;store.set('bestSec',bestLap)}
-      mine.keep(t);const was=medal(best);if(best==null||t<best){best=t;store.set('best',t);const m=medal(t);if(board)h+='<span>Pause to add it to the leaderboard</span>';h+=m&&m!==was?`<span class="med ${m.toLowerCase()}">${m}!</span>`:'<span>Your best yet</span>';flash(t<Gh.T?'You beat Zach!':m&&m!==was?m+'!':fmt(t))}note(h,7)}
+    if(valid&&prog>N*.98){let h=`<span>Last lap ${fmt(t)}</span>`;
+      if(secs.length>=3){const s=[secs[0],secs[1]-secs[0],t-secs[1]],b=bestLap;bestLap=b?b.map((x,i)=>Math.min(x,s[i])):s;pset('bestSec',bestLap);topSec=topSec?topSec.map((x,i)=>Math.min(x,s[i])):s;store.set('topSec',topSec)}
+      const place=logLap(t,secs);mine.keep(t);const was=medal(best);if(best==null||t<best){best=t;pset('best',t);const m=medal(t);if(board)h+='<span>Pause to add it to the leaderboard</span>';h+=m&&m!==was?`<span class="med ${m.toLowerCase()}">${m}!</span>`:'<span>Your best yet</span>';if(place>1)flash(m&&m!==was?m+'!':fmt(t))}if(place===1){h+='<span>Fastest lap of all</span>';flash('Fastest lap!');record()}note(h,7)}
     else note('<span class="bad">Lap not counted: all four wheels went off</span>',5)}
   lapOn=true;lapT=at;mine.R.i=-1;prog-=lapOn&&prog>=N?N:0;if(prog>N*.5)prog-=N;valid=true;secs=[];sIdx=0}
 function rescue(){place(Math.floor(((prog%N)+N)%N),7);valid=false;note(lapOn?'<span class="bad">Back on track. This lap won’t count</span>':'<span>Back on track</span>',4);snapCam=true}
@@ -361,11 +381,9 @@ function pose(g,x,y,yaw,o){const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Mat
    // lean: the front wheels lie over with the lock, as the kingpins are raked back
    L.rotation.x=Rr.rotation.x=-B-o.st*.16;u.lift=lift(Math.sign(F)||1)}
   p.head.rotation.x=-u.roll*.021;p.head.rotation.y=o.st*.55-(o.be||0)*.55;p.head.rotation.z=u.pit*.012;p.driver.rotation.x=-u.roll*.011}
-function drawGhost(dt){
-  const m=mode==='menu',g=m?Gh:GX();let t;if(m)t=clock;else if(!lapOn&&outLap)t=Gt(((hint%N)+N)%N,g)+1.5*clamp(-prog/60,0,1);else if(!lapOn)t=lapT*PACE_()+g.T;else t=(lapT*PACE_())%g.T;
-  const s=gIdx(t,g),p=T.pos(s,T.at(g.o,s)),a=T.pos(s-2,T.at(g.o,s-2)),b=T.pos(s+2,T.at(g.o,s+2)),e=T.pos(s+4,T.at(g.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(g.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h0)/(2*T.ds);
-  let h=h0;if(g.y){const f=Math.floor(s)%N,y0=g.y[f],y1=g.y[(f+1)%N];h=y0+wrapA(y1-y0)*(s-Math.floor(s))} // your own slides are replayed too
-  pose(m?me:gh,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.131,ay:clamp(k*v*v,-15,15),ax:0,k:.15});return{x:p.x,y:p.y,h,v,s}}
+// behind the menu the kart laps on its own, along the recorded line
+function menuLap(dt){const s=gIdx(clock,Gh),p=T.pos(s,T.at(Gh.o,s)),a=T.pos(s-2,T.at(Gh.o,s-2)),b=T.pos(s+2,T.at(Gh.o,s+2)),e=T.pos(s+4,T.at(Gh.o,s+4)),h=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(Gh.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h)/(2*T.ds);
+  pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.131,ay:clamp(k*v*v,-15,15),ax:0,k:.15});return{x:p.x,y:p.y,h,v,s}}
 function frame(now){
   requestAnimationFrame(frame);const dt=clamp((now-(frame.t||now))/1000,0,.1);frame.t=now;
   // drop resolution if the device can't keep up
@@ -375,13 +393,12 @@ function frame(now){
   if(mode==='run'&&!window.CLAY?.hold){if(cnt>0){if(tilting())tilt.centre(cnt>1.9?1:dt*4);lamps.forEach(m=>m.color.set(cnt-dt>0?'#ff2a1c':'#3a1212'));const a=Math.ceil(cnt/.7);cnt-=dt;const b=$('big');if(cnt>0){b.textContent=a;b.className='num on'}else{b.textContent='Go';ft=.6}}else sim(dt)}
   if(ft>0){ft-=dt;if(ft<=0)$('big').className='num'}
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
-  const G=drawGhost(dt),run=mode==='run'||mode==='pause';me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
+  const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
   const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,K.surf.reduce((a,s)=>a+(s==='grass'?.35:s==='kerb'?.30:s==='conc'?.09:s==='dirt'?.16:s==='sausage'?.6:0),0)*(v>1?1:0),.3);
   if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.131*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,gap:K.gap[K.ay>0?0:1],hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
-  const dg=Math.hypot(G.x-K.x,G.y-K.y);gh.visible=mode!=='menu'&&dg>(ob?1.6:.9)&&!(mode==='pause')&&!(outLap&&!lapOn&&prog<4-N);gh.traverse(o=>{if(o.isMesh)o.material.opacity=clamp((dg-.6)*.14,.12,.5)});
   effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);
-  ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4?lapT-Gt(Math.min(prog,N-.01))/PACE_():null)}
+  ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
   snd.set(K.rpm,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);
 }
@@ -410,11 +427,11 @@ function camera(dt,G,run,ob){
 let hF=0;const M=$('map'),mx=M.getContext('2d');let mp=null;
 function hud(G,v){
   const put=(e,t)=>{if(e.lt!==t){e.lt=t;e.textContent=t}};if(++hF%2&&!window.CLAY?.hold)return;put($('mph'),String(Math.round(v*2.23694)));put($('time'),lapOn?fmt(lapT).slice(0,-1):outLap&&prog<-N?'Dummy grid':'Out lap');
-  secHud();if(lapOn&&prog>4){const d=lapT-Gt(Math.min(prog,N-.01))/PACE_(),e=$('delta');put(e,sgn(d));const cn='num '+(d<0?'up':'down');if(e.className!==cn)e.className=cn}
+  secHud();if(!mine.L)put($('delta'),'');else if(lapOn&&prog>4){const d=lapT-Gt(Math.min(prog,N-.01)),e=$('delta');put(e,sgn(d));const cn='num '+(d<0?'up':'down');if(e.className!==cn)e.className=cn}
   if(hF%6)return;
   const w=M.clientWidth,h=M.clientHeight,q=Math.min(devicePixelRatio||1,2);if(!w)return;if(M.width!==Math.round(w*q)||!mp){M.width=Math.round(w*q);M.height=Math.round(h*q);const x0=Math.min(...D.x),x1=Math.max(...D.x),y0=Math.min(...D.y),y1=Math.max(...D.y),s=Math.min((w-12)/(x1-x0),(h-12)/(y1-y0))*q;mp=(x,y)=>[M.width/2+(x-(x0+x1)/2)*s,M.height/2-(y-(y0+y1)/2)*s];mp.p=new Path2D();D.x.forEach((x,i)=>{const a=mp(x,D.y[i]);i?mp.p.lineTo(...a):mp.p.moveTo(...a)});mp.p.closePath()}
   mx.clearRect(0,0,M.width,M.height);mx.lineJoin='round';mx.strokeStyle='rgba(13,11,18,.6)';mx.lineWidth=7*q;mx.stroke(mp.p);mx.strokeStyle='#fff';mx.lineWidth=2.6*q;mx.stroke(mp.p);
-  for(const[x,y,f,r]of[[G.x,G.y,own()?'#7FE0A0':'#E6C35C',4.2],[K.x,K.y,'#9D6FE0',5.4]]){const a=mp(x,y);mx.beginPath();mx.arc(...a,r*q,0,7);mx.fillStyle=f;mx.fill();mx.lineWidth=1.5*q;mx.strokeStyle='#17141F';mx.stroke()}
+  for(const[x,y,f,r]of[[K.x,K.y,'#9D6FE0',5.4]]){const a=mp(x,y);mx.beginPath();mx.arc(...a,r*q,0,7);mx.fillStyle=f;mx.fill();mx.lineWidth=1.5*q;mx.strokeStyle='#17141F';mx.stroke()}
 }
 // ---------- the opening shot: Clay Pigeon from the air. It starts on the same view as the loading picture, so the picture comes to life
 // [seconds, where the camera is: east, north, height; what it looks at: east, north, height; how wide it sees]
@@ -475,20 +492,29 @@ addEventListener('resize',size);document.addEventListener('visibilitychange',()=
 
 // ---------- menu ----------
 function sets(){document.body.classList.toggle('mute',!opt.music);
-  const rows=[...[['Graphics','gfx',[['full','Full'],['smooth','Smoother']]]],...(touch&&!noTilt?[['Steer by','ctl',[['tilt','Tilting'],['thumb','Thumb']]]]:[]),['View','view',[['chase','Behind'],['onboard','Onboard']]],[touch&&opt.ctl==='tilt'&&!noTilt?'Tilt feel':'Steering feel','feel',[['gentle','Gentle'],['normal','Normal'],['quick','Quick']]],['Race against','pace',[[1,'Zach'],[.9,'Zach, slower'],['me','My best']]],touch?['Throttle','pedal',[['auto','Automatic'],['man','Pedal']]]:['Sound','sound',[[true,'On'],[false,'Off']]],['Speed effects','fx',[[true,'On'],[false,'Off']]],['Start from','from',[['grid','Dummy grid'],['fly','Rolling']]]];if(touch)rows.push(['Sound','sound',[[true,'On'],[false,'Off']]]);rows.push(['Menu music','music',[[true,'On'],[false,'Off']]]);
-  $('sets').innerHTML=rows.map(([l,k,o])=>`<div><span>${l}</span><div class="seg" role="group" aria-label="${l}">${o.map(([v,t],i)=>`<button data-k="${k}" data-i="${i}" aria-pressed="${k==='pace'?(own()?'me':opt.pace==='me'?1:opt.pace)===v:opt[k]===v}"${v==='me'&&!mine.L?' disabled title="Set a clean lap first"':''}>${t}</button>`).join('')}</div></div>`).join('')+(touch?(noTilt?'<p id="keys" style="grid-column:1/-1">To steer by tilting, open the game in Safari or Chrome. The Claude app doesn’t allow it.</p>':''):'<p id="keys" style="grid-column:1/-1">Arrow keys or WASD to drive, C changes the view, R starts again, P pauses.</p>');
-  $('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(q=>q[1]===b.dataset.k),v=r[2][+b.dataset.i][0];opt[r[1]]=v;store.set(r[1],v);snd.on=opt.sound;tune.on=opt.music;if(r[1]==='music'){snd.start();tune.play(MV,mode==='pause')}sets();if(r[1]==='gfx')gfx();if(r[1]==='pace'&&mode==='pause'){restartOnly=true;$('play').textContent='Start again';$('restart').hidden=true}};
+  const rows=[...[['Graphics','gfx',[['full','Full'],['smooth','Smoother']]]],...(touch&&!noTilt?[['Steer by','ctl',[['tilt','Tilting'],['thumb','Thumb']]]]:[]),['View','view',[['chase','Behind'],['onboard','Onboard']]],[touch&&opt.ctl==='tilt'&&!noTilt?'Tilt feel':'Steering feel','feel',[['gentle','Gentle'],['normal','Normal'],['quick','Quick']]],touch?['Throttle','pedal',[['auto','Automatic'],['man','Pedal']]]:['Sound','sound',[[true,'On'],[false,'Off']]],['Speed effects','fx',[[true,'On'],[false,'Off']]],['Start from','from',[['grid','Dummy grid'],['fly','Rolling']]]];if(touch)rows.push(['Sound','sound',[[true,'On'],[false,'Off']]]);rows.push(['Menu music','music',[[true,'On'],[false,'Off']]]);
+  $('sets').innerHTML=rows.map(([l,k,o])=>`<div><span>${l}</span><div class="seg" role="group" aria-label="${l}">${o.map(([v,t],i)=>`<button data-k="${k}" data-i="${i}" aria-pressed="${opt[k]===v}">${t}</button>`).join('')}</div></div>`).join('')+(touch?(noTilt?'<p id="keys" style="grid-column:1/-1">To steer by tilting, open the game in Safari or Chrome. The Claude app doesn’t allow it.</p>':''):'<p id="keys" style="grid-column:1/-1">Arrow keys or WASD to drive, C changes the view, R starts again, P pauses.</p>');
+  $('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(q=>q[1]===b.dataset.k),v=r[2][+b.dataset.i][0];opt[r[1]]=v;store.set(r[1],v);snd.on=opt.sound;tune.on=opt.music;if(r[1]==='music'){snd.start();tune.play(MV,mode==='pause')}sets();if(r[1]==='gfx')gfx()};
 }
 // ---------- leaderboard: only appears where data/board.json names a database ----------
 let board=null;const lapMs=()=>mine.L?Math.floor(mine.L.T*1000+1e-6):null,tms=ms=>fmt(ms/1000);
-const boardBtn=()=>{$('lead').hidden=!board};
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js');board=new Board(store,c);boardBtn();all=await board.sectors()}).catch(()=>{});
+const boardBtn=()=>{$('lead').textContent=board?'Leaderboard':'Fastest laps'};
+const row=(i,name,ms,me)=>{const l=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span'),w=document.createElement('i');b.textContent=i;n.textContent=name;w.textContent=tms(ms);if(me)l.className='me';l.append(b,n,w);return l};
+function localLaps(){const L=store.get('laps',[]);$('btop').replaceChildren(...L.slice(0,10).map((x,i)=>row(i+1,x.n||'No name',x.t,(x.n||'').toLowerCase()===nick.toLowerCase())));$('bpos').textContent=L.length?`These are the laps driven on this device.`:'No clean laps yet. Finish one and it goes here.'}
+// ---------- who's driving: asked before the first lap, changeable from the menu
+const drvBtn=()=>{$('drv').hidden=!nick;$('drv').textContent=`Driving as ${nick}. Change`};
+const who=o=>{$('menu').classList.toggle('open',o);$('who').hidden=!o;$('front').hidden=o;$('wmsg').textContent='';if(o){$('wnick').value='';$('wgo').textContent=nick?'OK':'Drive';$('wold').replaceChildren(...store.get('drivers',[]).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>chosen(n);return b}));$('wnick').focus({preventScroll:true})}else $('play').focus({preventScroll:true})};
+const chosen=n=>{const had=!!nick,sw=setNick(n);$('wnick').blur();who(false);drvBtn();$('say').innerHTML=sayBest();if(!had)go();else if(sw&&mode==='pause'){restartOnly=true;$('play').textContent='Start again';$('restart').hidden=true}};
+$('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
+$('drv').onclick=()=>who(true);drvBtn();
+if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js');board=new Board(store,c);boardBtn();online=await board.top();record();all=await board.sectors()}).catch(()=>{});
 const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),bsay=(s,bad)=>{$('bmsg').textContent=s;$('bmsg').className=bad?'bad':''};
 function bform(){const t=lapMs(),s=board.me?.t,better=t&&(!s||t<s);$('bwhy').textContent=!t&&!s?'Set a clean lap first, then you can add it here.':better?(s?`You’ve gone quicker: ${tms(t)}. Send it to move up.`:`Your best clean lap is ${tms(t)}.`):`Your time on the board is ${tms(s)}. Go quicker to move up.`;$('bin').hidden=!better;$('bsend').hidden=!better;$('bsend').textContent=s?'Send new time':'Add my time';$('bdel').hidden=!s}
 async function bload(){$('bpos').textContent='Loading';try{const r=await board.load();$('btop').replaceChildren(...r.top.map((x,i)=>{const l=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span'),w=document.createElement('i');b.textContent=i+1;n.textContent=x.n;w.textContent=tms(x.t);if(x.u===board.me?.u)l.className='me';l.append(b,n,w);return l}));
     $('bpos').textContent=r.pos?`You’re ${nth(r.pos)} of ${Math.max(r.all,r.pos)}.`:r.all?`${r.all} ${r.all===1?'driver':'drivers'} so far.`:'No times yet. Yours could be the first.'}
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
-const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;if(o){bsay('');$('bnick').value=board.me?.n||'';$('binsta').value=board.me?.i||'';bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
+const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('bnick').value=board.me?.n||nick;$('binsta').value=board.me?.i||'';bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);$('bdone').onclick=()=>bopen(false);
 $('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js'),n=m.cleanName($('bnick').value),i=m.cleanInsta($('binsta').value),bad=m.badName(n)||(i&&!/^[a-z0-9._]{1,30}$/.test(i)?'That Instagram name doesn’t look right. Check it, or leave it empty.':'');if(bad){bsay(bad,true);return}
   const t=lapMs(),L=mine.L;if(!t)return;$('bsend').disabled=true;bsay('Sending');
@@ -497,7 +523,7 @@ $('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.j
 $('bdel').onclick=async()=>{const b=$('bdel');if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},4000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed.');bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};
 $('play').onclick=go;$('restart').onclick=()=>{restartOnly=false;wipe(()=>start())};$('pause').onclick=pause;
-sets();gfx();mode='menu';if(best)$('say').innerHTML=`Zach Service’s record here is <b>39.431</b>. `+sayBest();$('hud').hidden=true;$('bar').firstElementChild.style.width='100%';$('lmsg').textContent='Ready';
+sets();gfx();mode='menu';if(best)$('say').innerHTML=sayBest();record();$('hud').hidden=true;$('bar').firstElementChild.style.width='100%';$('lmsg').textContent='Ready';
 // the loading picture lifts to show the same view, live, with the title and "press start" over it, like an arcade machine waiting for somebody.
 // That first press is also what lets a phone play music
 const ready=()=>{if(!$('menu').hidden||wiping)return;const live=$('load').classList.contains('live');if(live){snd.start();tune.play(MV);if(!calm)wipe(()=>{})}

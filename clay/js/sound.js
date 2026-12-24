@@ -8,12 +8,13 @@ export class Sound{
     if(this.cx){this.cx.resume?.();return}
     const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=window.CLAY_CX||new A(),sr=cx.sampleRate;cx.resume?.();
     const out=this.out=cx.createGain();out.gain.value=0;const comp=cx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.16;out.connect(comp);comp.connect(cx.destination);
+    this.fx=cx.createGain();this.fx.gain.value=.8;this.fx.connect(comp); // event sounds skip the engine's own volume, so the countdown is heard while that is still shut
     // open-air echo: a few early slaps off the banks, barriers and clubhouse, then a short soft tail
     const L=Math.floor(sr*1.25),ir=cx.createBuffer(2,L,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/sr,k=.10+.75*Math.exp(-t*4);lp+=k*((Math.random()*2-1)-lp);d[i]=t<.012?0:lp*Math.exp(-t*5.2)*.55}
       for(const[t,g]of[[.021,.8],[.037,-.62],[.058,.5],[.083,.42],[.121,-.34],[.176,.27],[.243,.2]]){const i0=Math.floor((t+(c?.0043:0)*(1+t*6))*sr);for(let i=0;i<90;i++)if(i0+i<L)d[i0+i]+=g*Math.exp(-i/16)*.55}}
     const cv=cx.createConvolver();cv.buffer=ir;const wet=this.wet=cx.createGain();wet.gain.value=.26;cv.connect(wet);wet.connect(out);
     this.eg=cx.createGain();this.eg.gain.value=0;this.lp=cx.createBiquadFilter();this.lp.type='lowpass';this.lp.Q.value=.6;this.eg.connect(this.lp);this.lp.connect(out);this.lp.connect(cv);
-    const b=cx.createBuffer(1,sr*3,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const b=this.nb=cx.createBuffer(1,sr*3,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const nz=(type,f,q,echo)=>{const s=cx.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=Math.random();const F=cx.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const g=cx.createGain();g.gain.value=0;s.connect(F);F.connect(g);g.connect(out);if(echo)g.connect(cv);s.start(0,Math.random()*2);return{F,g}};
     this.ty=nz('bandpass',900,3.5,1);this.sq=nz('bandpass',1350,9,1);this.ws=nz('bandpass',520,.7);this.gr=nz('lowpass',240,.8);
     // wind: a low buffeting, a broad rush, and a thin whistle round the helmet
@@ -22,6 +23,26 @@ export class Sound{
     {const o=this.ko=cx.createOscillator();o.type='sawtooth';o.frequency.value=40;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=260;f.Q.value=1.2;const g=this.kg=cx.createGain();g.gain.value=0;o.connect(f);f.connect(g);g.connect(out);o.start()}
     if(this.J)this.engine();
   }
+  // Event sounds, 16-bit arcade style: cue('count'|'go'|'lap'|'best'|'grand'|'void'|'tick') or cue('hit',speed into the wall in m/s).
+  // Silent with Sound off or before a tap has unlocked the audio, and it never throws. Returns true when something was played.
+  cue(name,v=0){const cx=this.cx;if(!cx||!this.on||!this.fx||(cx.state!=='running'&&!cx.startRendering))return false;
+    try{const t=cx.currentTime+.005;
+      if(name==='hit'){ // one thump for a knock; scraping along a wall stays quiet, a much harder knock still gets through
+        if(!(v>=1.2))return false;const gap=t-(this.hitAt??-9);if(gap<.35&&!(gap>.1&&v>this.hitV*1.6))return false;this.hitAt=t;this.hitV=v;
+        const k=clamp((v-1.2)/9,0,1),g=.20+.20*k;this.note(150+40*k,t,.16+.08*k,g,'sine',45);
+        const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='lowpass';f.frequency.value=500+900*k;e.gain.setValueAtTime(g*.7,t);e.gain.exponentialRampToValueAtTime(.001,t+.09+.05*k);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.16)}
+      else if(name==='count')this.note(587,t,.16,.22,'square');
+      else if(name==='go')this.note(1175,t,.42,.25,'square');
+      else if(name==='lap'){this.note(784,t,.16,.30,'triangle');this.note(1175,t+.11,.30,.30,'triangle')}
+      else if(name==='best'){[523,659,784].forEach((f,i)=>this.note(f,t+i*.07,.11,.19,'square'));this.note(1047,t+.21,.36,.21,'square')}
+      else if(name==='grand'){[523,659,784,1047,1319].forEach((f,i)=>this.note(f,t+i*.07,.11,.19,'square'));for(const[f,g]of[[1568,.17],[1047,.13],[784,.11]])this.note(f,t+.35,.55,g,'square')}
+      else if(name==='void'){this.note(147,t,.11,.30,'sawtooth');this.note(110,t+.12,.20,.34,'sawtooth')}
+      else if(name==='tick')this.note(1700,t,.03,.05,'square');
+      else return false;
+      return true}catch(e){return false}}
+  // one note: a quick attack, a slight fall in loudness, then a short tail; `to` bends the pitch down to there
+  note(f,t,len,g,type,to){const cx=this.cx,o=cx.createOscillator(),e=cx.createGain(),lp=cx.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+    lp.type='lowpass';lp.frequency.value=5200;lp.Q.value=.5;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.004);e.gain.exponentialRampToValueAtTime(g*.6,t+len*.6);e.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(lp);lp.connect(e);e.connect(this.fx);o.start(t);o.stop(t+len+.02)}
   engine(){if(this.loops)return;const cx=this.cx,J=this.J;this.loops=J.l.map(q=>{const s=atob(q.b),n=s.length/2,b=cx.createBuffer(1,n,J.fs),d=b.getChannelData(0);for(let i=0;i<n;i++){let v=s.charCodeAt(i*2)|s.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;d[i]=v/32768}
     const o=cx.createBufferSource();o.buffer=b;o.loop=true;const g=cx.createGain();g.gain.value=0;o.connect(g);g.connect(this.eg);o.start(0,Math.random()*b.duration);return{k:q.k,rpm:q.rpm,o,g}})}
   set(rpm,thr,slip,v,rough,live,x={slide:0,wall:0}){

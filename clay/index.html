@@ -2,14 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Lap Clay Pigeon</title>
-<meta name="claude:search" content="A 3D browser kart game. Drive a purple cadet kart round Clay Pigeon Raceway against the clock. Steer by tilting a phone, with a thumb or with a keyboard. Standing start from pole on the dummy grid, lap timing with sectors, a live gap to your best lap, chase and onboard views.">
+<title>Clay Pigeon Time Attack</title>
+<meta name="claude:search" content="Clay Pigeon Time Attack: a 3D browser kart game. Drive a purple cadet kart round Clay Pigeon Raceway against the clock. Steer by tilting a phone, with a thumb or with a keyboard. Standing start from pole on the dummy grid, lap timing with sectors, a live gap to your best lap, chase and onboard views.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
+<meta name="description" content="Drive Zach Service’s kart against the clock round Clay Pigeon Raceway. Can you beat 39.500?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Clay Pigeon Time Attack">
+<meta property="og:description" content="Drive Zach Service’s kart against the clock round Clay Pigeon Raceway. Can you beat 39.500?">
+<meta property="og:url" content="https://benservice82-hub.github.io/zach-service-portfolio/clay/">
+<meta property="og:image" content="https://benservice82-hub.github.io/zach-service-portfolio/clay/data/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Clay Pigeon">
+<meta name="apple-mobile-web-app-title" content="Time Attack">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#17111f">
@@ -41,7 +50,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #note span{display:block}
 #note .bad{color:var(--down)}.pb{color:#c9a2ff}.secs i{font-style:normal;margin:0 .22em}.med.gold{color:#ffd257}.med.silver{color:#dfe5ee}.med.bronze{color:#e0975a}
 /* sector bar: three plates on the slant, coloured like live timing */
-#sec{position:absolute;left:50%;top:var(--st);transform:translateX(-50%);display:flex;gap:4px;width:min(48cqw,560px)}
+#sec{position:absolute;left:50%;top:var(--st);transform:translateX(-50%);display:flex;gap:4px;width:min(48cqw,560px,100cqw - var(--sr) - var(--sr) - 340px)}
 #sec>div{--p:#2a2338;--t:#fff;position:relative;flex:1;height:clamp(38px,4.6cqw,50px);display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;align-items:center;column-gap:7px;padding:4px 14px 7px 16px;isolation:isolate;color:var(--t);-webkit-text-stroke:0}
 #sec>div::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--p);transform:skewX(-12deg);border-bottom:4px solid #17111f;transition:background .15s}
 #sec i{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:-1;background:#fff;transform:scaleX(0);transform-origin:0 50%}
@@ -53,7 +62,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #sec .old{opacity:.8}#sec .neg em{color:#8df5bb}#sec .pur em,#sec .grn em{color:#fff}#sec .gold em{color:#17111f}#sec .hit::before{animation:hit .45s}@keyframes hit{0%{background:#fff}60%{background:#fff}100%{background:var(--p)}}
 #tr{position:absolute;right:var(--sr);top:var(--st);display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 #map{width:92px;height:148px;display:block}
-#tb{display:flex;gap:8px}#pause,#recs{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:0;background:rgba(13,11,18,.62);display:grid;place-items:center}
+#tb{display:flex;gap:8px}#pause,#recs,#again{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:0;background:rgba(13,11,18,.62);display:grid;place-items:center}
 #recs{color:#fff}#pause i{width:16px;height:18px;border-inline:5px solid #fff}
 #spd{position:absolute;left:50%;bottom:calc(var(--sb) + 4px);transform:translateX(-50%);text-align:center}
 .tch #spd{left:auto;right:calc(var(--sr) + 106px);transform:none;bottom:calc(var(--sb) + 4px);text-align:right}.tch.man #spd{right:calc(var(--sr) + 210px)}.tch.tilt.man #spd{right:calc(var(--sr) + 106px)}
@@ -73,6 +82,18 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #brake i,#go i{position:absolute;inset:0;border-radius:14px;background:#c7323a;opacity:.55}#go i{background:#2c9a5c;opacity:.45}#go.on{border-color:#fff}#go.on i{opacity:1}
 #brake{--p:0}#brake i{clip-path:inset(calc((1 - (var(--p)*.96 + .04))*100%) 0 0 0)}#brake.on i{opacity:.92}
 #brake::after{content:"";position:absolute;left:0;right:0;bottom:86%;height:2px;background:#fff;opacity:.65}#brake.lock{border-color:#fff;box-shadow:0 0 0 2px #fff}#brake.lock i{background:#ff5a3c;opacity:1}
+/* first go only: labels on the controls, or the keys drawn out. Never takes a touch */
+#hint{position:absolute;inset:0;z-index:1;pointer-events:none;text-shadow:none;animation:hintin .3s ease-out both}
+#hint *{pointer-events:none}@keyframes hintin{from{opacity:0}}
+#hint .tip{position:absolute;transform:translateX(-50%) skewX(-6deg);width:max-content;background:var(--gold);color:#17111f;border:3px solid #17111f;box-shadow:5px 5px 0 #6a28c4;padding:7px 9px 8px;text-align:center;font:800 15px/1.1 "Archivo",sans-serif;font-stretch:76%;text-transform:uppercase}
+#hint .tip::before{content:attr(data-t)}
+#hint .keys{position:absolute;left:50%;bottom:calc(var(--sb) + 76px);transform:translateX(-50%);display:flex;align-items:flex-end;gap:22px;background:#17111f;padding:16px 22px 14px;box-shadow:-7px 0 0 var(--gold),7px 0 0 #6a28c4;color:#fff}
+#hint .keys>div{display:grid;justify-items:center;gap:8px;font:700 15px/1 "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+#hint .cl{display:grid;grid-template-columns:repeat(3,34px);gap:4px}#hint .cl kbd:first-child{grid-column:2}#hint .cl kbd:nth-child(2){grid-column:1}
+#hint .sets2{display:flex;gap:10px;align-items:center;font-size:14px}
+#hint kbd{display:grid;place-items:center;min-width:34px;height:34px;padding:0 6px;background:#efeaf8;color:#17111f;border-radius:6px;box-shadow:0 4px 0 #6a28c4;font:800 15px/1 "Archivo",sans-serif;font-stretch:80%}
+#hint kbd.wide{min-width:128px}
+@media (prefers-reduced-motion:reduce){#hint{animation:none}}
 /* menu: a slab of ink across the picture, cut on the slant of his side pods, edged like his livery */
 #menu{position:absolute;inset:0;overflow:hidden}
 .slab,.slab::before,.slab::after{position:absolute;inset:0;pointer-events:none}
@@ -124,6 +145,7 @@ body.still #menu *{animation:none!important}
 .sets span{font:600 15px/1 "Barlow Semi Condensed",sans-serif;color:#cfc8df}
 .seg{display:flex;gap:3px}
 .seg button{flex:1;min-height:42px;border:0;background:#342a49;font:700 16px/1.05 "Barlow Semi Condensed",sans-serif;color:#d9d2ea;padding:4px;transform:skewX(-9deg)}
+.seg:has(button:nth-child(5)){gap:2px}.seg:has(button:nth-child(5)) button{padding:4px 0;font-size:15px}
 .seg button:disabled{opacity:.45}.seg button[aria-pressed=true]{background:var(--gold);color:#17111f}
 #keys{font-size:15px!important;color:#cfc8df!important;max-width:none!important}
 /* splash: Clay Pigeon from the air. The picture lifts to show the same view, live */
@@ -148,9 +170,18 @@ body.still #menu *{animation:none!important}
 #load h1{position:absolute;left:var(--sl);top:var(--st);overflow:visible;font-size:clamp(34px,min(7.6cqw,18cqh),120px)}
 #bar{flex:1;height:14px;background:#3a2c55;transform:skewX(-24deg);overflow:hidden}#bar i{display:block;height:100%;width:3%;background:linear-gradient(90deg,#6a28c4 0,#6a28c4 calc(100% - 26px),#fff calc(100% - 26px),#fff calc(100% - 20px),var(--gold) calc(100% - 20px));transition:width .3s}
 #lmsg{white-space:nowrap;font-size:16px}
-@container (max-height:520px){.tag{display:none}#front{gap:8px}#play{min-height:50px}#drv{min-height:34px}#who{gap:8px;justify-content:flex-start}#wform{gap:7px}.wr input,.wr .plate{height:46px;min-height:46px}#menu p.fine{font-size:14px}.two .plate{min-height:42px}#menu:has(#panel.many:not([hidden])) .slab{--a:118%;--b:96%}#board{gap:10px}#bcols{gap:10px 28px}#board h2{margin-bottom:8px}#btop li{padding:7px 10px}#bform,#bin{gap:7px}#bform input{height:36px}#board .fine{font-size:13px;line-height:1.25}#map{width:66px;height:106px}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#front{gap:10px}.sets{gap:7px 14px}.seg button{min-height:36px}.sets span{font-size:14px}#panel{gap:10px;width:min(100cqw - var(--sl) - var(--sr) - 40px,720px)}#panel.many .sets{grid-template-columns:repeat(3,minmax(0,1fr))}#keys{display:none}#load .strip{padding-top:22px}.plate{min-height:44px}}
+@container (max-height:520px){.tag{display:none}#front{gap:8px}#play{min-height:50px}#drv{min-height:40px;margin-block:-3px}#who{gap:8px;justify-content:flex-start}#wform{gap:7px}.wr input,.wr .plate{height:46px;min-height:46px}#menu p.fine{font-size:14px}.two .plate{min-height:42px}#menu:has(#panel.many:not([hidden])) .slab{--a:118%;--b:96%}#board{gap:10px}#bcols{gap:10px 28px}#board h2{margin-bottom:8px}#btop li{padding:7px 10px}#bform,#bin{gap:7px}#bform input{height:36px}#board .fine{font-size:13px;line-height:1.25}#map{width:66px;height:106px;margin:46px 32px 0 0}#note{max-width:calc(50cqw - 40px)}#tr{flex-direction:row-reverse;align-items:flex-start}#mph{font-size:36px}#front{gap:10px}.sets{gap:7px 14px}.seg button{min-height:40px}.sets span{font-size:14px}#panel{gap:10px;width:min(100cqw - var(--sl) - var(--sr) - 40px,720px)}#panel.many .sets{grid-template-columns:repeat(3,minmax(0,1fr))}#keys{display:none}#load .strip{padding-top:22px}.plate{min-height:44px}}
+/* the menu title stays left of the slanted edge */
+@container (min-aspect-ratio:1.15/1){#front h1{font-size:clamp(30px,min(6cqw,15cqh),104px)}}
+@container (max-height:520px) and (max-width:700px) and (min-aspect-ratio:1.15/1){.two .plate{font-size:15px;padding:0 10px}}
 @container (max-aspect-ratio:1.15/1){#bcols{grid-template-columns:minmax(0,1fr)}.slab{clip-path:polygon(0 60%,100% 50%,100% 100%,0 100%)}.slab::before{clip-path:polygon(0 60.6%,100% 50.6%,100% 51.1%,0 61.1%)}.slab::after{clip-path:polygon(0 61.7%,100% 51.7%,100% 53%,0 63%)}#menu.open .slab{clip-path:none}#menu.open .slab::before,#menu.open .slab::after{display:none}#front{width:auto;right:var(--sr);justify-content:flex-end}h1{font-size:clamp(44px,13cqw,92px)}#load h1{font-size:clamp(44px,13cqw,110px)}}
-#hud .num,#hud #note,#hud .pad,#hud .lab,#hud #mph,#big{text-shadow:none;-webkit-text-stroke:3px #17111f;paint-order:stroke fill}#hud{text-shadow:none}#hud .bs{-webkit-text-stroke:0}@container (max-height:345px){#front{gap:7px}#front h1{font-size:clamp(26px,min(6.4cqw,13cqh),60px)}#menu #say{font-size:14px;line-height:1.3}#play{min-height:44px;font-size:24px}.two{gap:6px 8px}.two .plate{min-height:36px;font-size:15px;padding:0 12px}#drv{min-height:28px;font-size:15px}#board.local #btop li{padding:5px 10px;font-size:16px}#board.local h2{margin-bottom:5px}#bdone{min-height:38px}#sets+.fs{display:none}}
+/* big windows: menu and head-up display drawn larger. --k comes from js/scale.js; sizes here are for k=1 so none of them may follow the window */
+[data-big] #front,[data-big] #who,[data-big] #panel,[data-big] #board,[data-big] #tl,[data-big] #tr,[data-big] #sec,[data-big] #big,[data-big] #hint>*,[data-big] #rep .rt,[data-big] #rback,[data-big] #hud:not(.tch) #spd{zoom:var(--k)}
+[data-big] #front{width:380px}[data-big] #front h1{font-size:68px;-webkit-text-stroke-width:7px;text-shadow:4px 4px 0 #6a28c4}[data-big] #menu p{font-size:17px}[data-big] #menu p.fine{font-size:15px}[data-big] .tag{font-size:15px}[data-big] #play{min-height:66px;font-size:38px}[data-big] .two .plate{font-size:18px}[data-big] .plate{font-size:22px}
+[data-big] #who{width:600px}[data-big] #who h2{font-size:42px}[data-big] #panel{width:860px}[data-big] #panel .sets{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-big] #board{width:960px}[data-big] #board h2{font-size:36px}[data-big] #board:not(.local) #bcols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}[data-big] #board:not(.local) #btop{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}[data-big] #board:not(.local) #bin{grid-template-columns:minmax(0,1fr)}
+[data-big] #time{font-size:52px}[data-big] #sec{width:520px}[data-big] #sec>div{height:46px}[data-big] #sec span{font-size:15px}[data-big] #sec b{font-size:19px}[data-big] #sec em{font-size:13px}[data-big] #big{font-size:120px}[data-big] #big.small{font-size:46px}
+#hud .num,#hud #note,#hud .pad,#hud .lab,#hud #mph,#big{text-shadow:none;-webkit-text-stroke:3px #17111f;paint-order:stroke fill}#hud{text-shadow:none}#hud .bs{-webkit-text-stroke:0}@container (max-height:345px){#front{gap:7px}#front h1{font-size:clamp(26px,min(6.4cqw,13cqh),60px)}#menu #say{font-size:14px;line-height:1.3}#play{min-height:44px;font-size:24px}.two{gap:6px 8px}.two .plate{min-height:40px;font-size:15px;padding:0 12px}#drv{min-height:40px;margin-block:-5px;font-size:15px}#board.local #btop li{padding:4px 10px;font-size:16px}#board.local h2{margin-bottom:5px}#bdone{min-height:40px}#sets+.fs{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -160,21 +191,22 @@ body.still #menu *{animation:none!important}
 <div id="hud" hidden>
   <div id="tl"><div id="time" class="num">0.000</div><div id="delta" class="num"></div><div id="note" class="lab"></div></div>
   <div id="sec" role="group" aria-label="Sector times"><div class="wait"><i></i><span>S1</span><b>–</b><em></em></div><div class="wait"><i></i><span>S2</span><b>–</b><em></em></div><div class="wait"><i></i><span>S3</span><b>–</b><em></em></div></div>
-  <div id="tr"><div id="tb"><button id="recs" aria-label="Fastest laps"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.8c0 3 1.2 4.7 3.6 5M17 5.5h3.2c0 3-1.2 4.7-3.6 5M12 14v3.5M8.5 20h7"/></svg></button><button id="pause" aria-label="Pause"><i></i></button></div><canvas id="map" aria-hidden="true"></canvas></div>
+  <div id="tr"><div id="tb"><button id="again" aria-label="Start again"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M18 2.5v4.6h-4.6"/></svg></button><button id="recs" aria-label="Fastest laps"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.8c0 3 1.2 4.7 3.6 5M17 5.5h3.2c0 3-1.2 4.7-3.6 5M12 14v3.5M8.5 20h7"/></svg></button><button id="pause" aria-label="Pause"><i></i></button></div><canvas id="map" aria-hidden="true"></canvas></div>
   <div id="big" class="num" aria-live="polite"></div>
+  <div id="hint" hidden aria-hidden="true"></div>
   <div id="spd"><div id="mph" class="num">0</div><div class="lab">mph</div></div>
   <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden role="img" aria-label="Brake pedal"><i></i></div><div id="go" class="pad" hidden role="img" aria-label="Throttle pedal"><i></i></div>
 </div>
 <div id="menu" hidden><div class="slab"><i></i></div><claude-share id="shr"></claude-share>
-  <section id="front"><div class="tag">Time attack</div><h1 id="ttl"><span>Lap Clay</span><span>Pigeon</span></h1><p id="say">Leave the grid from pole, warm it up on the out lap, then go for a time. Gold is <b>39.500</b>.</p>
+  <section id="front"><div class="tag">Honda Cadet 200</div><h1 id="ttl"><span>Clay Pigeon</span><span>Time Attack</span></h1><p id="say">Leave the grid from pole, warm it up on the out lap, then go for a time. Gold is <b>39.500</b>.</p>
   <button id="play" class="plate">Drive</button><div class="two"><button id="lead" class="plate">Fastest laps</button><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button><button id="home" class="plate" hidden>Main menu</button></div><button id="drv" type="button" hidden></button></section>
-  <section id="who" hidden aria-labelledby="whoh"><h2 id="whoh">Who’s driving?</h2><form id="wform" autocomplete="off"><label for="wnick">Nickname</label><div class="wr"><input id="wnick" name="driver-nickname" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go"><button id="wgo" class="plate" type="submit">Drive</button></div><p id="wmsg" class="bad" role="alert"></p><div id="wold" role="group" aria-label="Drivers on this device"></div><p class="fine">Use a nickname, not your full name. It goes next to your laps.</p><p class="fine fs" hidden>For full screen on an iPhone, do this first: tap Share, then Add to Home Screen, and open the game from there.</p></form></section>
+  <section id="who" hidden aria-labelledby="whoh"><h2 id="whoh">Who’s driving?</h2><form id="wform" autocomplete="off"><label for="wnick">Nickname</label><div class="wr"><input id="wnick" name="driver-nickname" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go"><button id="wgo" class="plate" type="submit">Drive</button></div><p id="wmsg" class="bad" role="alert"></p><div id="wold" role="group" aria-label="Drivers on this device"></div><p class="fine">This name goes on the leaderboard.</p><p class="fine fs" hidden>For full screen on an iPhone, do this first: tap Share, then Add to Home Screen, and open the game from there.</p></form></section>
   <section id="board" hidden aria-label="Leaderboard"><div id="bcols"><div id="blist"><h2 id="bh">Leaderboard</h2><ol id="btop"></ol><p id="bpos" aria-live="polite"></p></div>
     <form id="bform" autocomplete="off"><p id="bwhy"></p><div id="bin"><label>Instagram (optional)<input id="binsta" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><p class="fine">Only Zach’s family can see the Instagram name. If you’re under 18, ask a parent first.</p></div>
     <p id="bmsg" role="status"></p><div class="brow"><button id="bsend" class="plate" type="submit">Save</button><button id="bdel" type="button" hidden>Remove my time</button></div></form></div><button id="bdone" class="plate">Back</button></section>
   <section id="panel" hidden><div class="sets" id="sets"></div><p class="fine fs" hidden>For full screen on an iPhone, tap Share, then Add to Home Screen, and open the game from there.</p><button id="done" class="plate">Done</button></section>
 </div>
-<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Clay Pigeon Raceway from the air: the circuit, clubhouse and paddock, with Dorset fields beyond" fetchpriority="high"></picture><h1><span>Lap Clay</span><span>Pigeon</span></h1><button id="ps"><span>Press start</span></button><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div><div class="tick" id="tick" aria-hidden="true"></div></div></div>
+<div id="load"><picture><source media="(max-width:950px),(max-height:520px)" srcset="data/splash-s.jpg"><img src="data/splash.jpg" alt="Clay Pigeon Raceway from the air: the circuit, clubhouse and paddock, with Dorset fields beyond" fetchpriority="high"></picture><h1><span>Clay Pigeon</span><span>Time Attack</span></h1><button id="ps"><span>Press start</span></button><div class="strip"><div class="lab" id="lmsg">Loading the track</div><div id="bar"><i></i></div><div class="tick" id="tick" aria-hidden="true"></div></div></div>
 <div class="now" id="now" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div>
 <div id="rep" hidden><div class="rt"><span class="rl">Replay</span><b id="rname"></b><span id="rclock" class="num">0.000</span><span id="rmph"></span></div><button id="rback" class="plate">Back</button></div>
 <div id="wipe" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -185,6 +217,6 @@ body.still #menu *{animation:none!important}
 const f=()=>{try{window.CLAY_CX??=new A();window.CLAY_CX.resume?.()}catch(e){}if(window.CLAY_CX)for(const k of K)removeEventListener(k,f,true);if(!off)lmsg.textContent='Loading the track'};for(const k of K)addEventListener(k,f,true);
 if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the track. Tap for music'})();
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=3ce940dc"></script>
 </body>
 </html>

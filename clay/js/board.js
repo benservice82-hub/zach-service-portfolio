@@ -2,13 +2,15 @@
 // site's owner can read (the rules in the database enforce that, not this file).
 const FS='https://firestore.googleapis.com/v1/',ID='https://identitytoolkit.googleapis.com/v1/',TK='https://securetoken.googleapis.com/v1/';
 const BAD=/fuck|shit|cunt|bitch|wank|bastard|penis|vagina|pussy|slut|whore|nigg|fagg|retard|porn|nazi|hitler|twat|bollock|spastic/,WORD=/^(sex|sexy|dick|cock|rape|rapist|arse|piss|paki|kys|fag|tit|tits|cum|ass)$/;
+// real places, words and names that happen to hold one of the above: the two towns anywhere, the rest only as a whole word
+const FINE=/scunthorpe|penistone|^(swank|swanky|matsushita|nazir|nazim|nazia)$/g;
 export const cleanName=s=>s.replace(/\s+/g,' ').trim();
 export const cleanInsta=s=>s.trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i,'').replace(/^@+/,'').replace(/[/?].*$/,'').toLowerCase();
 export function badName(n){
   if(n.length<2||n.length>16)return'Use 2 to 16 characters for the nickname.';
   if(!/^[\p{L}\p{N} _.'-]+$/u.test(n))return'Use only letters, numbers and spaces in the nickname.';
   if((n.match(/\d/g)||[]).length>3)return'Use 3 numbers at most in the nickname.';
-  const w=n.toLowerCase().replace(/[013457]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'})[c]).split(/[^\p{L}]+/u);if(BAD.test(w.join(''))||w.some(x=>WORD.test(x))||WORD.test(w.join('')))return'Pick a different nickname.';
+  const w=n.toLowerCase().replace(/[013457]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'})[c]).split(/[^\p{L}]+/u);if(BAD.test(w.map(x=>x.replace(FINE,'.')).join(''))||w.some(x=>WORD.test(x))||WORD.test(w.join('')))return'Pick a different nickname.';
   return''}
 export class Board{
   constructor(store,cfg){this.s=store;this.c=cfg;const h=cfg.test||'';this.fs=h?h+'/fs/':FS;this.id=h?h+'/id/':ID;this.tk=h?h+'/tk/':TK;this.db=`projects/${cfg.project}/databases/(default)/documents`;this.who('')}

@@ -1,7 +1,7 @@
 // Kart physics. No graphics, no browser: runs the same in the game, in tests, or in a later simulator.
 // Same model family as the Kart Science book: locked rear axle, no suspension, springy frame corners, steering jacks the inside rear up.
 // Axes: x forward, y left, yaw anticlockwise. Wheels: 0 front-left, 1 front-right, 2 rear-left, 3 rear-right.
-import {usefulLock} from './control.js';
+import {usefulLock} from './control.js?v=3ce940dc';
 export const G=9.81;
 export const HONDA_CADET={
   m:108, L:.93, f:.42, h:.20, tf:.92, tr:.98, kf:14e3, kr:17e3, jk:.7, Iz:15,   // kg, m, front share, CoG height, tracks, frame stiffness N/m, jacking mm/deg, yaw inertia
@@ -15,7 +15,7 @@ export const HONDA_CADET={
 // gently and keep pulling while they slide, and a slide you start with the brake and steer with the wheel. HONDA_CADET above stays true to life.
 export const GAME_KART={...HONDA_CADET,mu:1.41,C:1.22,stR:1.05,stF:1.3,muF:1.05,muR:1.165,brakeMax:900,kf:18e3,kr:13e3,jk:.3,weave:12,bind:.12,rot:13,rotB:.085,hold:24,slow:[.11,.8,.8],arc:{turn:9,hold:7,angle:.41,carry:.72},sc:{help:.4,cs:.3,lock:.25,free:.95,sl:.7,damp:.45},
   eng:[[0,395],[6,392],[10,378],[14,350],[17.5,314],[19,288],[20.5,248],[22.5,232],[23.5,220],[24.5,200],[25.3,155],[26.5,50],[27.5,0],[60,-60]]};
-export const SURF={tar:{mu:1,drag:0},kerb:{mu:1.05,drag:.013},conc:{mu:.95,drag:.002},dirt:{mu:.92,drag:.008},sausage:{mu:.68,drag:.14},grass:{mu:.5,drag:.11}};
+export const SURF={tar:{mu:1,drag:0},kerb:{mu:1.05,drag:.013},conc:{mu:.95,drag:.002},dirt:{mu:.92,drag:.008},sausage:{mu:.68,drag:.14},grass:{mu:.5,drag:.11,bog:.08,choke:.55}};   // bog: the ground dragging the whole kart back; choke: share of the engine's shove lost in it. Both come in with speed
 // how much brake the rear will take for a given share of the useful lock
 const ROOM=[[0,2],[.16,1.6],[.24,1],[.4,.76],[.6,.6],[.8,.5],[1,.45]];export const brakeRoom=u=>lerpT(ROOM,u);
 const lerpT=(T,x)=>{let i=1;while(i<T.length-1&&x>T[i][0])i++;const a=T[i-1],b=T[i],k=Math.min(1,Math.max(0,(x-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*k};
@@ -65,17 +65,20 @@ export class Kart{
     const slow=p.slow?clamp((18-this.vx)/7,0,1):0; // hairpin pace: the front end bites harder and the kart answers quicker
     this.steer+=clamp(want-this.steer,-dt*(p.arc?7:4.5),dt*(p.arc?7:4.5));
     const d=this.steer,N=this.N=this.loads(this.ax,this.ay,d);
-    let Fx=0,Fy=0,Mz=0,offN=0;const w=[];
+    let Fx=0,Fy=0,Mz=0,offN=0,bog=0,choke=0;const w=[];
     for(let i=0;i<4;i++){
       const wx=this.x+c*X[i]-s*Y[i],wy=this.y+s*X[i]+c*Y[i],k=surfAt?surfAt(wx,wy):'tar';this.surf[i]=k;this.up[i]+=((surfAt?.h||0)*(k==='kerb'?1+.13*Math.sin(this.dist*12.1+i*2):1)-this.up[i])*Math.min(1,dt/.016);if(k==='grass')offN++;
       w.push({S:SURF[k],m:k==='grass'||k==='sausage'?1:(1-(this.aids?.04:.12)*this.dirt),u:this.vx-this.r*Y[i],v:this.vy+this.r*X[i]});
     }
     this.off=offN;this.dirt=offN?Math.min(1,this.dirt+dt*offN*.45):Math.max(0,this.dirt-dt/3.2); // grass on the tyres takes a few seconds to clean off
+    const deep=offN?clamp((Math.hypot(this.vx,this.vy)-6)/9,0,1)*clamp(1-this.brk*4,0,1):0; // grass bogs the kart: nothing at walking pace, so it can still drive back on from rest, all of it from about 20 mph
+    if(deep)for(let i=0;i<4;i++){bog+=(w[i].S.bog||0)*N[i];choke+=(w[i].S.choke||0)/4}
     // front
     for(let i=0;i<2;i++){const q=w[i],di=d+(i?-1:1)*.3*p.tf*d*d/p.L*Math.sign(1),cc=Math.cos(di),ss=Math.sin(di),lu=q.u*cc+q.v*ss,lv=-q.u*ss+q.v*cc,den=Math.max(Math.abs(lu),2.2);
       const f=this.tyre(0,-lv/den,N[i],q.S.mu*q.m*(p.muF||1)*(1+(p.slow?.[0]||0)*slow*(1-clamp((this.brk-.45)/.2,0,1))),p.syp/(p.stF||1));const rr=-(p.roll+q.S.drag)*N[i]*clamp(lu/1,-1,1);const fx=f[0]+rr,X1=fx*cc-f[1]*ss,Y1=fx*ss+f[1]*cc;Fx+=X1;Fy+=Y1;Mz+=X[i]*Y1-Y[i]*X1;this.slip[i]=f[2];}
     // rear: one axle speed U for both wheels; stiff, so step it implicitly
     let drive=lerpT(p.eng,Math.max(0,this.U))*this.thr*(!this.aids&&p.arc&&this.U>2.5?.70+.30*clamp((this.U-3.5)/6,0,1):1)-(1-this.thr)*clamp(this.U*3.2,0,60);
+    if(choke&&drive>0)drive*=1-choke*deep;
     let brake=this.brk*p.brakeMax;
     const sR=p.syp/p.stR;const rear=U=>{let S=0;const o=[];for(let i=2;i<4;i++){const q=w[i],den=Math.max(Math.abs(q.u),2.2),f=this.tyre((U-this.vx-(q.u-this.vx)*(p.bind??1))/den,-q.v/den,N[i],q.S.mu*q.m*p.muR,sR);S+=f[0];o.push(f)}return[S,o]};
     if((this.aids||p.arc)&&this.brk>0){const lock=(this.vx-this.U)/Math.max(this.vx,2.2);if(p.arc)brake*=clamp(1-(lock-(this.aids?.13:sc.lock)-this.slide*(this.aids?.14:.2))/.12,0,1);else brake*=clamp(1-(lock-p.sxp*.55)/(p.sxp*.6),0,1)}
@@ -101,6 +104,8 @@ export class Kart{
       const over=Math.abs(this.beta)-A.angle*1.12;if(over>0&&this.aids)Mz+=p.Iz*(Math.sign(this.beta)*over*60-this.r*over*9)*clamp((v-1)/3,0,1);
       if(S>.05){const scrub=Math.abs(Fy*Math.sin(this.beta));Fx+=scrub*A.carry*S*(.35+.65*this.thr);Fy-=Math.sign(this.vy)*Math.min(Math.abs(this.vy)*60,p.m*2.2)*S*(this.aids?1:sc.damp)}
     }
+    // the bog pulls straight back against the way the kart is moving, not at each wheel, so putting two wheels on does not yank it round
+    if(bog){const sp=Math.hypot(this.vx,this.vy),f=bog*deep/(sp||1);Fx-=f*this.vx;Fy-=f*this.vy}
     const axb=Fx/p.m,ayb=Fy/p.m;
     const[gx,gy]=this.grade,still=Math.abs(this.vx)<.35&&this.thr<.02,gf=still?0:G*(gx*c+gy*s),gl=G*(gy*c-gx*s); // up and down hill, and camber
     this.vx+=dt*(axb-gf+this.r*this.vy);this.vy+=dt*(ayb-gl*(this.vx>1?1:0)-this.r*this.vx);this.r+=dt*Mz/p.Iz;

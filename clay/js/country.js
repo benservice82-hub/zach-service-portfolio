@@ -3,7 +3,8 @@
 export const country=({THREE,H,touch,fine=!touch})=>{
   let sd=29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
   const S=([X,Y])=>[.3601*X-133.3,143.9-.3601*Y],R0=300,RF=2700;
-  const hgt=(x,y)=>{const q=Math.hypot(x,y),w=ss(R0,950,q),a=Math.atan2(y,x);if(w<=0)return H(x,y);const roll=-13+15*Math.sin(x*.0031+1.3)*Math.cos(y*.0027+.4)+7*Math.sin((x+y)*.0053),ridge=ss(1150,2500,q)*(62+24*Math.sin(a*3+1)+12*Math.sin(a*7+.5)+6*Math.sin(a*13));return H(x,y)*(1-w)+(roll+ridge)*w};
+  // the circuit is on top of Wardon Hill: the ground drops away all round into rolling fields, and comes back up only to about the same height, miles off, as a level horizon
+  const hgt=(x,y)=>{const q=Math.hypot(x,y),w=ss(R0,1000,q),a=Math.atan2(y,x);if(w<=0)return H(x,y);const roll=-34+9*Math.sin(x*.0031+1.3)*Math.cos(y*.0027+.4)+5*Math.sin((x+y)*.0053),rise=ss(1500,2650,q)*(29+4*Math.sin(a*3+1)+2.5*Math.sin(a*7+.5)+1.5*Math.sin(a*13));return H(x,y)*(1-w)+(roll*(1-.8*ss(1500,2650,q))-6.8*ss(1500,2650,q)+rise)*w};
   // the road's own axes: u along it to the north-east, v across it to the north-west
   const an=Math.atan2(97.2,131.4),ux=Math.cos(an),uy=Math.sin(an),ox=-67.6,oy=95.3,bend=u=>Math.abs(u)<230?0:(Math.abs(u)-230)**1.35*(u>0?.055:-.035);
   const W=(u,v)=>{const b=bend(u)*Math.exp(-Math.abs(v)/900),p=v+b;return[ox+ux*u-uy*p,oy+uy*u+ux*p]};

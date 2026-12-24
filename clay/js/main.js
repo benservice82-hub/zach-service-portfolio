@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=a8a83121';
+import * as ART from './art.js?v=5a77af3e';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=a8a83121';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=a8a83121';
-import {Sound,Music} from './sound.js?v=a8a83121';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=a8a83121';
-import {Tilt,RANGE} from './tilt.js?v=a8a83121';
-import {dress} from './trackside.js?v=a8a83121';
-import {Quality,gfxPref} from './quality.js?v=a8a83121';
-import {Pool,weld} from './lod.js?v=a8a83121';
-import {rubberIn,lineData} from './rubber.js?v=a8a83121';
-import {land,H as gz,slope,landTex} from './land.js?v=a8a83121';
-import {country} from './country.js?v=a8a83121';
-import {badName,cleanName,nameKey} from './board.js?v=a8a83121';
-import {firstGo} from './hint.js?v=a8a83121';
-import './scale.js?v=a8a83121';
+import {Kart,GAME_KART,SURF} from './sim.js?v=5a77af3e';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=5a77af3e';
+import {Sound,Music} from './sound.js?v=5a77af3e';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=5a77af3e';
+import {Tilt,RANGE} from './tilt.js?v=5a77af3e';
+import {dress} from './trackside.js?v=5a77af3e';
+import {Quality,gfxPref} from './quality.js?v=5a77af3e';
+import {Pool,weld} from './lod.js?v=5a77af3e';
+import {rubberIn,lineData} from './rubber.js?v=5a77af3e';
+import {land,H as gz,slope,landTex} from './land.js?v=5a77af3e';
+import {country} from './country.js?v=5a77af3e';
+import {badName,cleanName,nameKey} from './board.js?v=5a77af3e';
+import {firstGo} from './hint.js?v=5a77af3e';
+import './scale.js?v=5a77af3e';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -562,7 +562,8 @@ addEventListener('resize',size);document.addEventListener('visibilitychange',()=
 function sets(){document.body.classList.toggle('mute',!opt.music);
   const rows=[...[['Graphics','gfx',[['auto','Auto'],['low','Low'],['med','Med'],['high','High'],['ultra','Max']]]],...(touch&&!noTilt?[['Steer by','ctl',[['tilt','Tilting'],['thumb','Thumb']]]]:[]),['View','view',[['chase','Behind'],['onboard','Onboard']]],[touch&&opt.ctl==='tilt'&&!noTilt?'Tilt feel':'Steering feel','feel',[['gentle','Gentle'],['normal','Normal'],['quick','Quick']]],touch?['Throttle','pedal',[['auto','Automatic'],['man','Pedal']]]:['Sound','sound',[[true,'On'],[false,'Off']]],['Speed effects','fx',[[true,'On'],[false,'Off']]],['Start from','from',[['grid','Dummy grid'],['fly','Rolling']]]];if(touch)rows.push(['Sound','sound',[[true,'On'],[false,'Off']]]);rows.push(['Ghost of your best','ghost',[[true,'On'],[false,'Off']]],['Menu music','music',[[true,'On'],[false,'Off']]]);
   $('sets').innerHTML=rows.map(([l,k,o])=>`<div><span>${l}</span><div class="seg" role="group" aria-label="${l}">${o.map(([v,t],i)=>`<button data-k="${k}" data-i="${i}" aria-pressed="${opt[k]===v}">${t}</button>`).join('')}</div></div>`).join('')+(touch?(noTilt?'<p id="keys" style="grid-column:1/-1">To steer by tilting, open the game in Safari or Chrome. The Claude app doesn’t allow it.</p>':''):'<p id="keys" style="grid-column:1/-1">Arrow keys or WASD to drive, C changes the view, R starts again, P pauses.</p>');
-  $('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(q=>q[1]===b.dataset.k),v=r[2][+b.dataset.i][0];opt[r[1]]=v;store.set(r[1],v);snd.on=opt.sound;tune.on=opt.music;if(r[1]==='music'){snd.start();tune.play(MV,mode==='pause')}sets();if(r[1]==='gfx')gfx()};
+  {const d=document.createElement('div');d.className='trk';d.innerHTML='<span>Track (experimental)</span><div class="seg"><button type="button" data-go="bm">TeamSport Bournemouth</button></div>';$('sets').append(d)}
+  $('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){try{sessionStorage.setItem('clay.track','bm');location.reload()}catch(x){location.search='?c=bournemouth'}return}const r=rows.find(q=>q[1]===b.dataset.k),v=r[2][+b.dataset.i][0];opt[r[1]]=v;store.set(r[1],v);snd.on=opt.sound;tune.on=opt.music;if(r[1]==='music'){snd.start();tune.play(MV,mode==='pause')}sets();if(r[1]==='gfx')gfx()};
 }
 // ---------- leaderboard: only appears where data/board.json names a database ----------
 let board=null;const lapMs=()=>mine.B?Math.floor(mine.B.T*1000+1e-6):null,tms=ms=>fmt(ms/1000);
@@ -576,7 +577,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);$('wnick').blur();who(false);drv
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=a8a83121');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=5a77af3e');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -606,7 +607,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=a8a83121'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=5a77af3e'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

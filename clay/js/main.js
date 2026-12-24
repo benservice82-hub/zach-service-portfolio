@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=2c370703';
+import * as ART from './art.js?v=3a3e67e4';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=2c370703';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=2c370703';
-import {Sound,Music} from './sound.js?v=2c370703';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=2c370703';
-import {Tilt,RANGE} from './tilt.js?v=2c370703';
-import {dress} from './trackside.js?v=2c370703';
-import {Quality,gfxPref} from './quality.js?v=2c370703';
-import {Pool,weld} from './lod.js?v=2c370703';
-import {rubberIn,lineData} from './rubber.js?v=2c370703';
-import {land,H as gz,slope,landTex} from './land.js?v=2c370703';
-import {country} from './country.js?v=2c370703';
-import {badName,cleanName} from './board.js?v=2c370703';
-import {firstGo} from './hint.js?v=2c370703';
-import './scale.js?v=2c370703';
+import {Kart,GAME_KART,SURF} from './sim.js?v=3a3e67e4';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=3a3e67e4';
+import {Sound,Music} from './sound.js?v=3a3e67e4';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=3a3e67e4';
+import {Tilt,RANGE} from './tilt.js?v=3a3e67e4';
+import {dress} from './trackside.js?v=3a3e67e4';
+import {Quality,gfxPref} from './quality.js?v=3a3e67e4';
+import {Pool,weld} from './lod.js?v=3a3e67e4';
+import {rubberIn,lineData} from './rubber.js?v=3a3e67e4';
+import {land,H as gz,slope,landTex} from './land.js?v=3a3e67e4';
+import {country} from './country.js?v=3a3e67e4';
+import {badName,cleanName} from './board.js?v=3a3e67e4';
+import {firstGo} from './hint.js?v=3a3e67e4';
+import './scale.js?v=3a3e67e4';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -421,13 +421,15 @@ let wall=0;function nearWall(v){let m=9;const S=cell.get(ck(K.x,K.y));if(S)for(c
 // ---------- draw ----------
 let mside=1,fovS=62,pull=0,bank=0,clock2=0;
 const hd={x:0,y:0,p:0,b:0,s:0,h:0};let runT=0,gA=0,gC=0,hop=0,hopV=0,snapCam=true,cy=0,rSm=0,stS=0,shake=0,camS={x:0,y:0},fpsT=0,fpsN=0;
+// the inside front only picks up when the kart is loaded right up AND the wheel is well turned into the corner: about 25 mm at the very most
+const JACK=.027;
 function pose(g,x,y,yaw,o){const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,b)=>gz(x+c*a-s*b,y+s*a+c*b),W=(k,a,b)=>{const X=x+c*a-s*b,Y=y+s*a+c*b,z=kerbAt(X,Y,o.hint);u.kz??=[0,0,0,0];return P(a,b)+(u.kz[k]+=(z-u.kz[k])*.6)},w0=W(0,.54,.46),w1=W(1,.54,-.46),w2=W(2,-.39,.49),w3=W(3,-.39,-.49),f=(w0+w1)/2,b=(w2+w3)/2,sl=((w0+w2)-(w1+w3))/1.9;u.rs=((w0-w1)-(w2-w3))/4;u.gy=b+(f-b)*.42;u.sf=(f-b)/.93;u.sl=sl;g.rotation.order='YZX';g.position.set(x,u.gy+(o.h||0),-y);g.rotation.set(Math.atan(sl),yaw,Math.atan(u.sf))}p.wheel_fl.rotation.y=p.wheel_fr.rotation.y=o.st;for(const k of['steer','dash']){p[k].rotation.set(0,0,0);p[k].rotateOnAxis(AX,-o.st*3)}u.wh.value=-o.st*3;u.arm.set(u.wh.value);u.spin-=o.spin;p.axle_r.rotation.z=u.spin*.98;p.wheel_fl.rotation.z=p.wheel_fr.rotation.z=u.spin;u.roll=lerp(u.roll,o.ay,o.k);u.pit=lerp(u.pit||0,o.ax,.2);
   // the axle stays on the road; the frame twists forward of it, so the outside front takes the weight and the inside front picks up. Braking squats the nose, power the tail
-  {const g=u.roll/9.81,q=Math.abs(g),want=Math.sign(g)*(q*.0085+Math.max(0,q-.7)*.095+(o.gap||0)*6)+(o.hopy||0);u.tw=lerp(u.tw||0,clamp(want,-.1,.1),.22);const F=u.tw,B=F*.62,ho=.46;
+  {const g=u.roll/9.81,q=Math.abs(g),sm=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},jw=Math.sign(g)*JACK*sm(q,1.25,1.55)*sm(o.st*Math.sign(g),.09,.25);u.jk=lerp(u.jk||0,jw,.16);u.tw=lerp(u.tw||0,clamp(Math.sign(g)*q*.011+(o.hopy||0),-.03,.03),.22);const F=u.tw+u.jk*.5,B=F*.62,ho=.46;
    u.tilt.rotation.x=B;u.tilt.rotation.z=u.pit*.0032;u.tilt.position.y=Math.abs(B)*.30;
    // wheels: put each back where the road is, whatever the frame is doing. Left is -z in the model
    const L=p.wheel_fl,Rr=p.wheel_fr,A=p.axle_r;L.userData.y??=L.position.y;Rr.userData.y??=Rr.position.y;A.userData.y??=A.position.y;const nose=.54*u.tilt.rotation.z,tail=-.39*u.tilt.rotation.z,up=u.tilt.position.y;
-   const lift=s=>Math.max(0,s*F)*2*ho,body=s=>s*Math.sin(B)*ho+nose+up;L.position.y=L.userData.y+lift(1)-body(1)+u.rs;Rr.position.y=Rr.userData.y+lift(-1)-body(-1)-u.rs;A.position.y=A.userData.y-tail-up;A.rotation.x=-B-u.rs/.49;
+   const lift=s=>Math.max(0,s*u.jk)*2*ho,body=s=>s*Math.sin(B)*ho+nose+up;L.position.y=L.userData.y+lift(1)-body(1)+u.rs;Rr.position.y=Rr.userData.y+lift(-1)-body(-1)-u.rs;A.position.y=A.userData.y-tail-up;A.rotation.x=-B-u.rs/.49;
    // lean: the front wheels lie over with the lock, as the kingpins are raked back
    L.rotation.x=Rr.rotation.x=-B-o.st*.16;u.lift=lift(Math.sign(F)||1)}
   p.head.rotation.x=-u.roll*.021;p.head.rotation.y=o.st*.55-(o.be||0)*.55;p.head.rotation.z=u.pit*.012;p.driver.rotation.x=-u.roll*.011}
@@ -456,7 +458,7 @@ function frame(now){
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
   if(mode==='menu')ART.artU.shine.value=0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
   const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,K.surf.reduce((a,s)=>a+(s==='grass'?.35:s==='kerb'?.30:s==='conc'?.09:s==='dirt'?.16:s==='sausage'?.6:0),0)*(v>1?1:0),.3);
-  if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.131*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,gap:K.gap[K.ay>0?0:1],hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
+  if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.131*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
   ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
   ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
@@ -571,7 +573,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);$('wnick').blur();who(false);drv
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=2c370703');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=3a3e67e4');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 function nth(n){return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')}
 const nth_=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),bsay=(s,bad)=>{$('bmsg').textContent=s;$('bmsg').className=bad?'bad':''};
 // Your best clean lap goes on the leaderboard by itself, under the nickname you are driving as: when you set it, and when the game opens if it isn't there yet
@@ -586,7 +588,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;bshow(a
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest();bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=2c370703'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=3a3e67e4'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await sendBest(i);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

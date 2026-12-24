@@ -1,21 +1,21 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=3a3e67e4';
+import * as ART from './art.js?v=6af6055e';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=3a3e67e4';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=3a3e67e4';
-import {Sound,Music} from './sound.js?v=3a3e67e4';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=3a3e67e4';
-import {Tilt,RANGE} from './tilt.js?v=3a3e67e4';
-import {dress} from './trackside.js?v=3a3e67e4';
-import {Quality,gfxPref} from './quality.js?v=3a3e67e4';
-import {Pool,weld} from './lod.js?v=3a3e67e4';
-import {rubberIn,lineData} from './rubber.js?v=3a3e67e4';
-import {land,H as gz,slope,landTex} from './land.js?v=3a3e67e4';
-import {country} from './country.js?v=3a3e67e4';
-import {badName,cleanName} from './board.js?v=3a3e67e4';
-import {firstGo} from './hint.js?v=3a3e67e4';
-import './scale.js?v=3a3e67e4';
+import {Kart,GAME_KART,SURF} from './sim.js?v=6af6055e';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=6af6055e';
+import {Sound,Music} from './sound.js?v=6af6055e';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=6af6055e';
+import {Tilt,RANGE} from './tilt.js?v=6af6055e';
+import {dress} from './trackside.js?v=6af6055e';
+import {Quality,gfxPref} from './quality.js?v=6af6055e';
+import {Pool,weld} from './lod.js?v=6af6055e';
+import {rubberIn,lineData} from './rubber.js?v=6af6055e';
+import {land,H as gz,slope,landTex} from './land.js?v=6af6055e';
+import {country} from './country.js?v=6af6055e';
+import {badName,cleanName,nameKey} from './board.js?v=6af6055e';
+import {firstGo} from './hint.js?v=6af6055e';
+import './scale.js?v=6af6055e';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -296,17 +296,20 @@ const K=new Kart(),snd=new Sound(),// one of the menu tunes at random each time 
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
 fetch('data/engine.json').then(q=>q.json()).then(J=>snd.give(J)).catch(()=>{});
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
-const TMIN=36.5;try{for(const k of Object.keys(localStorage)){if(!/^clay\.(best|mylap|laps)(@|$)/.test(k))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
+const TMIN=36.5;try{for(const k of Object.keys(localStorage)){if(!/^clay\.(best|mylap|blap2|laps)(@|$)/.test(k))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
   if(k==='clay.laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,real=0,why='',stuck=0,rough=0,bestLap=pget('bestSec',null);
 const START=N-150;
 // your own best lap, kept in this browser: time, distance from the centre, speed and heading at every metre
-const mine={get L(){return this._!==undefined?this._:this._=(()=>{const g=pget('mylap',null);return g&&g.k===1&&g.t?.length===N&&g.T>20?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null})()},
+const lapOf=k=>{const g=pget(k,null);return g&&g.k===1&&g.t?.length===N&&g.T>20?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null};
+const mine={get L(){return this._!==undefined?this._:this._=lapOf('mylap')},
+  // the best lap set since the online leaderboard was last cleared: the only one it is ever sent (24 December 2026)
+  get B(){return this.b_!==undefined?this.b_:this.b_=lapOf('blap2')},
   R:{i:-1,t:new Float64Array(N),o:new Float32Array(N),v:new Float32Array(N),y:new Float32Array(N)},
   put(p0,p1,t1,off){const R=this.R;for(let k=R.i+1;k<N&&k<=p1;k++){R.t[k]=t1-H*(p1>p0?clamp((p1-k)/(p1-p0),0,1):0);R.o[k]=off;R.v[k]=Math.hypot(K.vx,K.vy);R.y[k]=K.yaw;R.i=k}},
-  keep(T_){const R=this.R;if(R.i<N-2||(this.L&&this.L.T<=T_))return;for(let k=R.i+1;k<N;k++){R.t[k]=T_;R.o[k]=R.o[R.i];R.v[k]=R.v[R.i];R.y[k]=R.y[R.i]}const q=(a,m)=>Array.from(a,x=>Math.round(x*m));pset('mylap',{k:1,T:T_,t:q(R.t,1000),o:q(R.o,100),v:q(R.v,100),y:q(R.y.map(wrapA),1000)});this._=undefined;}};
+  keep(T_){const R=this.R;const a=this.L&&this.L.T<=T_,b=this.B&&this.B.T<=T_;if(R.i<N-2||(a&&b))return;for(let k=R.i+1;k<N;k++){R.t[k]=T_;R.o[k]=R.o[R.i];R.v[k]=R.v[R.i];R.y[k]=R.y[R.i]}const q=(a,m)=>Array.from(a,x=>Math.round(x*m));const g={k:1,T:T_,t:q(R.t,1000),o:q(R.o,100),v:q(R.v,100),y:q(R.y.map(wrapA),1000)};if(!a){pset('mylap',g);this._=undefined}if(!b){pset('blap2',g);this.b_=undefined}}};
 // the gap you see while driving is to your own best lap; until you have one there is no gap to show
 const GX=()=>mine.L||Gh;
 const Gt=(s,g=GX())=>{const i=((s%N)+N)%N,f=Math.floor(i),a=g.t[f],b=f+1<N?g.t[f+1]:g.T;return a+(b-a)*(i-f)};
@@ -338,16 +341,16 @@ const secB=$('sec');function secHud(){const on=lapOn&&prog>=0;if(secB.hidden===o
   else if(r){a=r.m.toFixed(3);b=r.d==null?'':sgn(r.d);c=r.c+(r.d<0?' neg':'')+(on&&i>sIdx?' old':'')+(clock2-r.at<.5?' hit':'')}else{a='–';c='wait'}
   if(q.lc!==c){q.lc=c;q.e.className=c}if(q.la!==a){q.la=a;q.t.textContent=a}if(q.lb!==b){q.lb=b;q.d.textContent=b}if(live||q.lf){q.f.style.transform=`scaleX(${f.toFixed(3)})`;q.lf=live}})}
 // every clean lap goes in the list with the driver's nickname: the quickest fifty stay, in this browser only, until there is a database for them
-function logLap(t,q){const T_=Math.floor(t*1000+1e-6),L=store.get('laps',[]),a=q.length>=3?Math.round(q[0]*1000):0,b=q.length>=3?Math.round(q[1]*1000):0,e={n:nick,t:T_,s:a?[a,b-a,T_-b]:null,d:Date.now()};L.push(e);L.sort((x,y)=>x.t-y.t||x.d-y.d);const i=L.indexOf(e);store.set('laps',L.filter((x,k)=>k<50||L.findIndex(y=>(y.n||'').toLowerCase()===(x.n||'').toLowerCase())===k));return i+1}   // every driver's best stays, however far down
+function logLap(t,q){const T_=Math.floor(t*1000+1e-6),L=store.get('laps',[]),a=q.length>=3?Math.round(q[0]*1000):0,b=q.length>=3?Math.round(q[1]*1000):0,e={n:nick,t:T_,s:a?[a,b-a,T_-b]:null,d:Date.now()};L.push(e);L.sort((x,y)=>x.t-y.t||x.d-y.d);const i=L.indexOf(e);store.set('laps',L.filter((x,k)=>k<50||L.findIndex(y=>nameKey(y.n||'')===nameKey(x.n||''))===k));return i+1}   // every driver's best stays, however far down
 function setNick(n){const first=!nick;if(nick&&n.toLowerCase()===nick.toLowerCase()){nick=n;store.set('nick',n);return false}
   const old=first?['best','bestSec','mylap'].map(k=>[k,store.get(k,null)]):[];nick=n;store.set('nick',n);
   if(first&&old[0][1]!=null&&pget('best',null)==null){for(const[k,v]of old)if(v!=null)pset(k,v);if(!store.get('laps',[]).length)store.set('laps',[{n,t:Math.floor(old[0][1]*1000+1e-6),s:null,d:Date.now()}])}
   for(const[k]of old)try{localStorage.removeItem('clay.'+k)}catch(e){}
   store.set('drivers',[n,...store.get('drivers',[]).filter(x=>x.toLowerCase()!==n.toLowerCase())].slice(0,6));
-  best=pget('best',null);bestLap=pget('bestSec',null);mine._=undefined;board?.who(nick);sendBest();ses.fill(1e9);secR.fill(null);record();return true}
+  best=pget('best',null);bestLap=pget('bestSec',null);mine._=mine.b_=undefined;board?.who(nick);sendBest();ses.fill(1e9);secR.fill(null);record();return true}
 // the quickest lap goes up on the board over the line, and the quickest dozen run along the bottom of the start screen
-const bestEach=()=>{const seen=new Set();return store.get('laps',[]).slice().sort((x,y)=>x.t-y.t||x.d-y.d).filter(x=>{const k=(x.n||'').toLowerCase();return!seen.has(k)&&!!seen.add(k)})};
-const topLaps=()=>board&&online.length?online:bestEach();let online=[];
+const bestEach=()=>{const seen=new Set();return store.get('laps',[]).slice().sort((x,y)=>x.t-y.t||x.d-y.d).filter(x=>{const k=nameKey(x.n||'');return!seen.has(k)&&!!seen.add(k)})};
+const topLaps=()=>online||bestEach();let online=null;   // null until the online board has been read; an empty one stays empty
 function record(){const L=topLaps();lineBoard(L[0]);const S=(a,b,c)=>{const s=document.createElement('span');s.append(a);if(b){const e=document.createElement('b');e.textContent=b;s.append(' ',e)}return s},it=[];
   if(L.length){it.push(['Fastest laps']);for(const[i,x]of L.slice(0,12).entries())it.push([`${i+1}. ${x.n||'No name'}`,tms(x.t)])}else it.push(['No laps yet'],['Set the first one']);
   if(L.length<5)it.push(['Clay Pigeon Raceway'],['815 metres'],['Honda Cadet 200']);
@@ -357,7 +360,7 @@ function line(at){ // crossed the start line, `at` seconds ago
   if(lapOn){const t=lapT-at;secs.push(t);last=t;if(valid&&Math.abs(real-lapT)>Math.max(.4,lapT*.02)){valid=false;why='slow'}if(valid&&t<TMIN)valid=false;if(secs.length>=3)secDone(2,t-secs[1]);
     if(valid&&prog>N*.98){let h=`<span>Last lap ${fmt(t)}</span>`,cue='lap';
       if(secs.length>=3){const s=[secs[0],secs[1]-secs[0],t-secs[1]],b=bestLap;bestLap=b?b.map((x,i)=>Math.min(x,s[i])):s;pset('bestSec',bestLap);topSec=topSec?topSec.map((x,i)=>Math.min(x,s[i])):s;store.set('topSec',topSec)}
-      const place=logLap(t,secs);mine.keep(t);sendBest();const was=medal(best);if(best==null||t<best){best=t;pset('best',t);const m=medal(t);cue=m&&m!==was?'grand':'best';h+=m&&m!==was?`<span class="med ${m.toLowerCase()}">${m}!</span>`:'<span>Your best yet</span>';if(place>1)flash(m&&m!==was?m+'!':fmt(t))}if(board&&online.length?Math.floor(t*1000+1e-6)<online[0].t:place===1){cue='grand';h+='<span>Fastest lap of all</span>';flash('Fastest lap!');record()}snd.cue(cue);note(h,7)}
+      const place=logLap(t,secs);mine.keep(t);sendBest();const was=medal(best);if(best==null||t<best){best=t;pset('best',t);const m=medal(t);cue=m&&m!==was?'grand':'best';h+=m&&m!==was?`<span class="med ${m.toLowerCase()}">${m}!</span>`:'<span>Your best yet</span>';if(place>1)flash(m&&m!==was?m+'!':fmt(t))}if(online?!online.length||Math.floor(t*1000+1e-6)<online[0].t:place===1){cue='grand';h+='<span>Fastest lap of all</span>';flash('Fastest lap!');record()}snd.cue(cue);note(h,7)}
     else note(`<span class="bad">Lap not counted: ${WHY[why]||'all four wheels went off'}</span>`,why==='slow'?8:5)}
   lapOn=true;lapT=at;real=at;why='';mine.R.i=-1;prog-=lapOn&&prog>=N?N:0;if(prog>N*.5)prog-=N;valid=true;secs=[];sIdx=0}
 function rescue(){if(lapOn&&valid)snd.cue('void');place(Math.floor(((prog%N)+N)%N),7);valid=false;why='back';note(lapOn?'<span class="bad">Back on track. This lap won’t count</span>':'<span>Back on track</span>',4);snapCam=true}
@@ -439,7 +442,7 @@ function menuLap(dt){const g=replay?replay.g:Gh,s=gIdx(replay?replay.t:clock,g),
   let h=h0;if(g.y){const i=Math.floor(s),f=((i%N)+N)%N,y0=g.y[f],y1=g.y[(f+1)%N],q=y0+wrapA(y1-y0)*(s-i);if(q===q)h=q}
   pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.131,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});return{x:p.x,y:p.y,h,v,s}}
 // watch a leaderboard lap: the recording is every fourth metre, so the gaps are filled in
-async function watch(x){if(!board||watch.busy)return;watch.busy=true;try{const[,t_,o_,v_,y_]=await board.lap(x.u),m=t_.length,up=(A,k,last)=>Array.from({length:N},(_,i)=>{const a=Math.floor(i/4),f=i/4-a,p=A[a]/k,q=a+1<m?A[a+1]/k:last??A[0]/k;return p+(last==null&&k===100&&A===y_?wrapA(q-p):q-p)*f});
+async function watch(x){if(!board||watch.busy)return;watch.busy=true;try{const[,t_,o_,v_,y_]=await board.lap(x.k),m=t_.length,up=(A,k,last)=>Array.from({length:N},(_,i)=>{const a=Math.floor(i/4),f=i/4-a,p=A[a]/k,q=a+1<m?A[a+1]/k:last??A[0]/k;return p+(last==null&&k===100&&A===y_?wrapA(q-p):q-p)*f});
     replay={g:{T:x.t/1000,t:up(t_,1000,x.t/1000),o:up(o_,100),v:up(v_,10),y:up(y_,100)},t:-2.5,x};air?.end();mode='menu';lapOn=false;outLap=false;$('hud').hidden=true;$('menu').hidden=true;$('board').hidden=true;$('menu').classList.remove('full','open');$('load').hidden=true;$('rname').textContent=x.n;$('rep').hidden=false;snapCam=true;tvc=-1;tune.play(MV*.55,true);$('rback').focus({preventScroll:true})}
   catch(e){bsay('That lap couldn’t be loaded. Check your connection and try again.',true)}watch.busy=false}
 function unwatch(){replay=null;$('rep').hidden=true;$('front').hidden=false;$('restart').hidden=$('home').hidden=true;$('play').textContent='Drive';$('ttl').innerHTML=TITLE;$('say').innerHTML=best?sayBest():FIRST;$('menu').hidden=false;tune.play(MV);bopen(true)}
@@ -562,7 +565,7 @@ function sets(){document.body.classList.toggle('mute',!opt.music);
   $('sets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=rows.find(q=>q[1]===b.dataset.k),v=r[2][+b.dataset.i][0];opt[r[1]]=v;store.set(r[1],v);snd.on=opt.sound;tune.on=opt.music;if(r[1]==='music'){snd.start();tune.play(MV,mode==='pause')}sets();if(r[1]==='gfx')gfx()};
 }
 // ---------- leaderboard: only appears where data/board.json names a database ----------
-let board=null;const lapMs=()=>mine.L?Math.floor(mine.L.T*1000+1e-6):null,tms=ms=>fmt(ms/1000);
+let board=null;const lapMs=()=>mine.B?Math.floor(mine.B.T*1000+1e-6):null,tms=ms=>fmt(ms/1000);
 const boardBtn=()=>{$('lead').textContent=board?'Leaderboard':'Fastest laps'};
 const row=(i,name,ms,me,x)=>{const l=document.createElement('li'),b=document.createElement('b'),n=document.createElement('span'),w=document.createElement('i');b.textContent=i;n.textContent=name;w.textContent=tms(ms);if(me)l.className='me';l.append(b,n,w);if(x){const p=document.createElement('button');p.type='button';p.className='wt';p.setAttribute('aria-label',`Watch ${name}’s lap`);p.onclick=()=>watch(x);l.append(p);l.classList.add('w')}return l};
 function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,10).map((x,i)=>row(i+1,x.n||'No name',x.t,(x.n||'').toLowerCase()===nick.toLowerCase())));$('bpos').textContent=L.length?`These are the laps driven on this device.`:'No clean laps yet. Finish one and it goes here.'}
@@ -573,23 +576,27 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);$('wnick').blur();who(false);drv
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=3a3e67e4');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=6af6055e');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 function nth(n){return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')}
 const nth_=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th'),bsay=(s,bad)=>{$('bmsg').textContent=s;$('bmsg').className=bad?'bad':''};
 // Your best clean lap goes on the leaderboard by itself, under the nickname you are driving as: when you set it, and when the game opens if it isn't there yet
-let sending=null;
-function sendBest(insta){if(!board||!nick||sending)return sending;const L=mine.L,t=lapMs(),m=board.me||{},s=m.t,same=insta===undefined||insta===(m.i||'');
-  if(!t||(s&&t>=s&&same)||(!s&&m.off&&t>=m.off)||(m.bad===t&&same))return null;const T_=s?Math.min(t,s):t;
-  const lap=JSON.stringify([2,...['t','o','v','y'].map((k,j)=>{const q=[];for(let a=0;a<N;a+=4)q.push(Math.round(L[k][a]*[1000,100,10,100][j]));return q})]),a=Math.round(Gt(D.sect[0]*N,L)*1000),b=Math.round(Gt(D.sect[1]*N,L)*1000);
-  return sending=board.send(nick,insta??m.i??'',T_,lap,T_===t?[a,b-a,t-b]:m.s||[a,b-a,T_-b]).then(async()=>{board.save({s:[a,b-a,t-b]});sending=null;const r=await board.load().catch(()=>null);if(r){online=r.top;record();if(mode==='run'&&r.pos)$('note').insertAdjacentHTML('beforeend',`<span>Leaderboard: ${nth(r.pos)} of ${Math.max(r.all,r.pos)}</span>`);if(!$('board').hidden){bform();bshow(r)}}board.sectors().then(q=>all=q).catch(()=>{});return true},x=>{sending=null;if(x.status===403||x.status===400)board.save({bad:t});throw x}).catch(()=>false)}
-function bform(){const s=board.me?.t,t=lapMs();$('bwhy').textContent=s?`${nick}: ${tms(s)} is on the board.`:t&&!(board.me?.off&&t>=board.me.off)&&board.me?.bad!==t?'Sending your best lap.':'Set a clean lap and it goes on the board by itself.';$('bin').hidden=!s;$('bsend').hidden=!s;$('bdel').hidden=!s}
-function bshow(r){$('btop').replaceChildren(...r.top.slice(0,10).map((x,i)=>row(i+1,x.n,x.t,x.u===board.me?.u,i<3?x:null)));$('bpos').textContent=r.pos?`You’re ${nth(r.pos)} of ${Math.max(r.all,r.pos)}.`:r.all?`${r.all} ${r.all===1?'driver':'drivers'} so far.`:'No times yet. Yours could be the first.'}
-async function bload(){$('bpos').textContent='Loading';try{await sending;bshow(await board.load())}
+let sending=null,asked='';
+function sendBest(again){if(!board||!nick||sending)return sending;const L=mine.B,t=lapMs(),m=board.me||{},q=board.key+t;
+  if(!t||(m.off&&t>=m.off)||m.bad===t||(q===asked&&!again))return null;asked=q;
+  const lap=JSON.stringify([2,...['t','o','v','y'].map((k,j)=>{const q=[];for(let a=0;a<N;a+=4)q.push(Math.round(L[k][a]*[1000,100,10,100][j]));return q})]),a=Math.round(Gt(D.sect[0]*N,L)*1000),b=Math.round(Gt(D.sect[1]*N,L)*1000),n=nick,B=board;
+  return sending=(async()=>{const e=await B.entry();if(e&&t>=e.t)return false;   // that name already has a quicker one
+    await B.send(n,m.i||'',t,lap,[a,b-a,t-b]);const r=await B.load().catch(()=>null);
+    if(r){online=r.top;record();if(mode==='run'&&r.pos)$('note').insertAdjacentHTML('beforeend',`<span>Leaderboard: ${nth(r.pos)} of ${Math.max(r.all,r.pos)}</span>`);if(!$('board').hidden){bform();bshow(r)}}B.sectors().then(q=>all=q).catch(()=>{});return true})()
+    .catch(x=>{if(x.status===403||x.status===400)B.save({bad:t});else asked='';return false}).finally(()=>{sending=null;if(n!==nick)sendBest()})}
+function bform(){const e=board.ent,own=board.own,t=lapMs(),m=board.me||{},go=t&&!(m.off&&t>=m.off)&&m.bad!==t&&(!e||t<e.t);
+  $('bwhy').textContent=go?'Sending your best lap.':own?`${nick}: ${tms(e.t)} is on the board.`:e?`The best lap for ${nick} is ${tms(e.t)}, set on another device. Beat it and yours takes its place.`:'Set a clean lap and it goes on the board by itself.';for(const k of['bin','bsend','bdel'])$(k).hidden=!own}
+function bshow(r){$('btop').replaceChildren(...r.top.slice(0,10).map((x,i)=>row(i+1,x.n,x.t,x.k===board.key,i<3?x:null)));$('bpos').textContent=r.pos?`You’re ${nth(r.pos)} of ${Math.max(r.all,r.pos)}.`:r.all?`${r.all} ${r.all===1?'driver':'drivers'} so far.`:'No times yet. Yours could be the first.'}
+async function bload(){$('bpos').textContent='Loading';try{await sending;const r=await board.load();online=r.top;record();bform();bshow(r)}
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
-const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest();bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
+const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=3a3e67e4'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
-  if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await sendBest(i);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=6af6055e'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+  if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};
 // a small click for menu buttons; after the button has done its own job, so turning Sound off is obeyed at once

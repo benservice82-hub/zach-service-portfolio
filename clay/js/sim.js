@@ -1,7 +1,7 @@
 // Kart physics. No graphics, no browser: runs the same in the game, in tests, or in a later simulator.
 // Same model family as the Kart Science book: locked rear axle, no suspension, springy frame corners, steering jacks the inside rear up.
 // Axes: x forward, y left, yaw anticlockwise. Wheels: 0 front-left, 1 front-right, 2 rear-left, 3 rear-right.
-import {usefulLock} from './control.js?v=3a3e67e4';
+import {usefulLock} from './control.js?v=6af6055e';
 export const G=9.81;
 export const HONDA_CADET={
   m:108, L:.93, f:.42, h:.20, tf:.92, tr:.98, kf:14e3, kr:17e3, jk:.7, Iz:15,   // kg, m, front share, CoG height, tracks, frame stiffness N/m, jacking mm/deg, yaw inertia

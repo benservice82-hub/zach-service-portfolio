@@ -12,3 +12,15 @@ export class Stick{
   step(dt,raw,P,v,feel){const q=FEEL[feel];this.f+=(raw-this.f)*(1-Math.exp(-dt/q.tau));const a=Math.abs(this.f),d=.03,u=a<d?0:(a-d)/(1-d);
     const want=Math.sign(this.f)*Math.pow(u,q.curve)*usefulLock(P,v)/P.steerMax,m=dt*q.rate;this.out+=Math.max(-m,Math.min(m,want-this.out));return this.out}
 }
+// The brake slider. The thumb can land anywhere: that gives firm braking, just short of locking the rear. Push up for more, ease down
+// to trail it off. Near the bottom of the screen the way down is shortened, so that the brake can always be let right off.
+export class Brake{
+  constructor(){this.v=0;this.y=null}
+  down(y,h){this.y=y;this.b=.65;this.up=62;this.dn=Math.min(88,Math.max(34,h-10-y));this.v=this.b}
+  move(y){if(this.y==null)return;const d=this.y-y;let v=this.b+(d>0?d/this.up*(1-this.b):d/this.dn*this.b);
+    if(v>1){this.y-=(v-1)*this.up/(1-this.b);v=1}else if(v<0){this.y+=-v*this.dn/this.b;v=0} // past either end the slider follows the thumb, so coming back works at once
+    this.v=v<.03?0:v}
+  up_(){this.y=null;this.v=0}
+}
+// Keys can't be half pressed: down holds firm braking and eases off when let go; space is everything at once, which locks the rear
+export const keyBrake=(now,firm,full,dt)=>full?1:firm?(now<.8?Math.min(.8,Math.max(now,.35)+dt*3.6):Math.max(.8,now-dt*3)):Math.max(0,now-dt*(now>.5?5:2));

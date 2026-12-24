@@ -45,7 +45,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #pause{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:0;background:rgba(13,11,18,.62);display:grid;place-items:center}
 #pause i{width:16px;height:18px;border-inline:5px solid #fff}
 #spd{position:absolute;left:50%;bottom:calc(var(--sb) + 4px);transform:translateX(-50%);text-align:center}
-.tch #spd{left:auto;right:var(--sr);transform:none;bottom:calc(var(--sb) + 100px);text-align:right}
+.tch #spd{left:auto;right:calc(var(--sr) + 106px);transform:none;bottom:calc(var(--sb) + 4px);text-align:right}.tch.man #spd{right:calc(var(--sr) + 214px)}.tch.tilt.man #spd{right:calc(var(--sr) + 118px)}
 #mph{font-size:46px}
 #big{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(56px,20cqw,120px);opacity:0}
 #big.small{font-size:clamp(28px,8cqw,48px);top:30%}
@@ -58,7 +58,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #brake,#go{right:var(--sr);width:104px;height:88px;border-radius:16px;display:grid;place-items:center;background:rgba(150,32,38,.62);border:1.5px solid rgba(255,255,255,.35);font:700 20px/1 "Barlow Semi Condensed",sans-serif;color:#fff}
 #go{background:rgba(32,110,66,.62)}
 .man #brake{right:calc(var(--sr) + 112px);width:88px}.man #steer{width:min(calc(100cqw - 252px),300px)}.tilt.man #brake{right:auto;left:var(--sl);width:104px}.man #steer::before,.man #steer::after{opacity:.4}
-#brake.on{background:#c7323a}#go.on{background:#2c9a5c}
+#go.on{background:#2c9a5c}
+#brake{--p:0;height:min(190px,48cqh);width:92px;background:rgba(13,11,18,.42);overflow:hidden;align-items:end}
+#brake i{position:absolute;inset:0;background:#c7323a;opacity:.55;transform-origin:50% 100%;transform:scaleY(calc(var(--p)*.96 + .04))}#brake.on i{opacity:.92}
+#brake::after{content:"";position:absolute;left:0;right:0;bottom:86%;height:2px;background:#fff;opacity:.65}#brake span{position:relative;padding-bottom:14px}#brake.lock{border-color:#fff;box-shadow:0 0 0 2px #fff}#brake.lock i{background:#ff5a3c;opacity:1}
 /* menu: a slab of ink across the picture, cut on the slant of his side pods, edged like his livery */
 #menu{position:absolute;inset:0;overflow:hidden}
 .slab,.slab::before,.slab::after{position:absolute;inset:0;pointer-events:none}
@@ -113,7 +116,7 @@ h1 span{display:block;white-space:nowrap}h1 span+span{color:var(--gold)}
   <div id="tr"><button id="pause" aria-label="Pause"><i></i></button><canvas id="map" aria-hidden="true"></canvas></div>
   <div id="big" class="num" aria-live="polite"></div>
   <div id="spd"><div id="mph" class="num">0</div><div class="lab">mph</div></div>
-  <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden>Brake</div><div id="go" class="pad" hidden>Go</div>
+  <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden><i></i><span>Brake</span></div><div id="go" class="pad" hidden>Go</div>
 </div>
 <div id="menu" hidden><div class="slab"></div><claude-share id="shr"></claude-share>
   <section id="front"><h1 id="ttl"><span>Lap Clay</span><span>Pigeon</span></h1><p id="say">Zach Service’s record here is <b>39.431</b> in a Honda Cadet. Leave the grid from pole, warm it up on the out lap, then chase his ghost.</p>

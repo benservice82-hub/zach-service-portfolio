@@ -57,7 +57,7 @@ export class Kart{
     }
     if(p.arc){ // is the driver asking for a slide? brake and turn together, then hold it on the wheel and the throttle
       const A=p.arc,v=Math.max(this.vx,0),u=clamp(inp.steer*p.steerMax/usefulLock(p,v),-1,1);this.want=u;this.beta=Math.atan2(this.vy,Math.max(v,3));
-      const go=clamp((v-5)/4,0,1),same=u*-this.beta>0,ask=this.brk>.35&&Math.abs(u)>.38?1:0;
+      const go=clamp((v-5)/4,0,1),same=u*-this.beta>0,ask=(this.lock>.13||this.brk>.72)&&Math.abs(u)>.38?1:0;
       if(ask)this.slide=Math.min(1,this.slide+dt*5.5*go);else this.slide=Math.max(0,this.slide-dt*(Math.abs(u)<.16?4.2:!same&&Math.abs(this.beta)>.1?5:this.thr>.4?.42:1.6)-(go<.3?dt*3:0));
       const cs=this.aids?.75:sc.cs;if(this.slide>.05)want=want*(1-this.slide*cs)+clamp(-Math.atan2(-this.vy-this.r*a,Math.max(v,3))*.9,-p.steerMax,p.steerMax)*this.slide*cs}
     this.steer+=clamp(want-this.steer,-dt*(p.arc?7:4.5),dt*(p.arc?7:4.5));

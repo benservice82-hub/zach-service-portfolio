@@ -3,7 +3,7 @@ import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
 import {Kart} from './sim.js';
 import {Track} from './track.js';
 import {Sound} from './sound.js';
-import {Stick,travelPx} from './control.js';
+import {Stick,travelPx,Brake,keyBrake} from './control.js';
 import {Tilt,RANGE} from './tilt.js';
 import {dress} from './trackside.js';
 import {land,H as gz,slope,landTex} from './land.js';
@@ -212,21 +212,22 @@ let sid=null,sx=0,bid=null,gid=null;
 const c=$('c'),box=id=>{const q=$(id).getBoundingClientRect();if(!q.width)return null;const a=gp({clientX:q.left,clientY:q.top}),b=gp({clientX:q.right,clientY:q.bottom});return{l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),t:Math.min(a.y,b.y)}},inBox=(id,p,m)=>{const q=box(id);return q&&p.x>q.l-m&&p.x<q.r+m&&p.y>q.t-90};
 const tilting=()=>tilt.on&&opt.ctl==='tilt';
 // thumb steering starts wherever the thumb lands; pedals sit on the right. With tilt, the left side is the brake and the right side is the throttle, as in the kart
+const slide=new Brake(),brk0=(e,p)=>{if(bid!=null)return;bid=e.pointerId;slide.down(p.y,SH);pad.brake=slide.v};
 c.addEventListener('pointerdown',e=>{if(mode!=='run'||e.pointerType==='mouse')return;if(e.isPrimary)letGo();try{c.setPointerCapture(e.pointerId)}catch{}const p=gp(e);
-  if(tilting()){if(opt.pedal==='man'&&p.x>SW/2){gid=e.pointerId;pad.go=1}else{bid=e.pointerId;pad.brake=1}}
-  else if(inBox('brake',p,5)||opt.pedal==='auto'&&p.x>SW*.7){bid=e.pointerId;pad.brake=1}else if(opt.pedal==='man'&&(inBox('go',p,14)||p.x>SW*.7)){gid=e.pointerId;pad.go=1}else if(sid==null){sid=e.pointerId;sx=p.x;mv(e)}ped()});
-const mv=e=>{if(e.pointerId!==sid)return;const w=travelPx(SW,SH,opt.feel),d=sx-gp(e).x;pad.steer=clamp(d>0?d/Math.max(56,Math.min(w,sx-8)):d/w,-1,1);$('steer').firstElementChild.style.transform=`translateX(${-pad.steer*($('steer').clientWidth/2-36)}px)`};
-c.addEventListener('pointermove',mv);const upp=e=>{if(e.pointerId===sid){sid=null;pad.steer=0;$('steer').firstElementChild.style.transform=''}if(e.pointerId===bid){bid=null;pad.brake=0}if(e.pointerId===gid){gid=null;pad.go=0}ped()};c.addEventListener('pointerup',upp);c.addEventListener('pointercancel',upp);
-const ped=()=>{$('brake').classList.toggle('on',!!pad.brake);$('go').classList.toggle('on',!!pad.go)};
-const stick=new Stick(),rest={};let ks=0,auto=null;const inp={steer:0,thr:0,brk:0};
+  if(tilting()){if(opt.pedal==='man'&&p.x>SW/2){gid=e.pointerId;pad.go=1}else brk0(e,p)}
+  else if(inBox('brake',p,5)||opt.pedal==='auto'&&p.x>SW*.7)brk0(e,p);else if(opt.pedal==='man'&&(inBox('go',p,14)||p.x>SW*.7)){gid=e.pointerId;pad.go=1}else if(sid==null){sid=e.pointerId;sx=p.x;mv(e)}ped()});
+const mv=e=>{if(e.pointerId===bid){slide.move(gp(e).y);pad.brake=slide.v;ped();return}if(e.pointerId!==sid)return;const w=travelPx(SW,SH,opt.feel),d=sx-gp(e).x;pad.steer=clamp(d>0?d/Math.max(56,Math.min(w,sx-8)):d/w,-1,1);$('steer').firstElementChild.style.transform=`translateX(${-pad.steer*($('steer').clientWidth/2-36)}px)`};
+c.addEventListener('pointermove',mv);const upp=e=>{if(e.pointerId===sid){sid=null;pad.steer=0;$('steer').firstElementChild.style.transform=''}if(e.pointerId===bid){bid=null;slide.up_();pad.brake=0}if(e.pointerId===gid){gid=null;pad.go=0}ped()};c.addEventListener('pointerup',upp);c.addEventListener('pointercancel',upp);
+const ped=()=>{$('brake').classList.toggle('on',bid!=null);$('brake').style.setProperty('--p',pad.brake.toFixed(3));$('go').classList.toggle('on',!!pad.go)};
+const stick=new Stick(),rest={};let ks=0,kb=0,auto=null;const inp={steer:0,thr:0,brk:0};
 function read(dt){
   if(auto){auto(inp);return}
   const l=key.arrowleft||key.a?1:0,r=key.arrowright||key.d?1:0,w=l-r,kr=w?(w*ks<0?7:2.8):5;ks+=clamp(w-ks,-dt*kr,dt*kr);
-  let st=ks,th=key.arrowup||key.w?1:0,br=key.arrowdown||key.s||key[' ']?1:0;
-  if(touch){st=clamp(st+(tilting()?tilt.raw(RANGE[opt.feel]):pad.steer),-1,1);br=Math.max(br,pad.brake);if(opt.pedal==='auto')th=br?0:1;else th=Math.max(th,pad.go)}
+  let st=ks,th=key.arrowup||key.w?1:0,br=kb=keyBrake(kb,key.arrowdown||key.s,key[' '],dt);
+  if(touch){st=clamp(st+(tilting()?tilt.raw(RANGE[opt.feel]):pad.steer),-1,1);br=Math.max(br,pad.brake);if(opt.pedal==='auto')th=br>.02?0:1;else th=Math.max(th,pad.go)}
   // a stick or pedal only counts once it has been seen at rest: pedals, handbrakes and some wheels sit at one end when nobody touches them
   for(const g of navigator.getGamepads?.()||[]){if(!g||!g.connected||g.axes.length<2)continue;const q=rest[g.index]??={ax:false,b:{}};if(Math.abs(g.axes[0])<.25)q.ax=true;const bt=i=>{const x=g.buttons[i]?.value||0;if(x<.15)q.b[i]=true;return q.b[i]?x:0};
-    if(!q.ax)continue;const a=-g.axes[0];if(Math.abs(a)>.07)st=clamp(a,-1,1);th=Math.max(th,bt(7),bt(0));br=Math.max(br,bt(6),bt(1));break}
+    if(!q.ax)continue;const a=-g.axes[0];if(Math.abs(a)>.07)st=clamp(a,-1,1);th=Math.max(th,bt(7),bt(0));br=Math.max(br,bt(6),bt(1)*.8);break}
   inp.steer=stick.step(dt,st,K.P,K.vx,opt.feel);inp.thr=th;inp.brk=br;
 }
 
@@ -251,7 +252,7 @@ const P1=SC.grid.find(g=>g[2]===2&&g[3]===0),GA=Math.atan2(-.848,-.53);let outLa
 function start(grid=false){snd.start();outLap=grid&&opt.from==='grid';runT=0;fpsT=fpsN=0;lapOn=false;
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START)*PACE_());prog=START-N;lapT=(Gt(START)-GX().T)/PACE_()}
-  valid=true;secs=[];sIdx=0;last=null;cnt=2.09;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':'<span>Brake as you turn in to slide, then hold it on the steering</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';snapCam=true;marks.count=mi=0;lastM.fill(null);layout()}
+  valid=true;secs=[];sIdx=0;last=null;cnt=2.09;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':touch?'<span>Brake: slide up to press harder, down to ease off. All the way up locks the rear</span>':'<span>Down arrow brakes and eases off when you let go. Space locks the rear, to start a slide</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';snapCam=true;marks.count=mi=0;lastM.fill(null);layout()}
 function pause(){mode='pause';$('ttl').innerHTML='<span>Paused</span>';$('say').innerHTML=sayBest();$('play').textContent='Carry on';$('restart').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
@@ -338,7 +339,7 @@ function frame(now){
   const dg=Math.hypot(G.x-K.x,G.y-K.y);gh.visible=mode!=='menu'&&dg>(ob?1.6:.9)&&!(mode==='pause')&&!(outLap&&!lapOn&&prog<4-N);gh.traverse(o=>{if(o.isMesh)o.material.opacity=clamp((dg-.6)*.14,.12,.5)});
   effects(dt,run);camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70);scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);
-  ink();if(run){hud(G,v);if(ob)dash(dt,lapOn&&prog>4?lapT-Gt(Math.min(prog,N-.01))/PACE_():null)}
+  ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4?lapT-Gt(Math.min(prog,N-.01))/PACE_():null)}
   snd.set(K.rpm,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob});
   shake*=Math.exp(-dt*7);
 }

@@ -6,7 +6,7 @@ export const NL=8,U={
   nMap:{value:null},nBox:{value:[new THREE.Vector4(0,0,1,1)]},nPar:{value:[new THREE.Vector4(2.2,0,99,1.5)]},   // brightest value; two levels in one picture; height where the upper one starts; how tight the beams are
   nL:{value:[...Array(NL)].map(()=>new THREE.Vector4(0,-99,0,0))},nA:{value:[...Array(NL)].map(()=>new THREE.Vector4(0,-1,0,0))},nK:{value:[new THREE.Vector4(0,-99,0,0)]}};
 // lamps: xyz and strength in nL, the way it points and how far down it cuts off in nA. nK: the kart's place and heading
-export const GLSL=`
+export let GLSL=`
 uniform sampler2D nMap;uniform vec4 nBox[1],nPar[1],nL[${NL}],nA[${NL}],nK[1];
 float nFall(int i,vec3 W,out vec3 l){vec3 e=nL[i].xyz-W;float D=length(e);l=e/D;float a=-dot(l,nA[i].xyz);return a<=.02||l.y<.02?0.:nL[i].w*pow(a,nPar[0].w)*l.y/(D*D)*40.;}
 float nBx(vec3 o,vec3 d,vec3 a,vec3 b){vec3 t0=(a-o)/d,t1=(b-o)/d,m=min(t0,t1),M=max(t0,t1);return step(max(max(max(m.x,m.y),m.z),0.),min(min(M.x,M.y),M.z));}
@@ -30,17 +30,36 @@ float nSpec(vec3 W,vec3 N,vec3 V,float p){float s=0.;for(int i=0;i<${NL};i++){ve
 // a second picture, indoors only: the colour that the hall's own light tubes, windows and screens throw about. The tubes are kept apart from the rest, because they change colour
 export const TUBE=new THREE.Color(.08,1,.27);
 Object.assign(U,{nGl:{value:null},nGm:{value:new THREE.Vector3(1,1,1)},nSm:{value:new THREE.Color(1,.05,.02)},nTb:{value:TUBE.clone()}});
-export const HUE=`
+export let HUE=`
 uniform sampler2D nGl;uniform vec3 nGm;uniform vec3 nTb,nSm;
 vec3 nHue(vec3 W){vec2 u=(W.xz-nBox[0].xy)/nBox[0].zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.);u=clamp(u,.004,.996);float f=step(nPar[0].z,W.y),h=max(0.,W.y-f*2.7*step(W.x,-14.55)-2.1);u.y=u.y*.5+f*.5;vec3 a=texture2D(nGl,vec2(u.x*.5,u.y)).rgb;vec2 t=texture2D(nGl,vec2(u.x*.5+.5,u.y)).rg;vec3 q=(a*a*nGm.x+nTb*(t.r*t.r*nGm.y)+nSm*(t.g*t.g*nGm.z))*exp(-h*.40);return q/(1.+.55*max(q.r,max(q.g,q.b)));}
 // brighter where the light is, and cooler in the dark than in it
 vec3 nMood(vec3 c,float L){if(nPar[0].y>1.5)return c;float x=L/(L+.8);return c*mix(vec3(.74,.90,1.34),vec3(1.06,1.0,.91),smoothstep(.10,.62,x));}
 `;
+// ---------- golden hour, indoors: a low sun through the windows of two walls, while the hall's own lamps are already on.
+// nSun is those two walls seen from inside, bright where there is glass. From any spot, look back towards the sun: if that line leaves through glass, the spot is lit
+export const SD=new THREE.Vector3(.62,-.175,.75);
+Object.assign(U,{nSun:{value:null},nSB:{value:null}});
+export let GOLD='';
+export function golden({x,z,deck}){
+  GLSL=GLSL.replace('vec3(.0085,.0095,.027)','vec3(.021,.0135,.024)').replace('vec3(.17,.175,.27)','vec3(.215,.165,.205)').replace('vec3(1.72,1.62,1.40)','vec3(1.72,1.56,1.28)');
+  HUE=HUE.replace('vec3(.74,.90,1.34)','vec3(1.02,.92,1.06)').replace('vec3(1.06,1.0,.91)','vec3(1.08,.99,.88)');
+  GOLD=`
+uniform sampler2D nSun,nSB;
+const vec3 nSD=vec3(.62,-.175,.75),nSC=vec3(3.5,1.36,.27);
+float nPane(vec2 p,float lay,float b){vec2 u=vec2((p.x+34.)/70.,clamp(p.y/8.5,.002,.998)*.5+lay*.5);return u.x<0.||u.x>1.||p.y<0.||p.y>8.4?0.:texture2D(nSun,u,b).r;}
+float nSunOn(vec3 W){float a=(W.z-(${z.toFixed(2)}))/nSD.z,b=(W.x-(${x.toFixed(2)}))/nSD.x,t=min(a,b);if(t<.02)return 0.;vec3 p=W-nSD*t;float k=clamp(log2(1.+t*.30),0.,2.4),s=a<b?nPane(p.xy,0.,k):nPane(p.zy,1.,k);
+ if(s>.01&&W.y<2.44){float q=(2.58-W.y)/.175;if(q<t){vec2 e=W.xz-nSD.xz*q;if(e.x>${deck[0].toFixed(1)}&&e.x<${deck[1].toFixed(1)}&&e.y>${deck[2].toFixed(1)}&&e.y<${deck[3].toFixed(1)})return 0.;}}return s*exp(-t*.028);}
+float nSunFloor(vec3 W){vec2 u=(W.xz-nBox[0].xy)/nBox[0].zw;return nSunOn(W)*texture2D(nSB,vec2(u.x,u.y*.5+(W.y>nPar[0].z?.5:0.))).r;}
+float nSunK(vec3 W){vec3 q=W-nK[0].xyz;return dot(q.xz,q.xz)>36.||abs(q.y)>2.2?1.:1.-.92*nHit(W+vec3(0.,.012,0.),-nSD);}
+// what the bright glass gives the air and the walls near it
+vec3 nWarm(vec3 W){float a=max(0.,W.z-(${z.toFixed(2)})),b=max(0.,W.x-(${x.toFixed(2)}));return vec3(.40,.165,.055)*(exp(-a*.085)*smoothstep(0.,3.5,a)*smoothstep(20.,8.,abs(W.x))*1.15+exp(-b*.13)*smoothstep(0.,2.5,b)*step(2.3,W.y)*.9);}
+`}
 // every ordinary material in the scene takes its light from the picture instead of the sun
 export function install(o={}){const C=THREE.ShaderChunk;Object.assign(THREE.ShaderLib.lambert.uniforms,U);
   C.lights_pars_begin+=`
 #ifdef LAMBERT
-${GLSL}${o.hue?HUE:''}
+${GLSL}${o.hue?HUE:''}${GOLD}
 float nKL;
 vec3 nAt(vec3 v){return cameraPosition+transpose(mat3(viewMatrix))*(-v);}
 #endif
@@ -53,7 +72,7 @@ vec3 nAt(vec3 v){return cameraPosition+transpose(mat3(viewMatrix))*(-v);}
 vec3 K0=vec3(nK[0].x,nK[0].y+.4,nK[0].z);float E=nLight(K0,vec3(0.,1.,0.),0.),t=0.,u=0.;for(int i=0;i<${SH};i++){vec3 l;float e=nFall(i,K0,l);t+=e*(.10+.90*max(0.,dot(Nw,l))/max(.35,l.y));u+=e;}
 artL=(t+.10*E*(.5+.5*Nw.y))/max(u+.10*E,.02)*.92;nKL=E+.06;
 #else
-float up=W.y-${(o.y0??0).toFixed(2)},L=nShade(W,nLight(W,Nw,up));reflectedLight.directDiffuse=B*${o.hue?'nMood(nTone(L),L)+(B*1.5+.012)*nHue(W)*(.55+.45*abs(Nw.y))':'nTone(L)'};reflectedLight.indirectDiffuse=vec3(0.);
+float up=W.y-${(o.y0??0).toFixed(2)},L=nShade(W,nLight(W,Nw,up));reflectedLight.directDiffuse=B*${o.hue?'nMood(nTone(L),L)+(B*1.5+.012)*nHue(W)*(.55+.45*abs(Nw.y))':'nTone(L)'};reflectedLight.indirectDiffuse=vec3(0.);${GOLD?'reflectedLight.directDiffuse+=B*(nSC*nSunOn(W)*(.12+.95*max(0.,-dot(Nw,nSD)))+nWarm(W)*(.55+.45*abs(Nw.y)));':''}
 #ifdef NROAD
 {vec3 Vv=normalize(cameraPosition-W);float n0=fract(sin(dot(floor(W.xz*34.),vec2(127.1,311.7)))*43758.5453)-.5,vz=vViewPosition.z,fn=1.-smoothstep(5.,16.,vz);
 #ifdef NWET

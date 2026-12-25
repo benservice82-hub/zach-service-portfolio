@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=0c1c553b';import * as FY from './fly.js?v=0c1c553b';
+import * as ART from './art.js?v=ee5b58fa';import * as FY from './fly.js?v=ee5b58fa';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=0c1c553b';import * as WX from './wet.js?v=0c1c553b';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=0c1c553b';
-import {picture,release} from './pic.js?v=0c1c553b';
-import {Sound,Music} from './sound.js?v=0c1c553b';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=0c1c553b';
-import {Tilt,RANGE} from './tilt.js?v=0c1c553b';
-import {dress} from './trackside.js?v=0c1c553b';
-import {Quality,gfxPref} from './quality.js?v=0c1c553b';
-import {Pool,weld} from './lod.js?v=0c1c553b';
-import {rubberIn,lineData} from './rubber.js?v=0c1c553b';
-import {land,H as gz,slope,landTex} from './land.js?v=0c1c553b';
-import {country} from './country.js?v=0c1c553b';
-import {badName,cleanName,nameKey} from './board.js?v=0c1c553b';
-import {firstGo} from './hint.js?v=0c1c553b';
-import './scale.js?v=0c1c553b';
+import {Kart,GAME_KART,SURF} from './sim.js?v=ee5b58fa';import * as WX from './wet.js?v=ee5b58fa';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=ee5b58fa';
+import {picture,release} from './pic.js?v=ee5b58fa';
+import {Sound,Music} from './sound.js?v=ee5b58fa';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ee5b58fa';
+import {Tilt,RANGE} from './tilt.js?v=ee5b58fa';
+import {dress} from './trackside.js?v=ee5b58fa';
+import {Quality,gfxPref} from './quality.js?v=ee5b58fa';
+import {Pool,weld} from './lod.js?v=ee5b58fa';
+import {rubberIn,lineData} from './rubber.js?v=ee5b58fa';
+import {land,H as gz,slope,landTex} from './land.js?v=ee5b58fa';
+import {country} from './country.js?v=ee5b58fa';
+import {badName,cleanName,nameKey} from './board.js?v=ee5b58fa';
+import {firstGo} from './hint.js?v=ee5b58fa';
+import './scale.js?v=ee5b58fa';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -603,7 +603,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=0c1c553b');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=ee5b58fa');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -633,7 +633,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=0c1c553b'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ee5b58fa'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

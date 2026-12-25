@@ -7,7 +7,7 @@ export class Sound{
   give(J){this.J=J;if(this.cx)this.engine()}
   // the tyre loop, as the file it came in
   giveSqueal(b){this.SQ=b;if(this.cx&&this.electric)this.squeal()}
-  squeal(){if(this.sqs?.length||!this.SQ)return;const cx=this.cx,b=this.SQ;this.SQ=null;const go=B=>{const cv=this.echo;for(const[at,rt]of[[0,1],[2.9,.93]]){const o=cx.createBufferSource(),g=cx.createGain();o.buffer=B;o.loop=true;o.loopStart=.12;o.loopEnd=.12+SQL;g.gain.value=0;o.connect(g);g.connect(this.out);g.connect(cv);o.start(0,.12+at);this.sqs.push({o,g,rt})}};if(b.getChannelData)go(b);else return new Promise((y,n)=>cx.decodeAudioData(b,y,n)).then(go).catch(()=>{})}
+  squeal(){if(this.sqs?.length||!this.SQ)return;const cx=this.cx,b=this.SQ;this.SQ=null;const go=B=>{const cv=this.echo;for(const[at,rt]of[[0,1],[2.9,.93]]){const o=cx.createBufferSource(),g=cx.createGain();o.buffer=B;o.loop=true;o.loopStart=.12;o.loopEnd=.12+SQL;g.gain.value=0;o.connect(g);g.connect(this.out);g.connect(cv);g.connect(this.hallv);o.start(0,.12+at);this.sqs.push({o,g,rt})}};if(b.getChannelData)go(b);else return new Promise((y,n)=>cx.decodeAudioData(b,y,n)).then(go).catch(()=>{})}
   start(){
     if(this.cx){this.cx.resume?.();return}
     const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=window.CLAY_CX||new A(),sr=cx.sampleRate;cx.resume?.();
@@ -34,7 +34,10 @@ export class Sound{
       this.mo=[[.5,'triangle',.050],[1,'triangle',.150],[1.004,'sine',.060],[1.365,'sine',.085],[1.369,'sine',.030],[2.01,'sine',.020],[2.98,'sine',.022],[4.01,'sine',.008]].map(([k,t,a])=>{const o=cx.createOscillator(),e=cx.createGain();o.type=t;o.frequency.value=20;e.gain.value=a;o.connect(e);e.connect(f);o.start();return{k:k*6.45,o,e}});
       this.hum=nz('bandpass',190,.6,1);this.hu2=nz('lowpass',95,.7);
       // the squeal is the real thing: the clearest slides from that film joined into one loop, with everything below them filtered off. Its pitch is pulled about as the kart works over the floor
-      this.wb=[0,0];this.sqs=[];if(this.SQ)this.squeal()}
+      this.wb=[0,0];this.sqs=[];
+      // a touch of the hall on the squeal alone: a smooth tail of just over a second that gets duller as it dies, different in each ear, and kept well under the squeal itself
+      {const n=Math.floor(sr*1.3),r=cx.createBuffer(2,n,sr),p=.022;for(let c=0;c<2;c++){const d=r.getChannelData(c);let l=0;for(let i=0;i<n;i++){const u=i/sr-p-c*.004;if(u<0)continue;l+=(.62*Math.exp(-u*2.2)+.10)*((Math.random()*2-1)-l);d[i]=l*Math.exp(-u*5)*Math.min(1,u/.03)}}const h=this.hallv=cx.createConvolver(),g=cx.createGain();h.buffer=r;g.gain.value=.16;h.connect(g);g.connect(out)}
+      if(this.SQ)this.squeal()}
   }
   // Event sounds, 16-bit arcade style: cue('count'|'go'|'lap'|'best'|'grand'|'void'|'tick') or cue('hit',speed into the wall in m/s).
   // Silent with Sound off or before a tap has unlocked the audio, and it never throws. Returns true when something was played.

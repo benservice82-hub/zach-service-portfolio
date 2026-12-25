@@ -2,8 +2,8 @@
 // world(): the ground, the track, kerbs and buildings. dress(): everything there are many of, and what moves.
 import * as THREE from 'three';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
-import {Pool,Patches,keeper} from './lod.js?v=0c1c553b';
-import {treeMat} from './art.js?v=0c1c553b';
+import {Pool,Patches,keeper} from './lod.js?v=ee5b58fa';
+import {treeMat} from './art.js?v=ee5b58fa';
 // a list of [index, width] pairs read at any index
 export const along=(Q,i)=>{if(i<=Q[0][0])return Q[0][1];for(let k=1;k<Q.length;k++)if(i<=Q[k][0]){const[a,u]=Q[k-1],[b,v]=Q[k];return u+(v-u)*(i-a)/(b-a)}return Q.at(-1)[1]};
 const C=(g,col)=>{const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};

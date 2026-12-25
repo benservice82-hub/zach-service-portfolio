@@ -1,25 +1,25 @@
 // Made by mksc.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=c6e66429';
+import * as ART from './art.js?v=ee83bb24';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=c6e66429';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=c6e66429';
-import {picture,release} from './pic.js?v=c6e66429';
-import {Sound,Music} from './sound.js?v=c6e66429';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=c6e66429';
-import {Tilt,RANGE} from './tilt.js?v=c6e66429';
-import {world as coastWorld,dress as coastDress} from './coast.js?v=c6e66429';
-import {Planes} from './planes.js?v=c6e66429';
-import * as NT from './night.js?v=c6e66429';
+import {Kart,GAME_KART,SURF} from './sim.js?v=ee83bb24';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=ee83bb24';
+import {picture,release} from './pic.js?v=ee83bb24';
+import {Sound,Music} from './sound.js?v=ee83bb24';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ee83bb24';
+import {Tilt,RANGE} from './tilt.js?v=ee83bb24';
+import {world as coastWorld,dress as coastDress,along} from './coast.js?v=ee83bb24';
+import {Planes} from './planes.js?v=ee83bb24';
+import * as NT from './night.js?v=ee83bb24';
 const NIGHT=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();ART.dark.on=NIGHT;
-import {Quality,gfxPref} from './quality.js?v=c6e66429';
-import {Pool,weld} from './lod.js?v=c6e66429';
-import {rubberIn,lineData} from './rubber.js?v=c6e66429';
-import {land,H as gz,slope,landTex} from './land.js?v=c6e66429';
-import {badName,cleanName,nameKey} from './board.js?v=c6e66429';
-import {firstGo} from './hint.js?v=c6e66429';
-import './scale.js?v=c6e66429';
+import {Quality,gfxPref} from './quality.js?v=ee83bb24';
+import {Pool,weld} from './lod.js?v=ee83bb24';
+import {rubberIn,lineData} from './rubber.js?v=ee83bb24';
+import {land,H as gz,slope,landTex} from './land.js?v=ee83bb24';
+import {badName,cleanName,nameKey} from './board.js?v=ee83bb24';
+import {firstGo} from './hint.js?v=ee83bb24';
+import './scale.js?v=ee83bb24';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -51,8 +51,8 @@ const glb=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;
 let D,SC,J,world,kartSrc;
 try{const hd=touch?quality.name==='ultra':quality.name!=='low';let hh,hj;[J,hh,hj]=await Promise.all([json('data/sc.json'),json('data/sc-height.json'),json(hd?'data/sck-hd.json':'data/sck.json')]);step();step();land(hh);D=J.track;kartSrc=await glb(hj.kart)}
 catch(e){$('lmsg').textContent='The track didn’t load. Check your connection and refresh.';throw e}
-{const S=J.scene,n=D.n,run={L:Array(n).fill(0),R:Array(n).fill(0)};for(const[a,b,q,w]of S.flat)for(let i=a;i<=(b<a?b+n:b);i++)run[q][i%n]=w*.95;
-SC={kerbs:S.kerbs,run,hard:[],runoff:[...Object.values(S.old)],conc:Object.values(S.conc),barriers:{},solid:[],grid:[],trees:S.trees.map(([x,y,h,r])=>[x,y,h,r/(h*(h<4?.55:.42)),h<4?'h':'t'])}}
+{const S=J.scene,n=D.n,run={L:Array(n).fill(0),R:Array(n).fill(0)};for(const[q,,Q]of S.flat)for(let i=Q[0][0];i<=Q.at(-1)[0];i++)run[q][i%n]=Math.max(run[q][i%n],along(Q,i)*.95);
+SC={kerbs:S.kerbs,run,hard:[],runoff:[...Object.values(S.old)],conc:Object.values(S.conc),barriers:{},solid:[],grid:[],trees:S.trees.filter(([x,y,h])=>h<6||Math.hypot(x,y)>=190).map(([x,y,h,r])=>[x,y,h,r/(h*(h<4?.55:.42)),h<4?'h':'t'])}}
 const T=new Track(D),N=D.n,Gh=D.ghost;   // the line round the lap: it places a rolling start and drives the kart behind the menu
 
 // ---------- what is under a wheel ----------
@@ -87,9 +87,9 @@ R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shad
 let pr=Math.min(devicePixelRatio||1,touch?1.4:2),lite=false,msaa=touch?2:4;
 if(ARTON)ART.flatTones();{const C=THREE.ShaderChunk,b0='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';if(!C.shadowmap_pars_fragment.includes(b0))console.warn('shadow patch missed');C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace(b0,touch?'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;shadow=mix(mix(texture2DCompare(shadowMap,sq,z),texture2DCompare(shadowMap,sq+vec2(tx.x,0.),z),sf.x),mix(texture2DCompare(shadowMap,sq+vec2(0.,tx.y),z),texture2DCompare(shadowMap,sq+tx,z),sf.x),sf.y);}':'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;vec4 wx=vec4(1.-sf.x,1.,1.,sf.x),wy=vec4(1.-sf.y,1.,1.,sf.y);shadow=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)shadow+=wx[i]*wy[j]*texture2DCompare(shadowMap,sq+vec2(float(i)-1.,float(j)-1.)*tx,z);shadow/=9.;}');C.lights_lambert_pars_fragment=C.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','float sh0=max(directLight.color.r,max(directLight.color.g,directLight.color.b));float band=.50*smoothstep(.10,.13,dotNL)+.50*smoothstep(.46,.49,dotNL);vec3 irradiance=band*directLight.color;');
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/,'directLight.color *= ( directLight.visible && receiveShadow ) ? smoothstep(.42,.58,$1) : 1.0;')}
-let LAMPS=[];if(NIGHT){NT.install();const q=await json('data/sc-lamps.json'),t=picture('data/sc-night.jpg',touch?2:4);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT.U.nMap.value=t;NT.U.nBox.value[0].set(...q.box);NT.U.nPar.value[0].x=q.max;LAMPS=q.heads.map(([x,y,z,a,b,c])=>({x,y:z,z:-y,ax:a,ay:c,az:-b}))}
+let LAMPS=[];if(NIGHT){NT.install();const q=await json('data/sc-lamps.json'),t=picture('data/sc-night.jpg',touch?2:4);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT.U.nMap.value=t;NT.U.nBox.value[0].set(...q.box);NT.U.nPar.value[0].x=q.max;NT.U.nPar.value[0].w=2.6;LAMPS=q.heads.map(([x,y,z,a,b,c])=>({x,y:z,z:-y,ax:a,ay:c,az:-b,I:3.3}))}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.12,1500);
-const SKY=new THREE.Color(NIGHT?'#23233f':'#bfe3f2');scene.fog=new THREE.Fog(SKY,NIGHT?90:140,NIGHT?620:760);
+const SKY=new THREE.Color(NIGHT?'#0e0f20':'#bfe3f2');scene.fog=new THREE.Fog(SKY,NIGHT?70:140,NIGHT?480:760);
 scene.add(new THREE.HemisphereLight('#d3dbff','#a3a0c4',1.85));
 const sun=new THREE.DirectionalLight('#fff0cf',2.05),sunDir=new THREE.Vector3(.55,.95,.42).normalize();sun.castShadow=true;const sunR=new THREE.Vector3(0,1,0).cross(sunDir).normalize(),sunU=sunDir.clone().cross(sunR).normalize();const sh=touch?18:36;Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:140});sun.shadow.mapSize.set(touch?1024:4096,touch?1024:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;if(NIGHT){sun.intensity=0;sun.castShadow=false;R.shadowMap.enabled=false}scene.add(sun,sun.target);
 // sky
@@ -112,7 +112,7 @@ const LT=landTex(THREE),PULL='#include <project_vertex>\ngl_Position.z+=projecti
 const ground=(col,fine,amt,big)=>{const m=new THREE.MeshLambertMaterial({color:col,map:fineTex});m.onBeforeCompile=s=>{s.uniforms.soft={value:softTex};s.uniforms.det={value:detTex};s.uniforms.lnd={value:LT.t};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 wq;varying float wy;'+LT.glsl).replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 q_=modelMatrix*vec4(position,1.);wq=q_.xz;wy=q_.y-lh(q_.xz);}');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 wq;varying float wy;uniform sampler2D soft;\n'+HELP).replace('#include <map_fragment>',`${D_}vec4 dt=texture2D(det,wq*.27);float f2=texture2D(soft,wq*.021).r,f3=texture2D(soft,wq*.11+.37).r,ft=f2*.65+f3*.35,fa=fwidth(ft)+.004;float f1=.84;diffuseColor.rgb*=1.+${big.toFixed(2)}*.20*(smoothstep(.5-fa,.5+fa,ft)-smoothstep(.43+fa,.43-fa,ft));`)};return m};
 const GM={grass:ground('#6fae3c',.55,.9,.75),tarmac:ground('#6d6c78',1.05,1.15,.16),tarmac_old:ground('#77707a',.95,1.2,.3),concrete:ground('#cbc3b4',.6,.6,.3),rubber:ground('#6d6c78',1.05,1.15,.16),slab:ground('#d0bfae',.8,.8,.35),scrub:ground('#7da23c',.7,1.5,1.5),verge:ground('#6fae3c',.55,.9,.75),hedge:ground('#3f7a3a',1.1,2.2,1.7),kerb:ground('#ffffff',.9,.7,.35),white:ground('#f4f2ea',.9,.1,.05),stencil:ground('#f4f2ea',.9,.1,.05),gridline:ground('#e6d08e',.9,.1,.05),seam:ground('#3f3d47',.9,.1,.05),ribbed:ground('#c9c3b5',.9,.8,.4),worn:ground('#a48a68',.9,.8,.4)};
-Object.assign(GM,{sand:ground('#dcb983',.8,.8,.5),dirt:ground('#a39385',.8,.9,.5),strip:ground('#d3c8b8',.7,.7,.3),paving:ground('#4a4852',.8,.6,.2),astro:ground('#2f8f45',.7,.4,.1),verge2:ground('#7fae45',.6,.9,.6)});
+Object.assign(GM,{sand:ground('#dcb983',.8,.8,.5),dirt:ground('#a39385',.8,.9,.5),strip:ground('#d3c8b8',.7,.7,.3),paving:ground('#4a4852',.8,.6,.2),paving2:ground('#8d8a8c',.8,.7,.3),whitecrete:ground('#d9d5cc',.6,.6,.35),worncrete:ground('#a9a8ac',.9,1.0,.5),astro:ground('#2f8f45',.7,.4,.1),verge2:ground('#7fae45',.6,.9,.6)});
 for(const k of['tarmac','tarmac_old','rubber'])GM[k].map=tarTex;
 // a second, larger copy of the grain stops the tarmac looking tiled; the worn line and the slab joints are drawn in the shader
 const patch=(m,from,to)=>{if(ARTON&&[GM.tarmac,GM.tarmac_old,GM.rubber,GM.grass,GM.verge,GM.kerb].includes(m))return;const f=m.onBeforeCompile;m.onBeforeCompile=q=>{f(q);q.fragmentShader=q.fragmentShader.replace(from,to)}};
@@ -156,7 +156,9 @@ patch(GM.kerb,'float f1=','{diffuseColor.rgb*=1.-.26*dt.r*n1-.22*dt.b*n1;diffuse
 for(const k in GM)GM[k].customProgramCacheKey=()=>'g'+k;
 if(NIGHT)for(const k of['tarmac','rubber','tarmac_old','white'])GM[k].defines={NROAD:1};
 for(const k of['tarmac','rubber'])rubberIn(GM[k],ARTON);
-if(ARTON){for(const k of['tarmac','rubber'])ART.road(GM[k],1);ART.road(GM.tarmac_old,0);ART.turf(GM.verge2);ART.turf(GM.grass);ART.turf(GM.verge,1);ART.curb(GM.kerb)}
+if(ARTON){for(const k of['tarmac','rubber'])ART.road(GM[k],1);ART.road(GM.tarmac_old,0);ART.turf(GM.verge2);for(const k of['rubber','tarmac_old']){const f=GM[k].onBeforeCompile,P=J.scene.dark[0],q=J.scene.dark[1],F=v=>v.toFixed(2);GM[k].onBeforeCompile=(s,r)=>{f.call(GM[k],s,r);s.fragmentShader=s.fragmentShader.replace('void main() {',`const vec2 dkP[${P.length}]=vec2[${P.length}](${P.map(p=>`vec2(${F(p[0])},${F(-p[1])})`).join(',')});
+void main() {`).replace('float f1=',`{bool in8=wq.x>${F(q[0][0])}&&wq.x<${F(q[1][0])}&&wq.y>${F(-q[2][1])}&&wq.y<${F(-q[0][1])};if(!in8&&wq.x<-20.)for(int i=0,j=${P.length-1};i<${P.length};j=i++){if((dkP[i].y>wq.y)!=(dkP[j].y>wq.y)&&wq.x<(dkP[j].x-dkP[i].x)*(wq.y-dkP[i].y)/(dkP[j].y-dkP[i].y)+dkP[i].x)in8=!in8;}if(in8)diffuseColor.rgb*=vec3(.60,.60,.64);else diffuseColor.rgb*=1.10;}
+float f1=`)}}ART.turf(GM.grass);ART.turf(GM.verge,1);ART.curb(GM.kerb)}
 // walls and buildings: `al` runs along the wall, `wy` up it
 // walls and buildings: `al` runs along the wall, `wy` up it
 const surf=(col,code,o={})=>{const m=new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide,...(o.uv?{map:fineTex}:{})});m.onBeforeCompile=s=>{s.uniforms.soft={value:softTex};s.uniforms.det={value:detTex};s.uniforms.lnd={value:LT.t};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 wp;varying float gy;'+LT.glsl).replace('#include <project_vertex>','#include <project_vertex>\n{vec4 q_=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq_=instanceMatrix*q_;\n#endif\nwp=(modelMatrix*q_).xyz;gy=lh(wp.xz);}');
@@ -191,9 +193,9 @@ try{await document.fonts?.ready}catch{}
 Object.assign(GM,{timber:surf('#b78a5c',`float bd=floor(wy/.145);diffuseColor.rgb*=.84+.30*h1(vec2(bd,floor(al/2.4+h1(vec2(bd,3.))*2.)));diffuseColor.rgb*=1.-.45*${L_('wy','.145','.012')}*n3;${streak}`),terrace:surf('#d9e8f2',`diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.97,1.),${L_('al','.55','.06')});diffuseColor.rgb*=1.-.12*smoothstep(.52,.54,texture2D(soft,wp.xz*.1).r);`)});
 // the lattice masts are too fine for the ink line at that distance, so they are drawn plain
 GM.mast=new THREE.MeshLambertMaterial({color:'#b9c1cf',emissive:'#5d6472',emissiveIntensity:.5,side:THREE.DoubleSide});GM.mast.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=.12;')};GM.mast.customProgramCacheKey=()=>'mast';
-world=coastWorld({S:J.scene,T,D,gz});
+world=coastWorld({S:J.scene,T,D,gz,touch});
 const GMP={},lamps=[],gname=o=>/^(g\d|barrier|bank|b_|b\d|r_|x_|kerb|lamp|t_|ad_|hedge)/.test(o.name)?o.name:o.parent.name;let gi=0;const gs=[];
-world.traverse(o=>{if(o.isMesh&&/^g\d/.test(gname(o)))gs.push(o)});gs.sort((a,b)=>gname(a)<gname(b)?-1:1).forEach((o,i)=>o.renderOrder=-90+i*.5);
+world.traverse(o=>{if(o.isMesh&&/^g\d/.test(gname(o)))gs.push(o)});gs.sort((a,b)=>gname(a)<gname(b)?-1:1).forEach((o,i)=>o.renderOrder=-90+i*80/gs.length);
 world.traverse(o=>{if(!o.isMesh)return;const nm=gname(o),k=o.material.name;let m=GM[k];if(!m){m=GM[k]=new THREE.MeshLambertMaterial({color:o.material.color.clone(),side:THREE.DoubleSide});if(k==='glass')m.emissive.set('#141b22');if(k==='balustrade'){m.transparent=true;m.opacity=.32}}
   if(nm.startsWith('lamp')){m=new THREE.MeshBasicMaterial({color:'#3a1212',side:THREE.DoubleSide});lamps.push(m)}
   o.material=m;o.receiveShadow=true;if(/^g\d/.test(nm)){o.frustumCulled=true;if(!nm.startsWith('g0')){if(!m.userData.pull){const f=m.onBeforeCompile,q=m.clone(),k0=k;q.onBeforeCompile=f;q.userData.pull=true;q.map=m.map;q.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',PULL)};q.customProgramCacheKey=()=>'p'+k0;q.depthWrite=false;m=GMP[k]??=q;o.material=m}}}else if(!(touch?/^(bank|kerb|t_|lamp|ad_|hedge|barrier)/:/^(bank|kerb|t_|lamp|ad_|hedge)/).test(nm))o.castShadow=true;if(/^barrier/.test(nm))o.userData.hi=true});
@@ -296,7 +298,7 @@ function read(dt){
 }
 
 // ---------- lap ----------
-const K=new Kart(HIRE),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
+const K=new Kart(HIRE),snd=Object.assign(new Sound(),{soft:.55}),// one of the menu tunes at random each time the game is opened, never the same one twice running
   TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??o[Math.floor(Math.random()*o.length)];store.set('tune',i);return TUNES[i]})(),
   tune=new Music(snd,pickT[0],pickT[2],()=>{const n=$('now');n.lastElementChild.textContent=pickT[1];n.hidden=false;n.classList.toggle('top',$('menu').hidden)});snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
@@ -562,7 +564,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{return;const{Board}=await import('./board.js?v=c6e66429');board=new Board(store,{...c,px:'sc_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{return;const{Board}=await import('./board.js?v=ee83bb24');board=new Board(store,{...c,px:'sc_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -592,7 +594,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=c6e66429'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ee83bb24'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

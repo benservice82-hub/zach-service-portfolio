@@ -1,10 +1,10 @@
 // TeamSport Bournemouth: the building, the floor, the wooden upper deck and everything that stands in them. Measured from TeamSport's own walk round the
 // track. Plan units are survey steps, sixteen to nearly a metre; m() turns them into metres. All of it is drawn here from numbers, with plain lettering.
 import * as THREE from 'three';
-import {Pool,keeper} from './lod.js?v=c6e66429';
-import {ground} from './floor.js?v=c6e66429';
-import {dress} from './pits.js?v=c6e66429';
-import * as N8 from './night.js?v=c6e66429';
+import {Pool,keeper} from './lod.js?v=ee83bb24';
+import {ground} from './floor.js?v=ee83bb24';
+import {dress} from './pits.js?v=ee83bb24';
+import * as N8 from './night.js?v=ee83bb24';
 // night: null by day, else the lamps that are lit (from data/bm-lamps.json)
 export function hall({scene,J,T,D,touch,night=null}){
 const k=J.k,H=J.H,N=D.n,X=u=>u*k-36,Z=v=>v*k-25,rr=(u,v)=>[u*.9945+v*.1044,v*.9945-u*.1044],C=c=>new THREE.Color(c),clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;
@@ -74,7 +74,7 @@ ${wood?'float rgh=0.,spk=0.;vec2 gr=vec2(0.);':`float near3=1.-smoothstep(5.,17.
 // relief: every edge catches the light on one side and is dark on the other, and the paint itself is pebbled
 c*=1.+clamp(dot(gr,vec2(-1.5,-1.9)),-.42,.38)*(1.-smoothstep(10.,30.,d));vec2 P7=mat2(.8,.6,-.6,.8)*vP.xz;float p0=texture2D(soft,P7*5.1).r,p1=texture2D(soft,P7*5.1+vec2(.012,.009)).r,p2=texture2D(soft,P7*13.+.37).r-.5;float spk=(p0-p1)*7.+p2*1.1;c*=1.+clamp((p0-p1)*2.2,-.10,.10)*near3+p2*(.10+.55*rgh)*near3;float dip=texture2D(soft,P7*.9+.21).r;c*=1.-.13*smoothstep(.62,.45,dip)*near;`}
 float dk=${wood?'0.':'q.r'};c*=mix(vec3(1.),vec3(.52,.47,.45),dk);c*=1.-.45*${wood?'q.b':'q.g'};
-${night?`{float L8=nShade(vP,nLight(vP,vec3(0.,1.,0.),0.)+.075);c*=nTone(L8);}`:''}
+${night?`{float L8=nShade(vP,nLight(vP,vec3(0.,1.,0.),0.)+.11);c*=nTone(L8);}`:''}
 // a polished floor: lights in it are drawn out toward you and broken up by the wear
 vec3 r=reflect(V,normalize(vN*sign(vN.y)));float wob=texture2D(soft,vP.xz*.55).r-.5,wb=texture2D(soft,vP.xz*2.3+.7).r-.5,w=wob*1.3+wb*.8+dot(gr,vec2(2.6,2.1))+spk*.10,fr=pow(1.-abs(V.y),2.2);vec2 h=normalize(V.xz),n=vec2(-h.y,h.x);
 for(int i=0;i<${NL};i++){vec4 L=lb[i];float un=step(L.y,2.6);if(${wood?'un>.5':'abs(un-step(.45,q.r))>.5'})continue;vec2 e=L.xz-vP.xz;float l=length(e),al=dot(e,h);if(al<0.||l>34.)continue;float y=r.y/max(length(r.xz),.02)*l+vP.y,ac=dot(e,n),wd=L.w*(.75+.035*l),ed=.10+.012*l;
@@ -99,7 +99,7 @@ else if(K==5){c=mix(vec3(.90,.68,.02),vec3(.012),step(.5,fract((vU.x+vU.y)/.42))
 else if(K==7){float b=max(ln(vU.x,.42,.022),ln(vU.y,.40,.022));c=mix(${night?'vec3(.012,.016,.045)+vec3(.05,.06,.12)*step(.62,fract((vU.x*.8+vU.y)*.42))':'vec3(.80,.90,1.05)'},${night?'vec3(.05,.055,.085)':'vec3(.32,.36,.42)'},b);}
 else if(K==8){float a=texture2D(soft,vec2(vU.x*.55+vP.y*.07,vU.y*1.9)).r,b=texture2D(soft,vec2(vU.x*1.7,vU.y*.45+.3)).r;float h=a*.6+b*.45;c=c*.9+vec3(.035,.042,.045)*smoothstep(.45,.60,h)+vec3(.13,.155,.16)*smoothstep(.655,.70,h);}
 else if(K==0){c*=1.+.08*s;}
-if(K!=6&&K!=7){${night?`{float y8=min(vP.y,8.8),L8=nLight(vP,n,0.);if(up<-.5)L8=L8*.30+.03;else if(up<.5)L8=L8*.95+.035;else L8+=.04;L8*=1.-.55*smoothstep(4.6,7.6,vP.y);if(vP.y<1.6)L8=nShade(vP,L8);c*=nTone(L8);}`:''}c*=sh;if(vP.y<2.49){float q=${MASK}.r;c*=mix(vec3(1.),vec3(.56,.53,.55),q);}}
+if(K!=6&&K!=7){${night?`{float y8=min(vP.y,8.8),L8=nLight(vP,n,0.);if(up<-.5)L8=L8*.30+.03;else if(up<.5)L8=L8*.95+.07;else L8+=.09;L8*=1.-.55*smoothstep(4.6,7.6,vP.y);if(vP.y<1.6)L8=nShade(vP,L8);c*=nTone(L8);}`:''}c*=sh;if(vP.y<2.49){float q=${MASK}.r;c*=mix(vec3(1.),vec3(.56,.53,.55),q);}}
 ${FOG}gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`});
@@ -150,6 +150,7 @@ for(const[j8,v]of tr.entries()){const z=Z(v),b=(a,ya,c,yc,w,h,col)=>beam([X(a),y
  for(const[a,c]of[[477,.5],[544,.75],[676,.75],[743,.5]]){const y=lerp(EA,RB,c)-.3;b(a,EA-.1,a<610?a+40:a-40,Math.min(RB-.4,y+.5),.06,.07,'#9a8f6c');b(a,EA-.1,a<610?a-55:a+55,y-.75,.06,.07,'#9a8f6c')}b(610,EA-.1,610,RB-.3,.06,.07,'#9a8f6c');
  b(875,EA-.15,1045,6.5,.16,.28,NAVY);
  for(const u of[135,285,450,550,670,780])if(!touch||u%20===10){const yr=u<345?lerp(EA,RA,1-Math.abs(u-207)/140):lerp(EA,RB,1-Math.abs(u-610)/265);box(X(u),z+2.6,0,.34,.34,yr-.75,yr-.55,'#2a2c33',0);face([[X(u)-.2,yr-.76,z+2.4],[X(u)+.2,yr-.76,z+2.4],[X(u)+.2,yr-.76,z+2.8],[X(u)-.2,yr-.76,z+2.8]],lit(u,j8)?'#fff6df':'#2b2c34',6)}}
+if(night)for(const h of night)if(h.t==='east'){box(h.x,h.z,0,.34,.34,h.y+.02,h.y+.22,'#2a2c33',0);beam([h.x,h.y+.2,h.z],[h.x,h.y+1.0,h.z],.04,.04,'#2a2c33');face([[h.x-.2,h.y,h.z-.2],[h.x+.2,h.y,h.z-.2],[h.x+.2,h.y,h.z+.2],[h.x-.2,h.y,h.z+.2]],'#fff6df',6)}
 for(const u of[345,875])for(let j=0;j<9;j++)beam([X(u),EA-.42,Z(tr[j])],[X(u),EA-.42,Z(tr[j+1])],.30,.55,NAVY);
 // columns: down to the floor where they were seen, and along the edge of the deck upstairs
 const post=(u,v,y0,y1,base=true)=>{const[x,z]=P(u,v);box(x,z,0,.20,.20,y0,y1,NAVY);if(base){for(let i=0;i<6;i++)box(x,z,.3+(rnd()-.5)*.3,.35+rnd()*.07,.35+rnd()*.07,y0+i*.31,y0+(i+1)*.31+.01,'#101114',8);if(y1>4){box(x,z-.12,0,.17,.10,3.35,3.62,'#d6d8d4');beam([x+.12,3.4,z],[x+.12,y1,z],.022,.022,'#b9bbb6')}}};
@@ -173,7 +174,7 @@ const woodM=floorMat(W,true),conc=floorMat(G,false);
  {const A=[[204,132],[205,190],[205,250],[206,360],[203,392]],B_=[[186,132],[190,190],[193,250],[196,350],[199,404]];for(let i=0;i<4;i++)face([A[i],A[i+1],B_[i+1],B_[i]].map(([u,v])=>[X(u),H+.03,Z(v)]),'#1d2023')}
  // steel joists and strip lights below
  for(let v=44;v<650;v+=86.5)beam([X(v>215&&v<404?204:66),H-.32,Z(v)],[X(v<520?348:285),H-.32,Z(v)],.14,.22,'#3a4152');
- for(const[i,[u,v]]of ST.entries()){if(!inDeck(X(u),Z(v)))continue;if(!night)LB.push([X(u),2.4,Z(v),.40]);const a=[X(u)-.75,H-.26,Z(v)],b=[X(u)+.75,H-.26,Z(v)];beam(a,b,.10,.07,night&&i%2?'#3a3a40':i%3?'#fff3da':'#ffffff',night&&i%2?0:6)}
+ for(const[i,[u,v]]of ST.entries()){if(!inDeck(X(u),Z(v)))continue;if(!night)LB.push([X(u),2.4,Z(v),.40]);const a=[X(u)-.75,H-.26,Z(v)],b=[X(u)+.75,H-.26,Z(v)];beam(a,b,.10,.07,i%3?'#fff3da':'#ffffff',6)}
  wall([X(345),Z(532)],[X(345),Z(676)],4.38,4.95,'#5a1f1c');wall([X(345)-.04,Z(532)],[X(345)-.04,Z(676)],4.36,4.50,'#fff',5);wall([X(345)+.04,Z(532)],[X(345)+.04,Z(676)],4.36,4.50,'#fff',5);for(const v of[532,676])beam([X(345),0,Z(v)],[X(345),4.95,Z(v)],.18,.18,NAVY);
  for(const[u,v,u2,v2]of[[205,420,345,420]])beam([X(u),H-.42,Z(v)],[X(u2),H-.42,Z(v2)],.05,.16,'#fff',5)}
 {const g=new THREE.PlaneGeometry(67,59);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,conc);m.position.set(.5,0,.5);m.name='floor';scene.add(m)}

@@ -227,7 +227,7 @@ if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the tr
 (()=>{let bm=/[?&]c=bournemouth\b/.test(location.search);try{bm=bm||sessionStorage.getItem('clay.track')==='bm'}catch(e){}
 if(bm){document.title='TeamSport Bournemouth Time Attack';const q=document.querySelector('#load picture');q.querySelector('source').srcset='data/bm-s.jpg';const i=q.querySelector('img');i.src='data/bm.jpg';i.alt='Inside TeamSport Bournemouth: the concrete floor, the barriers and the wooden upper deck';
 for(const h of[document.querySelector('#load h1'),ttl])h.innerHTML='<span>TeamSport</span><span>Bournemouth</span>';document.querySelector('#front .tag').textContent='Biz electric hire kart';say.innerHTML='The concrete is slippery and the back steps out. The plywood upstairs grips hard. Gold is <b>30.500</b>.'}
-const s=document.createElement('script');s.type='module';s.src=bm?'js/bm.js?v=5a77af3e':'js/main.js?v=5a77af3e';document.body.append(s)})();
+const s=document.createElement('script');s.type='module';s.src=bm?'js/bm.js?v=d336d62e':'js/main.js?v=d336d62e';document.body.append(s)})();
 </script>
 </body>
 </html>

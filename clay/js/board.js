@@ -17,9 +17,10 @@ export function badName(n){
   const w=n.toLowerCase().replace(/[013457]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t'})[c]).split(/[^\p{L}]+/u);if(BAD.test(w.map(x=>x.replace(FINE,'.')).join(''))||w.some(x=>WORD.test(x))||WORD.test(w.join('')))return'Pick a different nickname.';
   return''}
 export class Board{
-  constructor(store,cfg){this.s=store;this.c=cfg;const h=cfg.test||'';this.fs=h?h+'/fs/':FS;this.id=h?h+'/id/':ID;this.tk=h?h+'/tk/':TK;this.db=`projects/${cfg.project}/databases/(default)/documents`;this.who('')}
+  constructor(store,cfg){this.s=store;this.c=cfg;this.px=cfg.px||'';   // each track keeps its laps in its own part of the database: Clay Pigeon's have no prefix, Bournemouth's start bm_
+    const h=cfg.test||'';this.fs=h?h+'/fs/':FS;this.id=h?h+'/id/':ID;this.tk=h?h+'/tk/':TK;this.db=`projects/${cfg.project}/databases/(default)/documents`;this.who('')}
   // each nickname on a phone is its own player on the board, so two people can share one
-  who(nick){this.key=nameKey(nick);this.ent=undefined;this.k='board'+(nick?'@'+nick.toLowerCase():'');const m=this.s.get(this.k,null);this.me=m&&(m.v===2?m:{v:2,r:m.r,u:m.u,i:m.i});this.tok=null;this.exp=0}
+  who(nick){this.key=nameKey(nick);this.ent=undefined;this.k='board'+(this.px?'.'+this.px:'')+(nick?'@'+nick.toLowerCase():'');const m=this.s.get(this.k,null);this.me=m&&(m.v===2?m:{v:2,r:m.r,u:m.u,i:m.i});this.tok=null;this.exp=0}
   // is the time on the board under this name the one this phone put there?
   get own(){return!!this.ent&&!!this.me?.u&&this.ent.u===this.me.u}
   async call(url,body,tok,form){const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);
@@ -30,7 +31,7 @@ export class Board{
     else{const j=await this.call(this.id+'accounts:signUp?key='+this.c.key,{returnSecureToken:true});id=j.idToken;re=j.refreshToken;uid=j.localId;ex=j.expiresIn}
     this.save({r:re,u:uid});this.tok=id;this.exp=Date.now()+(+ex-120)*1000;return id}
   save(o){this.me={v:2,...(this.me||{}),...o};this.s.set(this.k,this.me)}
-  q(extra){return{from:[{collectionId:'names'}],...extra}}
+  q(extra){return{from:[{collectionId:this.px+'names'}],...extra}}
   async top(n=10){const j=await this.call(`${this.fs}${this.db}:runQuery?key=${this.c.key}`,{structuredQuery:this.q({orderBy:[{field:{fieldPath:'t'},direction:'ASCENDING'}],limit:n})});
     const seen=new Set();return j.filter(x=>x.document).map(x=>this.row(x.document)).filter(x=>!seen.has(x.k)&&!!seen.add(x.k))}
   row(d){const f=d.fields;return{k:decodeURIComponent(d.name.split('/').pop()),u:f.u?.stringValue,n:String(f.nick?.stringValue||'').slice(0,16),t:+f.t?.integerValue}}
@@ -40,19 +41,19 @@ export class Board{
     const j=(await run({where:{fieldFilter:{field:f,op:'GREATER_THAN',value:{timestampValue:this.seen}}},orderBy:[{field:f,direction:'ASCENDING'}],limit:6})).filter(x=>x.document);if(j.length)this.seen=at(j[j.length-1]);
     return j.map(x=>({...this.row(x.document),again:x.document.createTime!==x.document.updateTime}))}   // again: the name was already on the board, so this beat its own best
   // the one time held under this driver's name, whoever's phone it came from
-  async entry(){const k=this.key,r=await fetch(`${this.fs}${this.db}/names/${encodeURIComponent(k)}?key=${this.c.key}`);if(!r.ok&&r.status!==404)throw Error(r.status);const e=r.ok?this.row(await r.json()):null;if(k===this.key)this.ent=e;return e}
+  async entry(){const k=this.key,r=await fetch(`${this.fs}${this.db}/${this.px}names/${encodeURIComponent(k)}?key=${this.c.key}`);if(!r.ok&&r.status!==404)throw Error(r.status);const e=r.ok?this.row(await r.json()):null;if(k===this.key)this.ent=e;return e}
   async count(t){const where=t==null?{}:{where:{fieldFilter:{field:{fieldPath:'t'},op:'LESS_THAN',value:{integerValue:String(t)}}}};
     const j=await this.call(`${this.fs}${this.db}:runAggregationQuery?key=${this.c.key}`,{structuredAggregationQuery:{structuredQuery:this.q(where),aggregations:[{alias:'n',count:{}}]}});return+j[0].result.aggregateFields.n.integerValue}
   // quickest each sector has ever been done by anybody, in thousandths
   async sectors(){return Promise.all(['s1','s2','s3'].map(async k=>{const j=await this.call(`${this.fs}${this.db}:runQuery?key=${this.c.key}`,{structuredQuery:this.q({orderBy:[{field:{fieldPath:k},direction:'ASCENDING'}],limit:1})});const d=j.find(x=>x.document);return d?+d.document.fields[k].integerValue:null}))}
   async load(){const e=await this.entry(),[top,all,ahead]=await Promise.all([this.top(),this.count(),e?this.count(e.t):null]);return{top,all,pos:e?ahead+1:null}}
-  put(c,id,f){return{update:{name:`${this.db}/${c}/${id}`,fields:Object.fromEntries(Object.entries(f).map(([k,v])=>[k,typeof v==='number'?{integerValue:String(v)}:{stringValue:v}]))},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}}
+  put(c,id,f){return{update:{name:`${this.db}/${this.px}${c}/${id}`,fields:Object.fromEntries(Object.entries(f).map(([k,v])=>[k,typeof v==='number'?{integerValue:String(v)}:{stringValue:v}]))},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}}
   async commit(f){const tok=await this.token();return this.call(`${this.fs}${this.db}:commit?key=${this.c.key}`,{writes:f(this.me.u,this.key)},tok)}
   // the time, its recording and the Instagram name go up together or not at all. The database takes it only if it beats what is already under that name
   async send(nick,insta,t,lap,s){await this.commit((u,k)=>[this.put('private',u,{insta,t}),this.put('replays',k,{lap,t,u}),this.put('names',k,{nick,t,u,s1:s[0],s2:s[1],s3:s[2]})]);
     this.save({n:nick,i:insta,t,off:null,bad:null});this.ent={k:this.key,u:this.me.u,n:nick,t}}
   async insta(i){await this.commit(u=>[this.put('private',u,{insta:i,t:this.ent.t})]);this.save({i})}
   // the recorded lap behind a time: every fourth metre of it, for anyone to watch back
-  async lap(k){const r=await fetch(`${this.fs}${this.db}/replays/${encodeURIComponent(k)}?key=${this.c.key}`);if(!r.ok)throw Error(r.status);return JSON.parse((await r.json()).fields.lap.stringValue)}
-  async remove(){const t=this.ent.t;await this.commit((u,k)=>[['names',k],['replays',k],['private',u]].map(([c,i])=>({delete:`${this.db}/${c}/${i}`})));this.save({t:null,n:'',i:'',off:t});this.ent=null}
+  async lap(k){const r=await fetch(`${this.fs}${this.db}/${this.px}replays/${encodeURIComponent(k)}?key=${this.c.key}`);if(!r.ok)throw Error(r.status);return JSON.parse((await r.json()).fields.lap.stringValue)}
+  async remove(){const t=this.ent.t;await this.commit((u,k)=>[['names',k],['replays',k],['private',u]].map(([c,i])=>({delete:`${this.db}/${this.px}${c}/${i}`})));this.save({t:null,n:'',i:'',off:t});this.ent=null}
 }

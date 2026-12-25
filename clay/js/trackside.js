@@ -1,7 +1,7 @@
 // Everything standing round the circuit that the game draws many times: tyre stacks, plastic blocks, grass tufts, awnings, flags, people.
 import * as THREE from 'three';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
-import {Pool,Patches,keeper} from './lod.js?v=70f07fe4';
+import {Pool,Patches,keeper} from './lod.js?v=e6c76c04';
 const C=(g,col)=>{const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
 const flat=g=>{const q=g.index?g.toNonIndexed():g;for(const k of Object.keys(q.attributes))if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q};
 const merge=L=>mergeGeometries(L.map(flat));

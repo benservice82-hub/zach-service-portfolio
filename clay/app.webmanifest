@@ -1,1 +1,1 @@
-{"name": "Clay Pigeon Time Attack", "short_name": "Time Attack", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0D0B12", "theme_color": "#0D0B12", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "Kart Attack", "short_name": "Kart Attack", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#0D0B12", "theme_color": "#0D0B12", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

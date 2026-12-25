@@ -108,14 +108,17 @@ float ck=abs(texture2D(soft,wq*.047+.2).r-.5);g0=mix(g0,vec3(.020,.017,.030),0.)
 diffuseColor.rgb=g0;}
 float f1=`)};m.customProgramCacheKey=()=>'road'+hasLine;m.needsUpdate=true}
 // grass: three flat greens in big swathes with a brushed edge, and short upright dabs near by
-export function turf(m,verge){const f=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('void main() {',BRUSH+'\nvoid main() {').replace('float f1=',`{vec2 q=vec2(dot(wq,vec2(.79,.61)),dot(wq,vec2(-.61,.79)));float fn=1.-smoothstep(12.,38.,vz),jg=(brush(q,.13,1.5,.6)-.5)*.055*fn,t2=f2*.6+f3*.4+jg,aa=fwidth(t2)+.002;
+export function turf(m,verge,dry){const f=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('void main() {',BRUSH+'\nvoid main() {').replace('float f1=',`{vec2 q=vec2(dot(wq,vec2(.79,.61)),dot(wq,vec2(-.61,.79)));float fn=1.-smoothstep(12.,38.,vz),jg=(brush(q,.13,1.5,.6)-.5)*.055*fn,t2=f2*.6+f3*.4+jg,aa=fwidth(t2)+.002;
 vec3 g0=vec3(.190,.440,.052);g0=mix(g0,vec3(.100,.300,.040),smoothstep(.530-aa,.530+aa,t2));g0=mix(g0,vec3(.330,.600,.075),1.-smoothstep(.462-aa,.462+aa,t2));
 float ms=step(.5,fract(q.x/6.4));g0*=1.+.09*ms*n3;g0*=1.-.30*brush(q,.09,.9,.22)*(1.-smoothstep(8.,24.,vz))+.28*brush(q+5.3,.10,1.1,.16)*(1.-smoothstep(8.,24.,vz));
 g0=mix(g0,vec3(.95,.70,.03),smoothstep(.5,.65,dt.b)*step(.558,f3)*n1);g0=mix(g0,vec3(.95,.95,.9),smoothstep(.5,.65,dt.a)*step(f3,.432)*n1);
 g0=mix(g0,vec3(.165,.400,.050),smoothstep(45.,170.,vz)*.62);
+${dry?`// late summer at the seaside: straw showing through where the ground is thin, and the bank left to grow wild
+{float s8=texture2D(soft,wq*.043+.7).r*.55+f3*.45+jg*1.6,sa=fwidth(s8)+.003,s9=smoothstep(.498-sa,.498+sa,s8)*.46+smoothstep(.548-sa,.548+sa,s8)*.40;vec3 stw=mix(vec3(.50,.42,.115),vec3(.62,.50,.18),brush(q+2.,.08,1.0,.35)*fn);g0=mix(g0,stw,s9*(1.-.72*smoothstep(55.,130.,vz)));
+float bk=smoothstep(.8,1.7,wh)*step(6.,wq.x)*step(abs(wq.y),46.),b7=texture2D(soft,wq*vec2(.16,.16)+.15).r;vec3 wd=mix(vec3(.105,.165,.040),vec3(.330,.265,.085),smoothstep(.47,.53,b7+jg));wd=mix(wd,vec3(.085,.135,.038),smoothstep(.56,.60,f3+jg));wd*=1.+.35*brush(q*1.3,.12,.7,.35)*fn-.30*brush(q+7.,.10,.6,.30)*fn;g0=mix(g0,wd,bk*.94);}`:''}
 ${verge?'float vb=1.-abs(vMapUv.x-.5)*2.;g0=mix(g0,vec3(.20,.150,.085),smoothstep(.78,.80,vb*.9+f3*.65+jg*2.));':''}
 diffuseColor.rgb=g0;}
-float f1=`)};m.customProgramCacheKey=()=>'turf'+!!verge;m.needsUpdate=true}
+float f1=`)};m.customProgramCacheKey=()=>'turf'+!!verge+!!dry;m.needsUpdate=true}
 // trees: a fir is drawn as rows of hanging boughs with a saw-tooth edge, a broadleaf tree as overlapping puffs, each with its own dark underside
 export function treeMat(kind){const m=new THREE.MeshLambertMaterial({color:'#ffffff',side:THREE.DoubleSide,vertexColors:true});m.onBeforeCompile=s=>{
   s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 lp;varying float vz;\nvoid main() {').replace('#include <beginnormal_vertex>',kind==='fir'?'vec3 objectNormal=normalize(vec3(position.x,.10*length(position.xz)+.05,position.z)+1e-4);':'vec3 objectNormal=normalize(position+vec3(0.,.12,0.));').replace('#include <project_vertex>','#include <project_vertex>\nlp=position;vz=-mvPosition.z;');
@@ -125,10 +128,10 @@ diffuseColor.rgb*=vec3(1.05,1.35,.95);diffuseColor.rgb*=mix(.86,mix(1.04,.62,st)
 float sh=length(bd-vec2(-.10,.20)),w=fwidth(sh);float dk=smoothstep(.52-w,.52+w,sh)*step(bd.y,.22),lt=1.-smoothstep(.30-w,.30+w,length(bd-vec2(.10,.26)));
 diffuseColor.rgb*=vec3(1.,1.18,.85);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(1.,.55,dk),near);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35,lt*near);`)};m.customProgramCacheKey=()=>'tree'+kind;return m}
 
-export function curb(m,kind){const f=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('void main() {',BRUSH+'\nvoid main() {').replace('float f1=',`{float fw=fwidth(vMapUv.y),far=smoothstep(.10,.34,fw),bl=abs(fract(vMapUv.y/2.6)-.5)*2.6-.65,jg=(brush(vec2(vMapUv.x*1.2,vMapUv.y),.10,.55,.6)-.5)*.16*(1.-far),pt=smoothstep(-.02-fw,.02+fw,bl+jg);pt=mix(pt,.5,smoothstep(.8,2.4,fw));
+export function curb(m,worn){const f=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('void main() {',BRUSH+'\nvoid main() {').replace('float f1=',`{float fw=fwidth(vMapUv.y),far=smoothstep(.10,.34,fw),bl=abs(fract(vMapUv.y/2.6)-.5)*2.6-.65,jg=(brush(vec2(vMapUv.x*1.2,vMapUv.y),.10,.55,.6)-.5)*.16*(1.-far),pt=smoothstep(-.02-fw,.02+fw,bl+jg);pt=mix(pt,.5,smoothstep(.8,2.4,fw));
 vec3 rd=vec3(.80,.030,.045),wt=vec3(.90,.87,.80);rd*=1.-.30*brush(vec2(vMapUv.x*1.2+.7,vMapUv.y),.13,1.3,.35)*(1.-far);wt*=1.-.18*brush(vec2(vMapUv.x*1.2+4.7,vMapUv.y),.12,1.1,.40)*(1.-far);
-vec3 g0=mix(wt,rd,pt);float jn=abs(fract(vMapUv.y/.52)-.5)*2.;g0=mix(g0,vec3(.035,.02,.04),smoothstep(.955-fw*2.,.975,jn)*(1.-far)*.75);diffuseColor.rgb=g0;}
-float f1=`)};m.customProgramCacheKey=()=>'curb';m.needsUpdate=true}
+vec3 g0=mix(wt,rd,pt);float jn=abs(fract(vMapUv.y/.52)-.5)*2.;g0=mix(g0,vec3(.035,.02,.04),smoothstep(.955-fw*2.,.975,jn)*(1.-far)*.75);${worn?`{float bk=floor(vMapUv.y/1.3),h8=fract(sin(bk*91.7)*437.5),n8=texture2D(soft,vec2(vMapUv.x*.35+h8,vMapUv.y*.23)).r+(h8-.5)*.17+(brush(vec2(vMapUv.x*1.2+2.,vMapUv.y),.09,.5,.55)-.5)*.045*(1.-far),wa=fwidth(n8)+.004;vec3 br=mix(vec3(.36,.36,.40),vec3(.50,.47,.42),step(.5,h8));br*=1.-.25*brush(vec2(vMapUv.x*1.2+9.,vMapUv.y),.12,.8,.4)*(1.-far);g0=mix(g0,br,smoothstep(.535-wa,.535+wa,n8)*.88);}`:''}diffuseColor.rgb=g0;}
+float f1=`)};m.customProgramCacheKey=()=>'curb'+!!worn;m.needsUpdate=true}
 
 // buildings, roofs and stands: drawn corners, one stroke each, all in a single draw
 export function corners(meshes,scene,small){const A=[],B=[],T=[],M=new THREE.Vector3();for(const o of meshes){o.updateWorldMatrix(true,false);const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);if(!q.attributes.normal)q.computeVertexNormals();const P=q.attributes.position,K=[];for(let i=0;i<P.count;i++)K.push(Math.round(P.getX(i)*200)+','+Math.round(P.getY(i)*200)+','+Math.round(P.getZ(i)*200));const e=strokes(q,K,{min:small?1.6:.7});if(!e)continue;const a=e.attributes;for(const v of a.pa.array)A.push(v);for(const v of a.pb.array)B.push(v);for(let i=0;i<e.instanceCount;i++)T.push(a.tt.array[i*3],a.tt.array[i*3+1],1,0)}

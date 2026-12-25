@@ -8,7 +8,7 @@ const unit=[[0,0],[1,0],[1,1],[0,1]];
 // ---------- floor, ceiling, the back wall, and the big light-blue pillars
 const bays=[];for(let v=99;v<668;v+=63)bays.push([(v-84)*k,(Math.min(668,v+63)-84)*k]);const S=36.13,E=(797-84)*k;
 for(const[a,b]of bays){face([[W,2.95,z0+a],[W,2.95,z0+b],[B,2.95,z0+b],[B,2.95,z0+a]],'#15161a');face([[W,.02,z0+a],[W,.02,z0+b],[B,.02,z0+b],[B,.02,z0+a]],a<16?'#7b7a78':'#6a5f58');
-  box(W+.52,z0+a,0,.74,.74,0,2.95,'#4d8ed2');wall([W,z0+a],[W,z0+b],2.95,6.5,'#dedcd6',0,a)}
+  box(W+.52,z0+a,0,.74,.74,0,2.95,'#6697cd');wall([W,z0+a],[W,z0+b],2.95,6.5,'#dedcd6',0,a)}
 wall([W,z0],[W,z0+.93],2.95,6.5,'#dedcd6',0,0);wall([W,z0],[W,z0+.93],0,2.95,'#d9d7d0',0,0);
 wall([W,z0+S],[W,z0+E],0,6.5,'#e4e2dc',0);wall([W,z0+S],[B,z0+S],0,2.95,'#c9c6be');wall([W,z0+.93],[B,z0+.93],0,2.95,'#24262c');
 // the beam over it all: deep, dark grey, with a stiffener every so often
@@ -16,12 +16,12 @@ box(W-.13,z0+E/2+.4,0,.30,E-.8,2.62,3.40,'#3b3f47');box(W-.16,z0+E/2+.4,0,.42,E-
 // ---------- rails along the front, from the foot of the stairs on
 for(const[a,b]of bays){if(a<4)continue;for(const h of[.62,1.08])beam([W-.43,h,z0+a],[W-.43,h,z0+b],.045,.045,'#a9adb0');for(let j=0;j<3;j++)box(W-.43,z0+a+j*1.3,0,.045,.045,0,1.08,'#9a9ea2')}
 // ---------- the stairs: up towards the wall, round on a landing, then back up to the door
-{const w=1.12,x1=W-w/2-.04,x0=x1-w-.06,ly=1.62,top=3.0,La=1.2,n1=9,n2=8,r1=.27,r2=.26,wood='#b98d55',side='#8d6a40',st=(x,i,n,za,dir,y0,rise)=>{const y=y0+(i+1)*rise,z=z0+za+dir*(i+.5)*(dir>0?r2:r1);box(x,z,0,w,(dir>0?r2:r1)+.03,y-.05,y,wood);box(x,z+(dir>0?-1:1)*(dir>0?r2:r1)/2,0,w,.02,y-rise,y-.05,'#7a5c38')};
+{const w=1.12,x1=W-w/2-.04,x0=x1-w-.06,ly=1.62,top=3.0,La=1.2,n1=9,n2=8,r1=.27,r2=.26,wood='#cbb78f',side='#c6b088',st=(x,i,n,za,dir,y0,rise)=>{const y=y0+(i+1)*rise,z=z0+za+dir*(i+.5)*(dir>0?r2:r1);box(x,z,0,w,(dir>0?r2:r1)+.03,y-.05,y,wood);box(x,z+(dir>0?-1:1)*(dir>0?r2:r1)/2,0,w,.02,y-rise,y-.05,'#7a5c38')};
  for(let i=0;i<n1;i++)st(x0,i,n1,La+n1*r1,-1,0,ly/(n1+1));for(let i=0;i<n2;i++)st(x1,i,n2,La,1,ly,(top-ly)/(n2+1));
  box((x0+x1)/2,z0+La/2,0,2*w+.10,La,ly-.12,ly,wood);const T0=La+n2*r2,T1=T0+1.25;box(x1,z0+(T0+T1)/2,0,w,T1-T0,top-.12,top,wood);
  // boxed-in sides
- const tri=(x,za,zb,ya,yb,c)=>face([[x,Math.max(0,ya-.34),z0+za],[x,Math.max(0,yb-.34),z0+zb],[x,yb+.02,z0+zb],[x,ya+.02,z0+za]],c);tri(x0-w/2-.02,La+n1*r1,La,.10,ly,side);tri(x0+w/2+.02,La+n1*r1,La,.10,ly,side);tri(x1-w/2-.02,La,T0,ly,top,side);face([[x0-w/2-.02,ly-.5,z0+.02],[x0-w/2-.02,ly-.5,z0+La],[x0-w/2-.02,ly+.02,z0+La],[x0-w/2-.02,ly+.02,z0+.02]],side);
- for(const[x,z,y]of[[x0-w/2,.12,ly],[x0-w/2,La,ly],[x1-w/2,T1-.05,top],[x1-w/2,T0,top]])box(x,z0+z,0,.10,.10,0,y,'#6f5333');
+ const tri=(x,za,zb,ya,yb,c,up=.88)=>face([[x,Math.max(0,ya-.34),z0+za],[x,Math.max(0,yb-.34),z0+zb],[x,yb+up,z0+zb],[x,ya+up,z0+za]],c,16);tri(x0-w/2-.02,La+n1*r1,La,.10,ly,side);tri(x0+w/2+.02,La+n1*r1,La,.10,ly,side,.02);tri(x1-w/2-.02,La,T0,ly,top,side);face([[x0-w/2-.02,ly-.5,z0+.02],[x0-w/2-.02,ly-.5,z0+La],[x0-w/2-.02,ly+.88,z0+La],[x0-w/2-.02,ly+.88,z0+.02]],side,16);pane(x1-w/2-.02,T0,T1,top-.30,top+.88,side,16);
+ for(const[x,z,y]of[[x0-w/2,.12,ly],[x0-w/2,La,ly],[x1-w/2,T1-.05,top],[x1-w/2,T0,top]])box(x,z0+z,0,.12,.12,0,y,'#3a3e47');
  // handrails
  const rl='#2a2d33',R=(x,za,ya,zb,yb)=>{for(const h of[.5,.95])beam([x,ya+h,z0+za],[x,yb+h,z0+zb],.045,.045,rl);const n=Math.max(1,Math.round(Math.abs(zb-za)/.75));for(let i=0;i<=n;i++){const t=i/n,y=ya+(yb-ya)*t;beam([x,y,z0+za+(zb-za)*t],[x,y+.95,z0+za+(zb-za)*t],.035,.035,rl)}};
  R(x0-w/2,La+n1*r1,.1,La,ly);R(x0-w/2,La,ly,.06,ly);R(x1-w/2,La,ly,T0,top);R(x1-w/2,T0,top,T1,top);
@@ -57,6 +57,8 @@ const man=(x,m,h,c,l='#1b1d24',hair='#241a14')=>{box(x,z0+m,0,.24,.34,0,h*.47,l)
  man(x+1.6,29.2,1.80,'#1f2a3c');man(x+2.1,26.0,1.76,'#d9d4c6','#2c3646');beam([x+1.5,.85,z0+29.5],[x+1.2,.12,z0+29.8],.05,.10,'#d8b06a');
  // a planter in front, big leaves
  box(W+.42,z0+26.0,0,.55,1.7,0,.80,'#5b3a26');for(let j=0;j<(touch?10:22);j++){const m=25.3+rnd()*1.4,q=W+.25+rnd()*.35,t=rnd()*6.3,l=.35+rnd()*.35;face([[q,.8,z0+m],[q+Math.cos(t)*l*.5,1.0+rnd()*.35,z0+m+Math.sin(t)*l*.5-.12],[q+Math.cos(t)*l,1.05+rnd()*.35,z0+m+Math.sin(t)*l],[q+Math.cos(t)*l*.5,.95+rnd()*.3,z0+m+Math.sin(t)*l*.5+.12]],['#2f6b34','#3d8240','#245428'][j%3])}}
+// ---------- planters along the rail, all leaves
+for(let p=0;p<(touch?5:8);p++){const m0=12.2+p*(touch?2.2:1.38);box(W+.30,z0+m0,0,.36,1.15,0,.62,'#23262b');for(let j=0;j<(touch?12:30);j++){const m=m0-.6+rnd()*1.2,q=W+.12+rnd()*.36,t=rnd()*6.3,l=.22+rnd()*.30,y=.62+rnd()*.32;face([[q,y,z0+m],[q+Math.cos(t)*l*.5,y+.12+rnd()*.16,z0+m+Math.sin(t)*l*.5-.07],[q+Math.cos(t)*l,y+.10+rnd()*.22,z0+m+Math.sin(t)*l],[q+Math.cos(t)*l*.5,y+.05+rnd()*.14,z0+m+Math.sin(t)*l*.5+.08]],['#3a7a38','#4f9646','#2c5f2c','#67a552'][j%4])}}
 // ---------- the violet corner: a wall of leaves with a neon outline of a bat and ball, and the glowing end wall
 {const x=W+.75;pane(x,34.6,35.5,0,2.75,'#1d3a24');const V='#7a4dff',L=(y0,m0,y1,m1)=>beam([x-.06,y0,z0+m0],[x-.06,y1,z0+m1],.03,.03,V,6);L(1.05,34.75,1.95,35.12);L(1.0,34.88,1.90,35.25);L(1.05,34.75,1.0,34.88);L(1.95,35.12,2.18,35.24);L(1.90,35.25,2.18,35.24);const n=12;for(let i=0;i<n;i++){const f=j=>[1.18+Math.sin(j/n*6.2832)*.10,35.27+Math.cos(j/n*6.2832)*.10],p=f(i),q=f(i+1);L(p[0],p[1],q[0],q[1])}}
 for(let i=0;i<(touch?26:46);i++){const m=1.6+i*(touch?1.24:.705),y=2.50;if(m<35)box(W-.02,z0+m,0,.05,.05,y,y+.04,'#fff2c8',6)}

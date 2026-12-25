@@ -2,8 +2,8 @@
 // world(): the ground, the track, kerbs and buildings. dress(): everything there are many of, and what moves.
 import * as THREE from 'three';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
-import {Pool,Patches,keeper} from './lod.js?v=ee83bb24';
-import {treeMat} from './art.js?v=ee83bb24';
+import {Pool,Patches,keeper} from './lod.js?v=db24f574';
+import {treeMat} from './art.js?v=db24f574';
 // a list of [index, width] pairs read at any index
 export const along=(Q,i)=>{if(i<=Q[0][0])return Q[0][1];for(let k=1;k<Q.length;k++)if(i<=Q[k][0]){const[a,u]=Q[k-1],[b,v]=Q[k];return u+(v-u)*(i-a)/(b-a)}return Q.at(-1)[1]};
 const C=(g,col)=>{const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
@@ -110,9 +110,9 @@ export function dress({scene,S,T,D,touch,gz,grassAt,night,glows,LAMPS}){
    const A=mk(touch?8:14,touch?5:7),F=mk(5,3),L=[],St=[],post=merge([cyl(0,3.5,0,.05,.075,7,'#aeb8c4',7),box(.12,6.98,0,.34,.07,.09,'#8f99a6'),box(.34,6.92,0,.34,.09,.42,'#5b626e',0,0,-.35),box(.33,6.87,0,.28,.02,.36,'#f4f7ff',0,0,-.35)]);for(const[x,y,an,,up]of S.lamps)for(const a of an){if(up){St.push({x,y,a});continue}L.push({x,y,a});const c=Math.cos(a),s=Math.sin(a);heads.push({x:x+c*(A.end.x+.2),y:y+s*(A.end.x+.2),z:gz(x,y)+A.end.y-.16,a,fx:x,fy:y})}
    many([[A.g,50],[F.g,1e4]],noink(),L,{shadow:true});many([[post,1e4]],noink(),St,{shadow:true})}
 
-  // ---- the paddock fence: posts and rails, with black mesh stretched over the track side, so from a kart only the top rail and the post tops show above it
-  {const post=box(0,.56,0,.10,1.12,.10,'#b99a70'),tall=box(0,.72,0,.11,1.44,.11,'#cdb48a'),net=[],rail=[];for(const F of[S.fence,[...S.fence2].reverse()]){const P=walk(F,1.9);P.forEach((p,i)=>bake(stuff,i%9===4?tall:post,[{...p,s:.98+rn()*.04}]));for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.y-a.y),q={x:(a.x+b.x)/2,y:(a.y+b.y)/2,a:Math.atan2(b.y-a.y,b.x-a.x),sx:l/1.9};net.push({...q,c:new THREE.Color().setHSL(.7,.08,.9+rn()*.1)});rail.push(q)}for(let i=1;i<F.length;i++)segs.push([...F[i-1],...F[i]])}
-   bake(stuff,box(0,.49,-.115,1.92,.98,.015,'#1c1c23'),net);bake(stuff,merge([.34,.68,.98].map(h=>box(0,h,-.075,1.92,.10,.05,'#a88a62'))),rail);}
+  // ---- the paddock fence: timber posts and three rails, with a see-through windbreak behind them, so the parked cars show dimly through it
+  {const post=box(0,.60,-.10,.13,1.20,.13,'#d3ae78'),tall=box(0,.74,-.10,.14,1.48,.14,'#dfc08e'),net=[],rail=[];for(const F of[S.fence,[...S.fence2].reverse()]){const P=walk(F,1.9);P.forEach((p,i)=>bake(stuff,i%9===4?tall:post,[{...p,s:.98+rn()*.04}]));for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.y-a.y),q={x:(a.x+b.x)/2,y:(a.y+b.y)/2,a:Math.atan2(b.y-a.y,b.x-a.x),sx:l/1.9};net.push({...q,c:new THREE.Color().setHSL(.7,.08,.9+rn()*.1)});rail.push(q)}for(let i=1;i<F.length;i++)segs.push([...F[i-1],...F[i]])}
+   {const g=box(0,.50,.02,1.92,1.0,.012,'#4b5560'),G=[];for(const q of net){const m=g.clone();m.applyMatrix4(place(q));G.push(m)}const m=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false});const M=new THREE.Mesh(merge(G),m);M.name='windbreak';M.renderOrder=1;M.matrixAutoUpdate=false;scene.add(M)}bake(stuff,merge([[.30,'#b98f5c'],[.66,'#c69c67'],[1.03,'#dcb67f']].map(([h,c])=>box(0,h,-.19,1.94,.15,.05,c))),rail);}
 
   // ---- grass tufts, thick along the walls, and a few flowers
   {const bl=[];for(let i=0;i<7;i++){const a=i*.9+.3,r=.02+.05*((i*37%10)/10),h=.11+.12*((i*53%10)/10),w=.016,l=.05+.05*((i*29%10)/10),x=Math.cos(a)*r,z=Math.sin(a)*r,dx=Math.cos(a)*l,dz=Math.sin(a)*l,px=-Math.sin(a)*w,pz=Math.cos(a)*w;bl.push(tri([[x-px,0,z-pz],[x+px,0,z+pz],[x+dx,h,z+dz]],i%3?'#5c9a2e':'#8cc24a'))}

@@ -1,6 +1,6 @@
 // Drawn like a poster: hard-edged tones, reflections cut into shapes, a heavy line round the outside and fine tapering lines within.
 import * as THREE from 'three';
-export const dark={on:false};   // set before anything is painted: the kart then takes its light from the lamps round it
+export const dark={on:false,hue:false};   // set before anything is painted: the kart then takes its light from the lamps round it
 export const artU={px:{value:new THREE.Vector2(1/1600,1/900)},w:{value:1},shine:{value:0}};
 // everything in the world is painted in three flat tones: sunlit, turned away, and a deep blue-violet shadow with a cut edge
 export function flatTones(){const C=THREE.ShaderChunk;C.lights_fragment_end+=`
@@ -48,7 +48,7 @@ ${g===1?`// his legs, the seat and the fuel tank share the kart's livery picture
 c=mix(c,c*.12,smoothstep(-.55,-.75,Nw.y));
 outgoingLight=c;}`;
 // after dark there is no sky to mirror, and everything is as bright as the light it is standing in
-const toneAt=g=>{let t=TONE(g);if(!dark.on)return t;t=t.replaceAll('vec3(.80,.82,1.)','vec3(.13,.15,.30)').replaceAll('vec3(.92,.90,1.)','vec3(.55,.56,.72)').replaceAll('vec3(.55,.95,.42)','normalize(nL[0].xyz-vec3(nK[0].x,nK[0].y+.5,nK[0].z))');const i=t.lastIndexOf('outgoingLight=c;');return t.slice(0,i)+'{float q=nKL/(nKL+.55)*1.35;c*=mix(vec3(.075,.08,.17),mix(vec3(.92,.90,.90),vec3(1.32,1.27,1.15),smoothstep(.6,1.15,q)),smoothstep(0.,.62,q));}'+t.slice(i)};
+const toneAt=g=>{let t=TONE(g);if(!dark.on)return t;t=t.replaceAll('vec3(.80,.82,1.)','vec3(.13,.15,.30)').replaceAll('vec3(.92,.90,1.)','vec3(.55,.56,.72)').replaceAll('vec3(.55,.95,.42)','normalize(nL[0].xyz-vec3(nK[0].x,nK[0].y+.5,nK[0].z))');const i=t.lastIndexOf('outgoingLight=c;');return t.slice(0,i)+'{float q=nKL/(nKL+.55)*1.35;c*=mix(vec3(.075,.08,.17),mix(vec3(.92,.90,.90),vec3(1.32,1.27,1.15),smoothstep(.6,1.15,q)),smoothstep(0.,.62,q));}'+(dark.hue?`{vec3 k0=vec3(nK[0].x,nK[0].y+.45,nK[0].z),h0=nHue(k0),o7=vec3(.3,.6,.3);float ex=dot(nHue(k0+vec3(.7,0.,0.))-nHue(k0-vec3(.7,0.,0.)),o7),ez=dot(nHue(k0+vec3(0.,0.,.7))-nHue(k0-vec3(0.,0.,.7)),o7);vec3 g7=normalize(vec3(ex,.02+.25*length(vec2(ex,ez)),ez));float n7=clamp(dot(Nw,g7)*.85+.22,0.,1.),f7=1.-abs(dot(Nw,Vw));c=c*vec3(1.04,1.,.98)+(B*1.3+.012)*h0*n7*1.6+h0*n7*.22*f7*f7;}`:'')+t.slice(i)};
 export function tone(m,g){m.defines={...m.defines,KARTY:1};const f=m.onBeforeCompile,k=m.customProgramCacheKey?.()||'';m.onBeforeCompile=(s,r)=>{f?.(s,r);s.uniforms.shine=artU.shine;
   s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vArt;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\nvArt=transformed;');
   s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vArt;uniform float shine;\nvoid main() {').replace('#include <opaque_fragment>',toneAt(g)+'\ngl_FragColor=vec4(outgoingLight,0.);')};m.customProgramCacheKey=()=>'art'+g+k;m.needsUpdate=true}

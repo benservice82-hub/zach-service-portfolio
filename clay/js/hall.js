@@ -1,10 +1,10 @@
 // TeamSport Bournemouth: the building, the floor, the wooden upper deck and everything that stands in them. Measured from TeamSport's own walk round the
 // track. Plan units are survey steps, sixteen to nearly a metre; m() turns them into metres. All of it is drawn here from numbers, with plain lettering.
 import * as THREE from 'three';
-import {Pool,keeper} from './lod.js?v=ee83bb24';
-import {ground} from './floor.js?v=ee83bb24';
-import {dress} from './pits.js?v=ee83bb24';
-import * as N8 from './night.js?v=ee83bb24';
+import {Pool,keeper} from './lod.js?v=db24f574';
+import {ground} from './floor.js?v=db24f574';
+import {dress} from './pits.js?v=db24f574';
+import * as N8 from './night.js?v=db24f574';
 // night: null by day, else the lamps that are lit (from data/bm-lamps.json)
 export function hall({scene,J,T,D,touch,night=null}){
 const k=J.k,H=J.H,N=D.n,X=u=>u*k-36,Z=v=>v*k-25,rr=(u,v)=>[u*.9945+v*.1044,v*.9945-u*.1044],C=c=>new THREE.Color(c),clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;
@@ -61,11 +61,11 @@ const mk=(()=>{const n=512,[c,x]=cv(n,n),f=(a,b)=>[(a+33)/67*n,(b+29)/59*n];x.fi
 const soft=(()=>{const n=256,o=new Uint8Array(n*n);const L=[[4,.5],[9,.28],[21,.22]].map(([f,a])=>{const g=[...Array(f*f)].map(rnd);return(u,v)=>{const x=u*f,y=v*f,i=Math.floor(x),j=Math.floor(y),s=t=>t*t*(3-2*t),a_=s(x-i),b_=s(y-j),G_=(p,q)=>g[((q%f)+f)%f*f+((p%f)+f)%f];return a*((G_(i,j)*(1-a_)+G_(i+1,j)*a_)*(1-b_)+(G_(i,j+1)*(1-a_)+G_(i+1,j+1)*a_)*b_)}});
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)o[j*n+i]=255*L.reduce((s,f)=>s+f(i/n,j/n),0);const t=new THREE.DataTexture(o,n,n,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
 // ---------- shaders. Nothing here takes light from the scene: the hall is lit the same all day, so it is painted lit
-const NT=touch?7:14,NL=touch?6:11,U={lb:{value:[...Array(NL)].map(()=>new THREE.Vector4(0,-99,0,0))},mk:{value:mk},soft:{value:soft},tb:{value:[...Array(NT)].map(()=>new THREE.Vector4(0,0,-99,0))},FC:{value:new THREE.Color(night?'#0a0c18':'#2b2f3b')},...(night?N8.U:{}),time:{value:0}};
+const NT=touch?7:14,NL=touch?6:11,U={lb:{value:[...Array(NL)].map(()=>new THREE.Vector4(0,-99,0,0))},mk:{value:mk},soft:{value:soft},tb:{value:[...Array(NT)].map(()=>new THREE.Vector4(0,0,-99,0))},FC:{value:new THREE.Color(night?'#0a1022':'#2b2f3b')},...(night?N8.U:{}),time:{value:0}};
 const FOG='float fd=length(vP-cameraPosition);c=mix(c,FC,smoothstep(26.,95.,fd)*.55);',MASK='texture2D(mk,vec2((vP.x+33.)/67.,(vP.z+29.)/59.))';
 const floorMat=(S,wood)=>new THREE.ShaderMaterial({uniforms:{...U,map:{value:tex(S)},hm:{value:GR.tex}},side:THREE.DoubleSide,vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}',
 fragmentShader:`varying vec3 vP,vN;uniform sampler2D map,mk,soft,hm;uniform vec4 tb[${NT}],lb[${NL}];uniform vec3 FC;
-${night?N8.GLSL:''}
+${night?N8.GLSL+N8.HUE:''}
 void main(){vec2 uv=vec2((vP.x-(${S.x0.toFixed(2)}))/${S.w.toFixed(2)},(vP.z-(${S.z0.toFixed(2)}))/${S.h.toFixed(2)});vec3 c=texture2D(map,uv).rgb;vec4 q=${MASK};
 vec3 V=vP-cameraPosition;float d=length(V);V/=d;float near=1.-smoothstep(9.,24.,d);
 float g=texture2D(soft,vP.xz*${wood?'vec2(1.9,.10)':'.37'}).r-.5,g2=texture2D(soft,vP.xz*${wood?'vec2(.09,.7)':'1.7'}+.3).r-.5;c*=1.+${wood?'.55*g*near+.25*g2*near':'.16*g+.10*g2*near+.14*(texture2D(soft,mat2(.6,.8,-.8,.6)*vP.xz*4.3).r-.5)*near'};
@@ -74,19 +74,19 @@ ${wood?'float rgh=0.,spk=0.;vec2 gr=vec2(0.);':`float near3=1.-smoothstep(5.,17.
 // relief: every edge catches the light on one side and is dark on the other, and the paint itself is pebbled
 c*=1.+clamp(dot(gr,vec2(-1.5,-1.9)),-.42,.38)*(1.-smoothstep(10.,30.,d));vec2 P7=mat2(.8,.6,-.6,.8)*vP.xz;float p0=texture2D(soft,P7*5.1).r,p1=texture2D(soft,P7*5.1+vec2(.012,.009)).r,p2=texture2D(soft,P7*13.+.37).r-.5;float spk=(p0-p1)*7.+p2*1.1;c*=1.+clamp((p0-p1)*2.2,-.10,.10)*near3+p2*(.10+.55*rgh)*near3;float dip=texture2D(soft,P7*.9+.21).r;c*=1.-.13*smoothstep(.62,.45,dip)*near;`}
 float dk=${wood?'0.':'q.r'};c*=mix(vec3(1.),vec3(.52,.47,.45),dk);c*=1.-.45*${wood?'q.b':'q.g'};
-${night?`{float L8=nShade(vP,nLight(vP,vec3(0.,1.,0.),0.)+.11);c*=nTone(L8);}`:''}
+${night?`{float L8=nShade(vP,nLight(vP,vec3(0.,1.,0.),0.)+.11);float y0=dot(c,vec3(.3,.59,.11));c=max(vec3(0.),mix(vec3(y0),c,${wood?'1.25':'1.12'}));vec3 hu=nHue(vP);c=c*nMood(nTone(L8),L8)+(c*${wood?'1.25':'1.55'}+.020)*hu;}`:''}
 // a polished floor: lights in it are drawn out toward you and broken up by the wear
 vec3 r=reflect(V,normalize(vN*sign(vN.y)));float wob=texture2D(soft,vP.xz*.55).r-.5,wb=texture2D(soft,vP.xz*2.3+.7).r-.5,w=wob*1.3+wb*.8+dot(gr,vec2(2.6,2.1))+spk*.10,fr=pow(1.-abs(V.y),2.2);vec2 h=normalize(V.xz),n=vec2(-h.y,h.x);
 for(int i=0;i<${NL};i++){vec4 L=lb[i];float un=step(L.y,2.6);if(${wood?'un>.5':'abs(un-step(.45,q.r))>.5'})continue;vec2 e=L.xz-vP.xz;float l=length(e),al=dot(e,h);if(al<0.||l>34.)continue;float y=r.y/max(length(r.xz),.02)*l+vP.y,ac=dot(e,n),wd=L.w*(.75+.035*l),ed=.10+.012*l;
 float a=1.-smoothstep(wd-ed,wd+ed,abs(ac+w*.34*(1.+l*.05))),v=smoothstep(L.y*.38,L.y*.62,y+wb*1.6)*(1.-smoothstep(L.y*1.12,L.y*1.75,y-wb*1.6));c=mix(c,mix(vec3(.90,.93,.97),vec3(1.,.87,.66),un),a*v*${wood?night?'.46':'.13':`mix(${night?'.62,.70':'.19,.26'},un)*`+'(1.-.62*rgh)*clamp(.62+.75*smoothstep(.42,.60,texture2D(soft,mat2(.8,.6,-.6,.8)*vP.xz*2.1).r)+spk*.55*near3,.15,1.9)'}*mix(.55,1.,fr)*(1.-smoothstep(20.,34.,l)));float sh=exp(-ac*ac/(wd*wd*5.))*v;c+=mix(vec3(.90,.95,1.),vec3(1.,.84,.6),un)*sh*${wood?night?'.085':'.030':night?'mix(.115,.13,un)':'mix(.055,.085,un)'}*(1.-smoothstep(16.,34.,l));}
-for(int i=0;i<${NT};i++){vec2 e=tb[i].xy-vP.xz;float l=length(e),ac=dot(e,n);if(dot(e,h)<0.||l>26.)continue;float y=r.y/max(length(r.xz),.02)*l+vP.y;float a=1.-smoothstep(.10+.012*l,.17+.022*l,abs(ac+w*.16)),v=smoothstep(tb[i].z-1.0,tb[i].z-.2,y)*(1.-smoothstep(tb[i].w-.1,tb[i].w+1.3,y));c=mix(c,${wood?'vec3(.20,.95,.42)':'vec3(.10,1.,.33)'},a*v*${wood?'.34':'.62*(1.-.5*rgh)*clamp(.72+.45*smoothstep(.42,.60,texture2D(soft,mat2(.8,.6,-.6,.8)*vP.xz*2.1).r)+spk*.35*near3,.2,1.4)'}*(1.-smoothstep(16.,26.,l)));c+=vec3(.02,.30,.09)*exp(-ac*ac*3.5)*v*.22*(1.-smoothstep(10.,26.,l));}
+for(int i=0;i<${NT};i++){vec2 e=tb[i].xy-vP.xz;float l=length(e),ac=dot(e,n);if(dot(e,h)<0.||l>26.)continue;float y=r.y/max(length(r.xz),.02)*l+vP.y;float a=1.-smoothstep(.10+.012*l,.17+.022*l,abs(ac+w*.16)),v=smoothstep(tb[i].z-1.0,tb[i].z-.2,y)*(1.-smoothstep(tb[i].w-.1,tb[i].w+1.3,y));c=mix(c,${night?'nTb+vec3(.06)':wood?'vec3(.20,.95,.42)':'vec3(.10,1.,.33)'},a*v*${wood?'.34':'.62*(1.-.5*rgh)*clamp(.72+.45*smoothstep(.42,.60,texture2D(soft,mat2(.8,.6,-.6,.8)*vP.xz*2.1).r)+spk*.35*near3,.2,1.4)'}*(1.-smoothstep(16.,26.,l)));c+=${night?'nTb*.42':'vec3(.02,.30,.09)'}*exp(-ac*ac*3.5)*v*.22*(1.-smoothstep(10.,26.,l));}
 ${FOG}gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`});
 // one paint for the whole building. kind: 0 plain, 1 brick, 2 barrier board, 3 deck underside, 4 roof, 5 hazard tape, 6 gives light, 7 window
 const paint=new THREE.ShaderMaterial({uniforms:U,vertexColors:true,side:THREE.DoubleSide,vertexShader:'attribute float kind;varying vec3 vP,vN,vC;varying vec2 vU;varying float vK;void main(){vP=position;vN=normal;vC=color;vU=uv;vK=kind;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
 fragmentShader:`varying vec3 vP,vN,vC;varying vec2 vU;varying float vK;uniform sampler2D mk,soft;uniform vec3 FC;uniform float time;
-${night?N8.GLSL:''}
+${night?N8.GLSL+N8.HUE:''}
 
 float ln(float v,float p,float w){float f=fwidth(v);return (1.-smoothstep(w,w+f*1.4,abs(fract(v/p+.5)-.5)*p))*clamp(1.-f/(p*.35),0.,1.);}
 void main(){int K=int(vK+.5);vec3 n=normalize(vN),V=cameraPosition-vP;if(dot(n,V)<0.)n=-n;float d=length(V);
@@ -99,7 +99,7 @@ else if(K==5){c=mix(vec3(.90,.68,.02),vec3(.012),step(.5,fract((vU.x+vU.y)/.42))
 else if(K==7){float b=max(ln(vU.x,.42,.022),ln(vU.y,.40,.022));c=mix(${night?'vec3(.012,.016,.045)+vec3(.05,.06,.12)*step(.62,fract((vU.x*.8+vU.y)*.42))':'vec3(.80,.90,1.05)'},${night?'vec3(.05,.055,.085)':'vec3(.32,.36,.42)'},b);}
 else if(K==8){float a=texture2D(soft,vec2(vU.x*.55+vP.y*.07,vU.y*1.9)).r,b=texture2D(soft,vec2(vU.x*1.7,vU.y*.45+.3)).r;float h=a*.6+b*.45;c=c*.9+vec3(.035,.042,.045)*smoothstep(.45,.60,h)+vec3(.13,.155,.16)*smoothstep(.655,.70,h);}
 else if(K==0){c*=1.+.08*s;}
-if(K!=6&&K!=7){${night?`{float y8=min(vP.y,8.8),L8=nLight(vP,n,0.);if(up<-.5)L8=L8*.30+.03;else if(up<.5)L8=L8*.95+.07;else L8+=.09;L8*=1.-.55*smoothstep(4.6,7.6,vP.y);if(vP.y<1.6)L8=nShade(vP,L8);c*=nTone(L8);}`:''}c*=sh;if(vP.y<2.49){float q=${MASK}.r;c*=mix(vec3(1.),vec3(.56,.53,.55),q);}}
+${night?'if(K==9)c=nTb*1.25+vec3(.22);else ':''}if(K!=6&&K!=7){${night?`{float y8=min(vP.y,8.8),L8=nLight(vP,n,0.);if(up<-.5)L8=L8*.30+.03;else if(up<.5)L8=L8*.95+.07;else L8+=.09;L8*=1.-.55*smoothstep(4.6,7.6,vP.y);if(vP.y<1.6)L8=nShade(vP,L8);float yy=dot(c,vec3(.3,.59,.11));c=max(vec3(0.),mix(vec3(yy),c,1.35));c=c*nMood(nTone(L8),L8)+(c*1.1+.012)*nHue(vP)*(up<-.5?.8:1.);}`:''}c*=sh;if(vP.y<2.49){float q=${MASK}.r;c*=mix(vec3(1.),vec3(.56,.53,.55),q);}}
 ${FOG}gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`});
@@ -207,7 +207,7 @@ for(const[u,v,n]of[[861,527,5],[872,526,5],[860,515,5],[872,513,4],[866,504,3]])
 const signs=[];dress({scene,X,Z,P,k,H,D,rnd,touch,box,beam,face,wall,segs,inLane,signs,EA});
 // the podium corner: chequered board, a glow at its foot, the stairs up
 {const[x,z]=P(934,86);box(x,z+.6,0,2.6,1.1,0,.32,'#e8e8ea');box(x,z+.6,0,.9,1.1,.32,.62,'#f4f4f6');for(let i=0;i<11;i++){const t=i/10;box(X(1004),Z(104)+t*5.2,0,1.05,.52,t*3.4,t*3.4+.09,'#caa044')}beam([X(994),.9,Z(104)],[X(994),4.4,Z(104)+5.2],.05,.05,'#d8b25a');beam([X(994),.2,Z(104)],[X(994),3.5,Z(104)+5.2],.05,.28,'#caa044');wall([x-1.6,z+.03],[x+1.7,z+.03],.0,.26,'#4a3cff',6)}
-for(const t of TB){beam([t.x,t.a,t.z],[t.x,t.b,t.z],.055,.055,'#2dff6c',6);beam([t.x,t.a-.7,t.z],[t.x,t.a,t.z],.04,.04,'#26282c')}
+for(const t of TB){beam([t.x,t.a,t.z],[t.x,t.b,t.z],.055,.055,'#2dff6c',night?9:6);beam([t.x,t.a-.7,t.z],[t.x,t.a,t.z],.04,.04,'#26282c')}
 // screens on the wall by the grid
 for(const u of[432,583]){const[x,z]=P(u,3);box(x,z,0,1.25,.08,2.35,3.05,'#0b0c0f');box(x,z+.05,0,1.1,.02,2.43,2.97,'#24455f',6)}
 for(const c of cells.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(c.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(c.N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c.C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(c.U,2));g.setAttribute('kind',new THREE.Float32BufferAttribute(c.K,1));g.computeBoundingSphere();const m=new THREE.Mesh(g,paint);m.name='hall';scene.add(m)}
@@ -220,7 +220,9 @@ sign([X(906),Z(84)+.1],[X(962),Z(84)+.1],.75,4.35,640,680,(x,w,h)=>{x.fillStyle=
 sign([X(1010),Z(797)-.05],[X(952),Z(797)-.05],1.4,3.4,512,220,(x,w,h)=>{x.fillStyle='#fff';for(const o of[60,250]){x.beginPath();x.moveTo(o,20);x.lineTo(o+70,20);x.lineTo(o+160,110);x.lineTo(o+70,200);x.lineTo(o,200);x.lineTo(o+90,110);x.fill()}});
 for(const s of[0,1])sign(s?[X(329),Z(538)]:[X(309),Z(538)],s?[X(309),Z(538)]:[X(329),Z(538)],1.99,2.29,360,84,(x,w,h)=>{x.fillStyle='#f1efe9';x.fillRect(0,0,w,h);x.fillStyle='#17181c';x.font='900 58px '+F_;x.textAlign='center';x.fillText('PIT IN',w/2,63)});
 for(const q of signs)sign(...q);
-if(night)N8.glows(scene,[...night.filter(h=>h.t!=='strip').map(h=>[h.x,h.y+.02,h.z,.15,'#fff3da',1])]);
+// The Kartel's banner, upstairs on the end wall, up in the gable above the tubes and windows, dead ahead as you come down the deck
+{const x0=X(226.5),x1=X(187.5),z=Z(752)-.09,w=x0-x1,h=w/1.23,y=5.14,t=new THREE.TextureLoader().load('data/kartel.jpg');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=touch?8:16;const g=new THREE.PlaneGeometry(w,h),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:night?'#e6e6ee':'#ffffff'}));m.position.set((x0+x1)/2,y+h/2,z);m.rotation.y=Math.PI;m.name='sign';scene.add(m);const b=new THREE.Mesh(new THREE.PlaneGeometry(w+.16,h+.16),new THREE.MeshBasicMaterial({color:'#050507'}));b.position.set((x0+x1)/2,y+h/2,z+.02);b.rotation.y=Math.PI;b.name='sign';scene.add(b)}
+if(night){N8.tubes(scene,TB);N8.glows(scene,night.map(h=>h.t==='strip'?[h.x,h.y-.03,h.z,.10,'#ffe6b8',1.2]:[h.x,h.y+.02,h.z,.17,'#ffeecb',2.1]))}
 // ---------- each frame: the nearest tubes are the ones the floor shows
 const srt=TB.map((t,i)=>i);let tick=0;
 return{bump:GR.bump,bare:GR.bare,segs,keep,U,tubes:TB,step(dt,cam,reach=1){U.time.value+=dt;keep.step(cam,reach,20);if(tick--<=0){tick=8;cam.getWorldDirection(va);for(const t of TB){const dx=t.x-cam.position.x,dz=t.z-cam.position.z,l=Math.hypot(dx,dz);t.d=l+(dx*va.x+dz*va.z<0?25:0)+Math.abs((t.a+t.b)/2-cam.position.y)*5}srt.sort((a,b)=>TB[a].d-TB[b].d);for(let i=0;i<NT;i++){const t=TB[srt[i]];U.tb.value[i].set(t.x,t.z,t.d<32?t.a:-99,t.b)}for(const q of LB){const dx=q[0]-cam.position.x,dz=q[2]-cam.position.z,l=Math.hypot(dx,dz);q.d=l+(dx*va.x+dz*va.z<0?40:0)+(q[1]<2.6&&cam.position.y>3?60:0)}LB.sort((a,b)=>a.d-b.d);for(let i=0;i<NL;i++)U.lb.value[i].set(...LB[i])}},inDeck}}

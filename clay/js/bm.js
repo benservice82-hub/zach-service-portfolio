@@ -1,26 +1,26 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as NT8 from './night.js?v=ee83bb24';
+import * as NT8 from './night.js?v=db24f574';
 const NIGHT=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();
-import * as ART from './art.js?v=ee83bb24';
+import * as ART from './art.js?v=db24f574';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=ee83bb24';
+import {Kart,GAME_KART,SURF} from './sim.js?v=db24f574';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=ee83bb24';
-import {picture,release} from './pic.js?v=ee83bb24';
-import {Sound,Music} from './sound.js?v=ee83bb24';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ee83bb24';
-import {Tilt,RANGE} from './tilt.js?v=ee83bb24';
-import {Quality,gfxPref} from './quality.js?v=ee83bb24';
-import {hall} from './hall.js?v=ee83bb24';import {Arcade} from './arcade.js?v=ee83bb24';
-import {badName,cleanName,nameKey} from './board.js?v=ee83bb24';
-import {firstGo} from './hint.js?v=ee83bb24';
-import './scale.js?v=ee83bb24';
+import {Track} from './track.js?v=db24f574';
+import {picture,release} from './pic.js?v=db24f574';
+import {Sound,Music} from './sound.js?v=db24f574';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=db24f574';
+import {Tilt,RANGE} from './tilt.js?v=db24f574';
+import {Quality,gfxPref} from './quality.js?v=db24f574';
+import {hall} from './hall.js?v=db24f574';import {Arcade} from './arcade.js?v=db24f574';
+import {badName,cleanName,nameKey} from './board.js?v=db24f574';
+import {firstGo} from './hint.js?v=db24f574';
+import './scale.js?v=db24f574';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -64,7 +64,7 @@ R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shad
 let pr=Math.min(devicePixelRatio||1,touch?1.4:2),lite=false,msaa=touch?2:4;
 if(ARTON)ART.flatTones();{const C=THREE.ShaderChunk,b0='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';if(!C.shadowmap_pars_fragment.includes(b0))console.warn('shadow patch missed');C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace(b0,touch?'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;shadow=mix(mix(texture2DCompare(shadowMap,sq,z),texture2DCompare(shadowMap,sq+vec2(tx.x,0.),z),sf.x),mix(texture2DCompare(shadowMap,sq+vec2(0.,tx.y),z),texture2DCompare(shadowMap,sq+tx,z),sf.x),sf.y);}':'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;vec4 wx=vec4(1.-sf.x,1.,1.,sf.x),wy=vec4(1.-sf.y,1.,1.,sf.y);shadow=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)shadow+=wx[i]*wy[j]*texture2DCompare(shadowMap,sq+vec2(float(i)-1.,float(j)-1.)*tx,z);shadow/=9.;}');C.lights_lambert_pars_fragment=C.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','float sh0=max(directLight.color.r,max(directLight.color.g,directLight.color.b));float band=.50*smoothstep(.10,.13,dotNL)+.50*smoothstep(.46,.49,dotNL);vec3 irradiance=band*directLight.color;');
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/,'directLight.color *= ( directLight.visible && receiveShadow ) ? smoothstep(.42,.58,$1) : 1.0;')}
-ART.dark.on=NIGHT;let LAMPS=null;if(NIGHT){NT8.install();const q=await json('data/bm-lamps.json'),t=picture('data/bm-night.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,1,q.split,4.5);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
+ART.dark.on=ART.dark.hue=NIGHT;let LAMPS=null;if(NIGHT){NT8.install({hue:true});const q0=await json('data/bm-lamps.json'),t2=picture('data/bm-glow.jpg',1);t2.colorSpace=THREE.NoColorSpace;t2.generateMipmaps=false;t2.minFilter=THREE.LinearFilter;await Promise.race([t2.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nGl.value=t2;NT8.U.nGm.value.set(...q0.hue);const q=q0,t=picture('data/bm-night.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,1,q.split,4.5);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.12,1500);
 scene.background=new THREE.Color('#1b1f2b');
 scene.add(new THREE.HemisphereLight('#d3dbff','#a3a0c4',1.85));
@@ -222,9 +222,11 @@ let ft=0,beeped=0;const flash=s=>{const b=$('big');b.textContent=s;b.className='
 
 let acc=0;const H=1/480;
 // the tyres are the same from the first corner of the first lap to the last: nothing to warm up, nothing to wear out
+// the light tubes are red while everybody waits, and turn green to go, as they do there
+let tb7=0;const RED7=new THREE.Color(1,.045,.02);function tubeLight(dt,run){if(!NIGHT)return;const c=NT8.U.nTb.value;if(run&&cnt>0){c.copy(RED7);tb7=1}else{tb7=Math.max(0,tb7-dt*1.4);c.copy(NT8.TUBE).multiplyScalar(1+tb7*tb7*1.3)}}
 let jolt=0,lastH=null;const WX=[.475,.475,-.475,-.475],WY=[.43,-.43,.42,-.42];
 function ride(){const v=Math.hypot(K.vx,K.vy),c=Math.cos(K.yaw),s=Math.sin(K.yaw),h=WX.map((a,i)=>kerbAt(K.x+c*a-s*WY[i],K.y+s*a+c*WY[i],hint));let m=0,tw=0;if(lastH)for(let i=0;i<4;i++){const e=(h[i]-lastH[i])/(6*H);if(Math.abs(e)>Math.abs(m))m=e;tw+=e*(WY[i]>0?1:-1)}lastH=h;if(v<1.5){jolt*=.9;return}
-  const q=Math.min(1.6,Math.abs(m));jolt+=(q-jolt)*(q>jolt?.5:.045);if(q>.42){K.bd+=clamp(-tw*.10,-.22,.22);shake=Math.max(shake,Math.min(.30,.05+q*.11));if(m>.42&&hop<=0){hopV=Math.min(.48,.10+m*.20);hop=.001}if(q>.62)snd.cue('bump',q)}}
+  const q=Math.min(1.6,Math.abs(m));jolt+=(q-jolt)*(q>jolt?.5:.045);if(q>.42){K.bd+=clamp(-tw*.05,-.11,.11);shake=Math.max(shake,Math.min(.15,.025+q*.055));if(m>.42&&hop<=0){hopV=Math.min(.34,.07+m*.14);hop=.001}if(q>.62)snd.cue('bump',q)}}
 function sim(dt){
   acc+=Math.min(dt,.15);let n=0;
   while(acc>=H){acc-=H;n++;read(H);if(n%6===1){ctx=hint;K.aim=T.heading((hint+3)%N);K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
@@ -318,11 +320,11 @@ function frame(now){
   if(ft>0){ft-=dt;if(ft<=0)$('big').className='num'}
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
   if(mode==='menu')ART.artU.shine.value=0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
-  const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,run&&v>1?(K.surf[2]==='ply'?.05:.07+.34*hl.bare(K.x,K.y))+Math.min(.55,jolt*.42):0,.3);
+  const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,run&&v>1?(K.surf[2]==='ply'?.025:.035+.17*hl.bare(K.x,K.y))+Math.min(.28,jolt*.21):0,.3);
   if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.123*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
   ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
-  if(NIGHT){const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
+  if(NIGHT){const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}tubeLight(dt,run);ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
   snd.set(K.U/K.P.circ*60*K.P.gear,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);
 }
@@ -415,7 +417,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=ee83bb24');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=db24f574');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -445,7 +447,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ee83bb24'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=db24f574'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

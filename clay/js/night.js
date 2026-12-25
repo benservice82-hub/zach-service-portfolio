@@ -24,11 +24,20 @@ vec3 nTone(float L){float x=L/(L+(nPar[0].y>.5?.8:.72))*1.28,f=x*9.,w=clamp(fwid
 // lamps seen in a shiny floor: drawn out towards you
 float nSpec(vec3 W,vec3 N,vec3 V,float p){float s=0.;for(int i=0;i<${NL};i++){vec3 l;float e=nFall(i,W,l);if(e<.001)continue;vec3 e0=nL[i].xyz-W;s+=pow(max(dot(N,normalize(l+V)),0.),p)*nL[i].w*(1.-smoothstep(14.,46.,length(e0)));}return s;}
 `;
+// a second picture, indoors only: the colour that the hall's own light tubes, windows and screens throw about. The tubes are kept apart from the rest, because they change colour
+export const TUBE=new THREE.Color(.08,1,.27);
+Object.assign(U,{nGl:{value:null},nGm:{value:new THREE.Vector2(1,1)},nTb:{value:TUBE.clone()}});
+export const HUE=`
+uniform sampler2D nGl;uniform vec2 nGm;uniform vec3 nTb;
+vec3 nHue(vec3 W){vec2 u=(W.xz-nBox[0].xy)/nBox[0].zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.);u=clamp(u,.004,.996);float f=step(nPar[0].z,W.y),h=max(0.,W.y-f*2.7*step(W.x,-14.55)-2.1);u.y=u.y*.5+f*.5;vec3 a=texture2D(nGl,vec2(u.x*.5,u.y)).rgb;float t=texture2D(nGl,vec2(u.x*.5+.5,u.y)).r;vec3 q=(a*a*nGm.x+nTb*(t*t*nGm.y))*exp(-h*.40);return q/(1.+.55*max(q.r,max(q.g,q.b)));}
+// brighter where the light is, and cooler in the dark than in it
+vec3 nMood(vec3 c,float L){float x=L/(L+.8);return c*mix(vec3(.74,.90,1.34),vec3(1.06,1.0,.91),smoothstep(.10,.62,x));}
+`;
 // every ordinary material in the scene takes its light from the picture instead of the sun
 export function install(o={}){const C=THREE.ShaderChunk;Object.assign(THREE.ShaderLib.lambert.uniforms,U);
   C.lights_pars_begin+=`
 #ifdef LAMBERT
-${GLSL}
+${GLSL}${o.hue?HUE:''}
 float nKL;
 vec3 nAt(vec3 v){return cameraPosition+transpose(mat3(viewMatrix))*(-v);}
 #endif
@@ -41,7 +50,7 @@ vec3 nAt(vec3 v){return cameraPosition+transpose(mat3(viewMatrix))*(-v);}
 vec3 K0=vec3(nK[0].x,nK[0].y+.4,nK[0].z);float E=nLight(K0,vec3(0.,1.,0.),0.),t=0.,u=0.;for(int i=0;i<${SH};i++){vec3 l;float e=nFall(i,K0,l);t+=e*(.10+.90*max(0.,dot(Nw,l))/max(.35,l.y));u+=e;}
 artL=(t+.10*E*(.5+.5*Nw.y))/max(u+.10*E,.02)*.92;nKL=E+.06;
 #else
-float up=W.y-${(o.y0??0).toFixed(2)},L=nShade(W,nLight(W,Nw,up));reflectedLight.directDiffuse=B*nTone(L);reflectedLight.indirectDiffuse=vec3(0.);
+float up=W.y-${(o.y0??0).toFixed(2)},L=nShade(W,nLight(W,Nw,up));reflectedLight.directDiffuse=B*${o.hue?'nMood(nTone(L),L)+(B*1.5+.012)*nHue(W)*(.55+.45*abs(Nw.y))':'nTone(L)'};reflectedLight.indirectDiffuse=vec3(0.);
 #ifdef NROAD
 {vec3 Vv=normalize(cameraPosition-W);float n0=fract(sin(dot(floor(W.xz*34.),vec2(127.1,311.7)))*43758.5453)-.5,vz=vViewPosition.z,fn=1.-smoothstep(5.,16.,vz);float s=nSpec(W,normalize(Nw+vec3(n0*.10*fn,0.,n0*.07*fn)),Vv,24.);reflectedLight.directDiffuse+=vec3(.46,.50,.62)*(.34*smoothstep(.04,1.,s)+.26*smoothstep(.50,.60,s)+.34*smoothstep(.92,1.02,s))*(L/(L+.10));}
 #endif
@@ -55,8 +64,15 @@ export function nearest(H,k,cam,ok){const x=k.x,z=k.z;for(const h of H)h.d=(h.x-
 // glowing points: a hard white middle and two flat rings round it. L: [x,y,z,size in metres,colour,how strong the rings are]
 export function glows(scene,L,{far=900}={}){const n=L.length,g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const P=new Float32Array(n*4),C=new Float32Array(n*4),c=new THREE.Color();L.forEach(([x,y,z,s,col,k=1],i)=>{P.set([x,y,z,s],i*4);c.set(col);C.set([c.r,c.g,c.b,k],i*4)});g.setAttribute('p',new THREE.InstancedBufferAttribute(P,4));g.setAttribute('c',new THREE.InstancedBufferAttribute(C,4));g.instanceCount=n;
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
-    vertexShader:'attribute vec4 p,c;varying vec2 q;varying vec4 k;void main(){q=position.xy;k=c;vec4 v=viewMatrix*vec4(p.xyz,1.);float z=max(-v.z,.1),s=p.w*(1.+z*.012);v.xy+=q*s*4.;v.z+=min(z*.05,.6);gl_Position=projectionMatrix*v;}',
+    vertexShader:'attribute vec4 p,c;varying vec2 q;varying vec4 k;void main(){q=position.xy;k=c;vec4 v=viewMatrix*vec4(p.xyz,1.);float z=max(-v.z,.1),s=p.w*(1.+z*.012);v.xy+=q*s*4.;v.xyz*=1.-min(.05,.6/z);gl_Position=projectionMatrix*v;}',
     fragmentShader:'varying vec2 q;varying vec4 k;void main(){float r=length(q)*4.,w=fwidth(r)+.02;if(r>4.)discard;float a=1.-smoothstep(1.-w,1.+w,r),e=max(0.,1.-(r-1.)/3.),b=e*e*e*1.6,d=e*e*.8;vec3 c=mix(k.rgb,vec3(1.),a*.75);gl_FragColor=vec4(c,clamp(a+b*.16*k.a+d*.07*k.a,0.,1.));\n#include <colorspace_fragment>\n}'});
+  const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6;scene.add(o);return o}
+// the light tubes' own glow: a strip that always faces you, bright in the middle and gone by the edge
+export function tubes(scene,T,w=.42){const P=[],Q=[],I=[];T.forEach((t,i)=>{for(const[y,s]of[[t.a-w,-1],[t.a-w,1],[t.b+w,1],[t.b+w,-1]]){P.push(t.x,y,t.z);Q.push(s,(y-(t.a+t.b)/2),(t.b-t.a)/2)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('q',new THREE.Float32BufferAttribute(Q,3));g.setIndex(I);
+  const m=new THREE.ShaderMaterial({uniforms:{nTb:U.nTb},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+    vertexShader:`attribute vec3 q;varying vec3 v;void main(){vec3 d=normalize(vec3(cameraPosition.x-position.x,0.,cameraPosition.z-position.z));vec3 p=position+vec3(d.z,0.,-d.x)*q.x*${w.toFixed(2)}+d*.06;v=vec3(q.x*${w.toFixed(2)},q.y,q.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:`varying vec3 v;uniform vec3 nTb;void main(){float r=length(vec2(v.x,max(abs(v.y)-v.z,0.)));float e=max(0.,1.-r/${w.toFixed(2)});gl_FragColor=vec4(nTb*(.30*e*e*e+.55*pow(e,9.)),1.);\n#include <colorspace_fragment>\n}`});
   const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6;scene.add(o);return o}
 // night sky: deep blue, stars, a few thin dark clouds with a pale edge, a moon, and the glow of the town low down on one side
 export function sky(s,{glow=[.8,0,.6],moon=[-.55,.42,-.72]}={}){s.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 q,float w){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);float x0=mod(i.x,w),x1=mod(i.x+1.,w);return mix(mix(h(vec2(x0,i.y)),h(vec2(x1,i.y)),f.x),mix(h(vec2(x0,i.y+1.)),h(vec2(x1,i.y+1.)),f.x),f.y);}

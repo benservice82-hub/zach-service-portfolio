@@ -59,7 +59,9 @@ export class Sound{
     lp.type='lowpass';lp.frequency.value=5200;lp.Q.value=.5;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.004);e.gain.exponentialRampToValueAtTime(g*.6,t+len*.6);e.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(lp);lp.connect(e);e.connect(this.fx);o.start(t);o.stop(t+len+.02)}
   engine(){if(this.loops)return;const cx=this.cx,J=this.J;this.loops=J.l.map(q=>{const s=atob(q.b),n=s.length/2,b=cx.createBuffer(1,n,J.fs),d=b.getChannelData(0);for(let i=0;i<n;i++){let v=s.charCodeAt(i*2)|s.charCodeAt(i*2+1)<<8;if(v>32767)v-=65536;d[i]=v/32768}
     const o=cx.createBufferSource();o.buffer=b;o.loop=true;const g=cx.createGain();g.gain.value=0;o.connect(g);g.connect(this.eg);o.start(0,Math.random()*b.duration);return{k:q.k,rpm:q.rpm,o,g}})}
-  set(rpm,thr,slip,v,rough,live,x={slide:0,wall:0}){
+  // a fault in the sound must never stop the game
+  set(...a){try{this.drive(...a)}catch(e){if(!this.told)console.error(e);this.told=true}}
+  drive(rpm,thr,slip,v,rough,live,x={slide:0,wall:0}){
     if(!this.cx)return;const t=this.cx.currentTime,k=.04;
     if(this.loops){const r=this.r=(this.r||rpm)+(rpm-(this.r||rpm))*.45,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.22;
       for(const K of['on','off']){const A=this.loops.filter(q=>q.k===K),kg=K==='on'?Math.sqrt(clamp(T*1.15,0,1)):Math.sqrt(1-clamp(T*1.15,0,1));let j=0;while(j<A.length-2&&r>A[j+1].rpm)j++;const a=A[j],b=A[j+1],m=clamp((r-a.rpm)/(b.rpm-a.rpm),0,1);
@@ -68,9 +70,11 @@ export class Sound{
     if(this.mo){const h=Math.max(0,rpm)/60,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.2,q=clamp(v/12,0,1.15);this.jt=(this.jt||0)*.90+(Math.random()-.5)*.011;const wb=this.wb?.[0]||0,h2=h*(1+this.jt+wb*.24);for(const m of this.mo)m.o.frequency.setTargetAtTime(Math.max(1,h2*m.k),t,.018);this.mg.gain.setTargetAtTime(clamp(v/2.5,0,1)*(.24+.29*T)*(.75+.25*q)*clamp(1+this.jt*14+wb*1.6,.6,1.4),t,.05);this.mf.frequency.setTargetAtTime(900+1300*T+v*45,t,.06);
       this.hum.g.gain.setTargetAtTime(.50*q*(.55+rough*4.2),t,.05);this.hum.F.frequency.setTargetAtTime(150+v*11,t,.06);this.hu2.g.gain.setTargetAtTime(.80*q*(.45+rough*4.5),t,.05)}
     if(this.sp){this.sp.g.gain.setTargetAtTime(live?.10*clamp(v/18,0,1.1)*(1+(x.pud||0)*1.2):0,t,.06);this.sp.F.frequency.setTargetAtTime(1100+v*55,t,.1)}
-    const sl=Math.min(1,x.slide||0)*(this.raining?.35:1);if(this.sqs){const dt=clamp(t-(this.wt??t),0,.05),W=this.wb;this.wt=t;const st=clamp(x.st||0,0,1),sp=clamp((v-2.5)/8,0,1.15),q=clamp((st*sp-.14)/.62+sl*sp*.30-.04,0,1);   // how fast, how much lock, and a little for how far the back hangs outif(Math.random()<.10)this.sw=Math.random();this.sv=(this.sv??.6)+((this.sw??.6)-(this.sv??.6))*.12;   // it comes and goes through a corner
+    const sl=Math.min(1,x.slide||0)*(this.raining?.35:1);if(this.sqs){const dt=clamp(t-(this.wt??t),0,.05),W=this.wb;this.wt=t;const st=clamp(x.st||0,0,1),sp=clamp((v-2.5)/8,0,1.15),q=clamp((st*sp-.14)/.62+sl*sp*.30-.04,0,1);
+        // how fast, how much lock, and a little for how far the back hangs out; and it comes and goes through a corner
+        if(Math.random()<.10)this.sw=Math.random();this.sv=(this.sv??.6)+((this.sw??.6)-(this.sv??.6))*.12;
         // the pitch hangs on a spring that every joint and ripple in the floor knocks: on a smooth bit it only wanders, on a rough one it warbles
-        for(let n=0;n<4;n++){const e=dt/4;W[1]+=(-W[0]*3300-W[1]*13)*e+(Math.random()-.5)*Math.sqrt(e)*(9+rough*210)}W[0]=clamp(W[0],-.24,.24);
+        for(let n=0;n<4;n++){const e=dt/4;W[1]+=(-W[0]*3300-W[1]*13)*e+(Math.random()-.5)*Math.sqrt(e)*(9+rough*210);W[0]+=W[1]*e}W[0]=clamp(W[0],-.24,.24);
         const f=1.06-.24*st+v*.010+W[0],a=q*(.45+.55*q)*(.30+.95*this.sv)*clamp(1+W[0]*4.2,.18,1.7);this.sqs.forEach((s,i)=>{s.o.playbackRate.setTargetAtTime(clamp(f*s.rt*(i?1-W[0]*.7:1),.55,1.5),t,.012);s.g.gain.setTargetAtTime((i?.24*Math.max(0,q-.45)*1.8:.36)*a,t,.018)})}else this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);if(!this.sqs)this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.17*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
     if(!this.mo)this.ty.g.gain.setTargetAtTime(Math.min(.14,Math.max(0,slip-.75)*.25)*Math.min(1,v/8),t,k);this.ty.F.frequency.setTargetAtTime(620+v*14,t,k);
     // gusts wander: each layer drifts towards a new strength every so often

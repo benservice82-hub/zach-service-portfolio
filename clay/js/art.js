@@ -1,5 +1,6 @@
 // Drawn like a poster: hard-edged tones, reflections cut into shapes, a heavy line round the outside and fine tapering lines within.
 import * as THREE from 'three';
+export const dark={on:false};   // set before anything is painted: the kart then takes its light from the lamps round it
 export const artU={px:{value:new THREE.Vector2(1/1600,1/900)},w:{value:1},shine:{value:0}};
 // everything in the world is painted in three flat tones: sunlit, turned away, and a deep blue-violet shadow with a cut edge
 export function flatTones(){const C=THREE.ShaderChunk;C.lights_fragment_end+=`
@@ -46,9 +47,11 @@ ${g===1?`// his legs, the seat and the fuel tank share the kart's livery picture
 #endif`:''}
 c=mix(c,c*.12,smoothstep(-.55,-.75,Nw.y));
 outgoingLight=c;}`;
-export function tone(m,g){const f=m.onBeforeCompile,k=m.customProgramCacheKey?.()||'';m.onBeforeCompile=(s,r)=>{f?.(s,r);s.uniforms.shine=artU.shine;
+// after dark there is no sky to mirror, and everything is as bright as the light it is standing in
+const toneAt=g=>{let t=TONE(g);if(!dark.on)return t;t=t.replaceAll('vec3(.80,.82,1.)','vec3(.13,.15,.30)').replaceAll('vec3(.92,.90,1.)','vec3(.55,.56,.72)').replaceAll('vec3(.55,.95,.42)','normalize(nL[0].xyz-vec3(nK[0].x,nK[0].y+.5,nK[0].z))');const i=t.lastIndexOf('outgoingLight=c;');return t.slice(0,i)+'{float q=pow(clamp(nKL/1.0,0.,1.),.55);c*=mix(vec3(.10,.11,.26),vec3(1.10,1.07,1.),clamp(q*1.05,0.,1.));}'+t.slice(i)};
+export function tone(m,g){m.defines={...m.defines,KARTY:1};const f=m.onBeforeCompile,k=m.customProgramCacheKey?.()||'';m.onBeforeCompile=(s,r)=>{f?.(s,r);s.uniforms.shine=artU.shine;
   s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 vArt;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\nvArt=transformed;');
-  s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vArt;uniform float shine;\nvoid main() {').replace('#include <opaque_fragment>',TONE(g)+'\ngl_FragColor=vec4(outgoingLight,0.);')};m.customProgramCacheKey=()=>'art'+g+k;m.needsUpdate=true}
+  s.fragmentShader=s.fragmentShader.replace('void main() {','varying vec3 vArt;uniform float shine;\nvoid main() {').replace('#include <opaque_fragment>',toneAt(g)+'\ngl_FragColor=vec4(outgoingLight,0.);')};m.customProgramCacheKey=()=>'art'+g+k;m.needsUpdate=true}
 // normals shared by every face that meets at a point, so the outer line has no gaps at corners
 function shared(q){const P=q.attributes.position,N=q.attributes.normal,M=new Map(),k=i=>Math.round(P.getX(i)*4e3)+','+Math.round(P.getY(i)*4e3)+','+Math.round(P.getZ(i)*4e3),o=new Float32Array(P.count*3),K=[];
   for(let i=0;i<P.count;i++){const s=K[i]=k(i);let e=M.get(s);e||M.set(s,e=[0,0,0]);e[0]+=N.getX(i);e[1]+=N.getY(i);e[2]+=N.getZ(i)}

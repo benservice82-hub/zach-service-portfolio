@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=e9eb07ff';
+import * as ART from './art.js?v=c6e66429';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=e9eb07ff';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=e9eb07ff';
-import {picture,release} from './pic.js?v=e9eb07ff';
-import {Sound,Music} from './sound.js?v=e9eb07ff';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=e9eb07ff';
-import {Tilt,RANGE} from './tilt.js?v=e9eb07ff';
-import {dress} from './trackside.js?v=e9eb07ff';
-import {Quality,gfxPref} from './quality.js?v=e9eb07ff';
-import {Pool,weld} from './lod.js?v=e9eb07ff';
-import {rubberIn,lineData} from './rubber.js?v=e9eb07ff';
-import {land,H as gz,slope,landTex} from './land.js?v=e9eb07ff';
-import {country} from './country.js?v=e9eb07ff';
-import {badName,cleanName,nameKey} from './board.js?v=e9eb07ff';
-import {firstGo} from './hint.js?v=e9eb07ff';
-import './scale.js?v=e9eb07ff';
+import {Kart,GAME_KART,SURF} from './sim.js?v=c6e66429';[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=c6e66429';
+import {picture,release} from './pic.js?v=c6e66429';
+import {Sound,Music} from './sound.js?v=c6e66429';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=c6e66429';
+import {Tilt,RANGE} from './tilt.js?v=c6e66429';
+import {dress} from './trackside.js?v=c6e66429';
+import {Quality,gfxPref} from './quality.js?v=c6e66429';
+import {Pool,weld} from './lod.js?v=c6e66429';
+import {rubberIn,lineData} from './rubber.js?v=c6e66429';
+import {land,H as gz,slope,landTex} from './land.js?v=c6e66429';
+import {country} from './country.js?v=c6e66429';
+import {badName,cleanName,nameKey} from './board.js?v=c6e66429';
+import {firstGo} from './hint.js?v=c6e66429';
+import './scale.js?v=c6e66429';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -327,7 +327,7 @@ function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
   valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span><span>New tyres: very slippery until they scrub in</span>':touch?'<span>Brake: slide up to press harder, down to ease off. All the way up locks the rear</span>':'<span>Down arrow brakes and eases off when you let go. Space locks the rear, to start a slide</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';tyresIn();snapCam=true;marks.count=mi=0;lastM.fill(null);layout();hints.show(touch,tilting(),opt.pedal==='auto')}
-const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('trk').hidden=true;$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
+const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('tod').hidden=$('trk').hidden=true;$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);beeped=0;layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
 // targets
@@ -572,9 +572,11 @@ const row=(i,name,ms,me,x)=>{const l=document.createElement('li'),b=document.cre
 function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,10).map((x,i)=>row(i+1,x.n||'No name',x.t,(x.n||'').toLowerCase()===nick.toLowerCase())));$('bpos').textContent=L.length?`These are the laps driven on this device.`:'No clean laps yet. Finish one and it goes here.'}
 // ---------- who's driving: asked before the first lap, changeable from the menu
 // ---------- the two tracks. Each has its own page of code and its own times, so picking the other one loads the game again there. The last one picked is where it opens next time
-const TRK={cp:'clay.best',bm:'bm3.best'};
-function cards(){$('trk').hidden=false;for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):b.dataset.g}}
-function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q=k==='bm'?'?c=bournemouth':'?c=clay';let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
+const TRK={cp:'clay.best',bm:'bm3.best',sc:'sc.best'},ASK={cp:'clay',bm:'bournemouth',sc:'southcoast'};
+function cards(){$('trk').hidden=false;$('tod').hidden=HERE==='cp';for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):b.dataset.g}}
+function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q='?c='+ASK[k];let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
+// day or night, for the two tracks that have it. The light is part of how everything is painted, so changing it loads the track again
+const DARK=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();for(const b of $('tod').children){b.setAttribute('aria-pressed',(b.dataset.v==='night')===DARK);b.onclick=()=>{if(wiping||(b.dataset.v==='night')===DARK)return;try{localStorage.setItem('clay.time',JSON.stringify(b.dataset.v));sessionStorage.setItem('clay.hop','1')}catch(e){return}b.lastChild.textContent=' Loading';wipe(()=>{tune.play(0);release(R);location.reload()})}}
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b)toTrack(b.dataset.t)};
 const drvBtn=()=>{$('drv').hidden=!nick;$('drv').textContent=`Driving as ${nick}. Change`};
 const who=o=>{$('menu').classList.toggle('open',o);$('who').hidden=!o;$('front').hidden=o;$('wmsg').textContent='';if(o){$('wnick').value='';$('wgo').textContent=nick?'OK':'Drive';$('wold').replaceChildren(...store.get('drivers',[]).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>chosen(n);return b}));$('wnick').focus({preventScroll:true})}else $('play').focus({preventScroll:true})};
@@ -582,7 +584,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=e9eb07ff');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=c6e66429');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -610,9 +612,9 @@ function bform(){const e=board.ent,own=board.own,t=lapMs(),m=board.me||{},go=t&&
 function bshow(r){$('btop').replaceChildren(...r.top.slice(0,10).map((x,i)=>row(i+1,x.n,x.t,x.k===board.key,i<3?x:null)));$('bpos').textContent=r.pos?`You’re ${nth(r.pos)} of ${Math.max(r.all,r.pos)}.`:r.all?`${r.all} ${r.all===1?'driver':'drivers'} so far.`:'No times yet. Yours could be the first.'}
 async function bload(){$('bpos').textContent='Loading';try{await sending;const r=await board.load();online=r.top;record();bform();bshow(r)}
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
-const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=(HERE==='cp'?'Clay Pigeon':'Bournemouth')+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
+const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=e9eb07ff'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=c6e66429'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

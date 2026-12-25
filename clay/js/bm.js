@@ -1,24 +1,26 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=e9eb07ff';
+import * as NT8 from './night.js?v=c6e66429';
+const NIGHT=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();
+import * as ART from './art.js?v=c6e66429';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=e9eb07ff';
+import {Kart,GAME_KART,SURF} from './sim.js?v=c6e66429';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=e9eb07ff';
-import {picture,release} from './pic.js?v=e9eb07ff';
-import {Sound,Music} from './sound.js?v=e9eb07ff';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=e9eb07ff';
-import {Tilt,RANGE} from './tilt.js?v=e9eb07ff';
-import {Quality,gfxPref} from './quality.js?v=e9eb07ff';
-import {hall} from './hall.js?v=e9eb07ff';import {Arcade} from './arcade.js?v=e9eb07ff';
-import {badName,cleanName,nameKey} from './board.js?v=e9eb07ff';
-import {firstGo} from './hint.js?v=e9eb07ff';
-import './scale.js?v=e9eb07ff';
+import {Track} from './track.js?v=c6e66429';
+import {picture,release} from './pic.js?v=c6e66429';
+import {Sound,Music} from './sound.js?v=c6e66429';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=c6e66429';
+import {Tilt,RANGE} from './tilt.js?v=c6e66429';
+import {Quality,gfxPref} from './quality.js?v=c6e66429';
+import {hall} from './hall.js?v=c6e66429';import {Arcade} from './arcade.js?v=c6e66429';
+import {badName,cleanName,nameKey} from './board.js?v=c6e66429';
+import {firstGo} from './hint.js?v=c6e66429';
+import './scale.js?v=c6e66429';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -62,13 +64,14 @@ R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shad
 let pr=Math.min(devicePixelRatio||1,touch?1.4:2),lite=false,msaa=touch?2:4;
 if(ARTON)ART.flatTones();{const C=THREE.ShaderChunk,b0='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';if(!C.shadowmap_pars_fragment.includes(b0))console.warn('shadow patch missed');C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace(b0,touch?'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;shadow=mix(mix(texture2DCompare(shadowMap,sq,z),texture2DCompare(shadowMap,sq+vec2(tx.x,0.),z),sf.x),mix(texture2DCompare(shadowMap,sq+vec2(0.,tx.y),z),texture2DCompare(shadowMap,sq+tx,z),sf.x),sf.y);}':'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;vec4 wx=vec4(1.-sf.x,1.,1.,sf.x),wy=vec4(1.-sf.y,1.,1.,sf.y);shadow=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)shadow+=wx[i]*wy[j]*texture2DCompare(shadowMap,sq+vec2(float(i)-1.,float(j)-1.)*tx,z);shadow/=9.;}');C.lights_lambert_pars_fragment=C.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','float sh0=max(directLight.color.r,max(directLight.color.g,directLight.color.b));float band=.50*smoothstep(.10,.13,dotNL)+.50*smoothstep(.46,.49,dotNL);vec3 irradiance=band*directLight.color;');
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/,'directLight.color *= ( directLight.visible && receiveShadow ) ? smoothstep(.42,.58,$1) : 1.0;')}
+ART.dark.on=NIGHT;let LAMPS=null;if(NIGHT){NT8.install();const q=await json('data/bm-lamps.json'),t=picture('data/bm-night.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,1,q.split,6);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.12,1500);
 scene.background=new THREE.Color('#1b1f2b');
 scene.add(new THREE.HemisphereLight('#d3dbff','#a3a0c4',1.85));
-const sun=new THREE.DirectionalLight('#fff0cf',2.05),sunDir=new THREE.Vector3(.38,.95,.26).normalize();sun.castShadow=true;const sunR=new THREE.Vector3(0,1,0).cross(sunDir).normalize(),sunU=sunDir.clone().cross(sunR).normalize();const sh=touch?18:36;Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:140});sun.shadow.mapSize.set(touch?1024:4096,touch?1024:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight('#fff0cf',2.05),sunDir=new THREE.Vector3(.38,.95,.26).normalize();sun.castShadow=true;const sunR=new THREE.Vector3(0,1,0).cross(sunDir).normalize(),sunU=sunDir.clone().cross(sunR).normalize();const sh=touch?18:36;Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:140});sun.shadow.mapSize.set(touch?1024:4096,touch?1024:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;if(NIGHT){sun.intensity=0;sun.castShadow=false;R.shadowMap.enabled=false}scene.add(sun,sun.target);
 scene.userData.sky=new THREE.Object3D();const lamps=[],gname=o=>o.name||o.parent?.name||'';const lineBoard=()=>{};
 try{await document.fonts?.ready}catch{}
-hl=hall({scene,J,T,D,touch});for(const q of hl.segs)addSeg(q);
+hl=hall({scene,J,T,D,touch,night:LAMPS});for(const q of hl.segs)addSeg(q);
 const side={reach:1,shade:18,extras(){},step(dt,cam){hl.step(dt,cam,this.reach)}};
 // karts
 const livery=picture('data/biz.jpg',touch?8:16);
@@ -177,7 +180,7 @@ function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
   valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':touch?'<span>Turn and dab the brake to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the brake to reverse</span>':'<span>Turn and dab the down arrow to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the down arrow to reverse</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';ART.artU.shine.value=0;snapCam=true;marks.count=mi=0;lastM.fill(null);layout();hints.show(touch,tilting(),opt.pedal==='auto')}
-const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('trk').hidden=true;$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
+const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('tod').hidden=$('trk').hidden=true;$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);beeped=0;layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
 // targets
@@ -319,7 +322,7 @@ function frame(now){
   if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.123*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
   ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
-  ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
+  if(NIGHT){const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
   snd.set(K.U/K.P.circ*60*K.P.gear,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);
 }
@@ -400,9 +403,11 @@ const row=(i,name,ms,me,x)=>{const l=document.createElement('li'),b=document.cre
 function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,10).map((x,i)=>row(i+1,x.n||'No name',x.t,(x.n||'').toLowerCase()===nick.toLowerCase())));$('bpos').textContent=L.length?`These are the laps driven on this device.`:'No clean laps yet. Finish one and it goes here.'}
 // ---------- who's driving: asked before the first lap, changeable from the menu
 // ---------- the two tracks. Each has its own page of code and its own times, so picking the other one loads the game again there. The last one picked is where it opens next time
-const TRK={cp:'clay.best',bm:'bm3.best'};
-function cards(){$('trk').hidden=false;for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):b.dataset.g}}
-function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q=k==='bm'?'?c=bournemouth':'?c=clay';let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
+const TRK={cp:'clay.best',bm:'bm3.best',sc:'sc.best'},ASK={cp:'clay',bm:'bournemouth',sc:'southcoast'};
+function cards(){$('trk').hidden=false;$('tod').hidden=HERE==='cp';for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):b.dataset.g}}
+function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q='?c='+ASK[k];let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
+// day or night, for the two tracks that have it. The light is part of how everything is painted, so changing it loads the track again
+const DARK=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();for(const b of $('tod').children){b.setAttribute('aria-pressed',(b.dataset.v==='night')===DARK);b.onclick=()=>{if(wiping||(b.dataset.v==='night')===DARK)return;try{localStorage.setItem('clay.time',JSON.stringify(b.dataset.v));sessionStorage.setItem('clay.hop','1')}catch(e){return}b.lastChild.textContent=' Loading';wipe(()=>{tune.play(0);release(R);location.reload()})}}
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b)toTrack(b.dataset.t)};
 const drvBtn=()=>{$('drv').hidden=!nick;$('drv').textContent=`Driving as ${nick}. Change`};
 const who=o=>{$('menu').classList.toggle('open',o);$('who').hidden=!o;$('front').hidden=o;$('wmsg').textContent='';if(o){$('wnick').value='';$('wgo').textContent=nick?'OK':'Drive';$('wold').replaceChildren(...store.get('drivers',[]).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>chosen(n);return b}));$('wnick').focus({preventScroll:true})}else $('play').focus({preventScroll:true})};
@@ -410,7 +415,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=e9eb07ff');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=c6e66429');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -438,9 +443,9 @@ function bform(){const e=board.ent,own=board.own,t=lapMs(),m=board.me||{},go=t&&
 function bshow(r){$('btop').replaceChildren(...r.top.slice(0,10).map((x,i)=>row(i+1,x.n,x.t,x.k===board.key,i<3?x:null)));$('bpos').textContent=r.pos?`You’re ${nth(r.pos)} of ${Math.max(r.all,r.pos)}.`:r.all?`${r.all} ${r.all===1?'driver':'drivers'} so far.`:'No times yet. Yours could be the first.'}
 async function bload(){$('bpos').textContent='Loading';try{await sending;const r=await board.load();online=r.top;record();bform();bshow(r)}
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
-const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=(HERE==='cp'?'Clay Pigeon':'Bournemouth')+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
+const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=e9eb07ff'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=c6e66429'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

@@ -1,10 +1,12 @@
 // TeamSport Bournemouth: the building, the floor, the wooden upper deck and everything that stands in them. Measured from TeamSport's own walk round the
 // track. Plan units are survey steps, sixteen to nearly a metre; m() turns them into metres. All of it is drawn here from numbers, with plain lettering.
 import * as THREE from 'three';
-import {Pool,keeper} from './lod.js?v=e9eb07ff';
-import {ground} from './floor.js?v=e9eb07ff';
-import {dress} from './pits.js?v=e9eb07ff';
-export function hall({scene,J,T,D,touch}){
+import {Pool,keeper} from './lod.js?v=c6e66429';
+import {ground} from './floor.js?v=c6e66429';
+import {dress} from './pits.js?v=c6e66429';
+import * as N8 from './night.js?v=c6e66429';
+// night: null by day, else the lamps that are lit (from data/bm-lamps.json)
+export function hall({scene,J,T,D,touch,night=null}){
 const k=J.k,H=J.H,N=D.n,X=u=>u*k-36,Z=v=>v*k-25,rr=(u,v)=>[u*.9945+v*.1044,v*.9945-u*.1044],C=c=>new THREE.Color(c),clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;
 let sd=9;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
@@ -13,7 +15,8 @@ const tubes=[];for(let i=0;i<9;i++)tubes.push([440+i*38,5,.75,2.05]);for(let i=0
 for(const u of[770,808,846,880])tubes.push([u,692,.8,2.1]);for(const u of[575,612,650])tubes.push([u,668,.8,2.1]);for(let i=0;i<6;i++)tubes.push([92+i*34,675,H+.7,H+1.9]);
 tubes.push([866,519,.95,2.15]);
 const TB=tubes.map(([x,y,a,b])=>({x:X(x),z:Z(y),a,b}));
-const LB=[];for(let j=0;j<11;j++)for(const[u,y,w]of[[430,6.6,.62],[520,7.9,.5],[700,7.9,.5],[790,6.6,.62],[135,6.4,.5],[280,6.4,.5]])LB.push([X(u),y,Z(44+j*86.5),w]);const ST=[];for(let i=0;i<22;i++)ST.push([110+(i%4)*62+(i%3)*8,60+Math.floor(i/4)*112+(i%2)*40]);
+const LB=[];for(let j=0;j<11;j++)for(const[u,y,w]of[[430,6.6,.62],[520,7.9,.5],[700,7.9,.5],[790,6.6,.62],[135,6.4,.5],[280,6.4,.5]])LB.push([X(u),y,Z(44+j*86.5),w]);if(night){LB.length=0;for(const h of night)LB.push([h.x,h.y,h.z,h.t==='strip'?.40:h.t==='deck'?.34:.42])}const lit=(u,j)=>!night||night.some(h=>h.t!=='strip'&&h.u===u&&h.j===j);
+const ST=[];for(let i=0;i<22;i++)ST.push([110+(i%4)*62+(i%3)*8,60+Math.floor(i/4)*112+(i%2)*40]);
 // ---------- paint for the two floors, looked at from above
 const inDeck=(()=>{const P=J.deck.map(([x,y])=>[x,-y]);return(x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c}})();
 const sheet=(x0,z0,w,h,s)=>{const[c,x]=cv(Math.round(w*s),Math.round(h*s));x.scale(s,s);x.translate(-x0,-z0);x.lineCap='round';x.lineJoin='round';return{c,x,x0,z0,w,h}};
@@ -58,10 +61,11 @@ const mk=(()=>{const n=512,[c,x]=cv(n,n),f=(a,b)=>[(a+33)/67*n,(b+29)/59*n];x.fi
 const soft=(()=>{const n=256,o=new Uint8Array(n*n);const L=[[4,.5],[9,.28],[21,.22]].map(([f,a])=>{const g=[...Array(f*f)].map(rnd);return(u,v)=>{const x=u*f,y=v*f,i=Math.floor(x),j=Math.floor(y),s=t=>t*t*(3-2*t),a_=s(x-i),b_=s(y-j),G_=(p,q)=>g[((q%f)+f)%f*f+((p%f)+f)%f];return a*((G_(i,j)*(1-a_)+G_(i+1,j)*a_)*(1-b_)+(G_(i,j+1)*(1-a_)+G_(i+1,j+1)*a_)*b_)}});
  for(let j=0;j<n;j++)for(let i=0;i<n;i++)o[j*n+i]=255*L.reduce((s,f)=>s+f(i/n,j/n),0);const t=new THREE.DataTexture(o,n,n,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
 // ---------- shaders. Nothing here takes light from the scene: the hall is lit the same all day, so it is painted lit
-const NT=touch?7:14,NL=touch?6:11,U={lb:{value:[...Array(NL)].map(()=>new THREE.Vector4(0,-99,0,0))},mk:{value:mk},soft:{value:soft},tb:{value:[...Array(NT)].map(()=>new THREE.Vector4(0,0,-99,0))},FC:{value:new THREE.Color('#2b2f3b')},time:{value:0}};
+const NT=touch?7:14,NL=touch?6:11,U={lb:{value:[...Array(NL)].map(()=>new THREE.Vector4(0,-99,0,0))},mk:{value:mk},soft:{value:soft},tb:{value:[...Array(NT)].map(()=>new THREE.Vector4(0,0,-99,0))},FC:{value:new THREE.Color(night?'#0a0c18':'#2b2f3b')},...(night?N8.U:{}),time:{value:0}};
 const FOG='float fd=length(vP-cameraPosition);c=mix(c,FC,smoothstep(26.,95.,fd)*.55);',MASK='texture2D(mk,vec2((vP.x+33.)/67.,(vP.z+29.)/59.))';
 const floorMat=(S,wood)=>new THREE.ShaderMaterial({uniforms:{...U,map:{value:tex(S)},hm:{value:GR.tex}},side:THREE.DoubleSide,vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}',
 fragmentShader:`varying vec3 vP,vN;uniform sampler2D map,mk,soft,hm;uniform vec4 tb[${NT}],lb[${NL}];uniform vec3 FC;
+${night?N8.GLSL:''}
 void main(){vec2 uv=vec2((vP.x-(${S.x0.toFixed(2)}))/${S.w.toFixed(2)},(vP.z-(${S.z0.toFixed(2)}))/${S.h.toFixed(2)});vec3 c=texture2D(map,uv).rgb;vec4 q=${MASK};
 vec3 V=vP-cameraPosition;float d=length(V);V/=d;float near=1.-smoothstep(9.,24.,d);
 float g=texture2D(soft,vP.xz*${wood?'vec2(1.9,.10)':'.37'}).r-.5,g2=texture2D(soft,vP.xz*${wood?'vec2(.09,.7)':'1.7'}+.3).r-.5;c*=1.+${wood?'.55*g*near+.25*g2*near':'.16*g+.10*g2*near+.14*(texture2D(soft,mat2(.6,.8,-.8,.6)*vP.xz*4.3).r-.5)*near'};
@@ -70,10 +74,11 @@ ${wood?'float rgh=0.,spk=0.;vec2 gr=vec2(0.);':`float near3=1.-smoothstep(5.,17.
 // relief: every edge catches the light on one side and is dark on the other, and the paint itself is pebbled
 c*=1.+clamp(dot(gr,vec2(-1.5,-1.9)),-.42,.38)*(1.-smoothstep(10.,30.,d));vec2 P7=mat2(.8,.6,-.6,.8)*vP.xz;float p0=texture2D(soft,P7*5.1).r,p1=texture2D(soft,P7*5.1+vec2(.012,.009)).r,p2=texture2D(soft,P7*13.+.37).r-.5;float spk=(p0-p1)*7.+p2*1.1;c*=1.+clamp((p0-p1)*2.2,-.10,.10)*near3+p2*(.10+.55*rgh)*near3;float dip=texture2D(soft,P7*.9+.21).r;c*=1.-.13*smoothstep(.62,.45,dip)*near;`}
 float dk=${wood?'0.':'q.r'};c*=mix(vec3(1.),vec3(.52,.47,.45),dk);c*=1.-.45*${wood?'q.b':'q.g'};
+${night?`{float L8=nShade(vP,nLight(vP,vec3(0.,1.,0.),0.)+.075);c*=nTone(L8);}`:''}
 // a polished floor: lights in it are drawn out toward you and broken up by the wear
 vec3 r=reflect(V,normalize(vN*sign(vN.y)));float wob=texture2D(soft,vP.xz*.55).r-.5,wb=texture2D(soft,vP.xz*2.3+.7).r-.5,w=wob*1.3+wb*.8+dot(gr,vec2(2.6,2.1))+spk*.10,fr=pow(1.-abs(V.y),2.2);vec2 h=normalize(V.xz),n=vec2(-h.y,h.x);
 for(int i=0;i<${NL};i++){vec4 L=lb[i];float un=step(L.y,2.6);if(${wood?'un>.5':'abs(un-step(.45,q.r))>.5'})continue;vec2 e=L.xz-vP.xz;float l=length(e),al=dot(e,h);if(al<0.||l>34.)continue;float y=r.y/max(length(r.xz),.02)*l+vP.y,ac=dot(e,n),wd=L.w*(.75+.035*l),ed=.10+.012*l;
-float a=1.-smoothstep(wd-ed,wd+ed,abs(ac+w*.34*(1.+l*.05))),v=smoothstep(L.y*.38,L.y*.62,y+wb*1.6)*(1.-smoothstep(L.y*1.12,L.y*1.75,y-wb*1.6));c=mix(c,mix(vec3(.90,.93,.97),vec3(1.,.87,.66),un),a*v*${wood?'.13':'mix(.19,.26,un)*(1.-.62*rgh)*clamp(.62+.75*smoothstep(.42,.60,texture2D(soft,mat2(.8,.6,-.6,.8)*vP.xz*2.1).r)+spk*.55*near3,.15,1.9)'}*mix(.55,1.,fr)*(1.-smoothstep(20.,34.,l)));float sh=exp(-ac*ac/(wd*wd*5.))*v;c+=mix(vec3(.90,.95,1.),vec3(1.,.84,.6),un)*sh*${wood?'.030':'mix(.055,.085,un)'}*(1.-smoothstep(16.,34.,l));}
+float a=1.-smoothstep(wd-ed,wd+ed,abs(ac+w*.34*(1.+l*.05))),v=smoothstep(L.y*.38,L.y*.62,y+wb*1.6)*(1.-smoothstep(L.y*1.12,L.y*1.75,y-wb*1.6));c=mix(c,mix(vec3(.90,.93,.97),vec3(1.,.87,.66),un),a*v*${wood?night?'.46':'.13':`mix(${night?'.62,.70':'.19,.26'},un)*`+'(1.-.62*rgh)*clamp(.62+.75*smoothstep(.42,.60,texture2D(soft,mat2(.8,.6,-.6,.8)*vP.xz*2.1).r)+spk*.55*near3,.15,1.9)'}*mix(.55,1.,fr)*(1.-smoothstep(20.,34.,l)));float sh=exp(-ac*ac/(wd*wd*5.))*v;c+=mix(vec3(.90,.95,1.),vec3(1.,.84,.6),un)*sh*${wood?night?'.085':'.030':night?'mix(.115,.13,un)':'mix(.055,.085,un)'}*(1.-smoothstep(16.,34.,l));}
 for(int i=0;i<${NT};i++){vec2 e=tb[i].xy-vP.xz;float l=length(e),ac=dot(e,n);if(dot(e,h)<0.||l>26.)continue;float y=r.y/max(length(r.xz),.02)*l+vP.y;float a=1.-smoothstep(.10+.012*l,.17+.022*l,abs(ac+w*.16)),v=smoothstep(tb[i].z-1.0,tb[i].z-.2,y)*(1.-smoothstep(tb[i].w-.1,tb[i].w+1.3,y));c=mix(c,${wood?'vec3(.20,.95,.42)':'vec3(.10,1.,.33)'},a*v*${wood?'.34':'.62*(1.-.5*rgh)*clamp(.72+.45*smoothstep(.42,.60,texture2D(soft,mat2(.8,.6,-.6,.8)*vP.xz*2.1).r)+spk*.35*near3,.2,1.4)'}*(1.-smoothstep(16.,26.,l)));c+=vec3(.02,.30,.09)*exp(-ac*ac*3.5)*v*.22*(1.-smoothstep(10.,26.,l));}
 ${FOG}gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -81,6 +86,8 @@ ${FOG}gl_FragColor=vec4(c,1.);
 // one paint for the whole building. kind: 0 plain, 1 brick, 2 barrier board, 3 deck underside, 4 roof, 5 hazard tape, 6 gives light, 7 window
 const paint=new THREE.ShaderMaterial({uniforms:U,vertexColors:true,side:THREE.DoubleSide,vertexShader:'attribute float kind;varying vec3 vP,vN,vC;varying vec2 vU;varying float vK;void main(){vP=position;vN=normal;vC=color;vU=uv;vK=kind;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
 fragmentShader:`varying vec3 vP,vN,vC;varying vec2 vU;varying float vK;uniform sampler2D mk,soft;uniform vec3 FC;uniform float time;
+${night?N8.GLSL:''}
+
 float ln(float v,float p,float w){float f=fwidth(v);return (1.-smoothstep(w,w+f*1.4,abs(fract(v/p+.5)-.5)*p))*clamp(1.-f/(p*.35),0.,1.);}
 void main(){int K=int(vK+.5);vec3 n=normalize(vN),V=cameraPosition-vP;if(dot(n,V)<0.)n=-n;float d=length(V);
 float up=n.y,sh=up>.5?1.10:up<-.5?.58:.80+.24*step(0.,dot(n.xz,vec2(.8,.6)));vec3 c=vC;float s=texture2D(soft,vec2(vU.x*.05,vU.y*.09)).r-.5;
@@ -89,10 +96,10 @@ else if(K==2){float t=vU.y;c*=1.+.28*smoothstep(.36,.40,t);float j=ln(vU.x,2.4,.
 else if(K==3){float f=ln(vP.x,.34,.10);c*=1.-.45*f;c*=1.+.25*ln(vP.x+.12,.34,.02);}
 else if(K==4){c*=1.-.22*ln(vU.y,1.45,.05);c*=1.-.10*ln(vU.x,1.07,.02);c*=1.+.14*s;}
 else if(K==5){c=mix(vec3(.90,.68,.02),vec3(.012),step(.5,fract((vU.x+vU.y)/.42)));}
-else if(K==7){float b=max(ln(vU.x,.42,.022),ln(vU.y,.40,.022));c=mix(vec3(.80,.90,1.05),vec3(.32,.36,.42),b);}
+else if(K==7){float b=max(ln(vU.x,.42,.022),ln(vU.y,.40,.022));c=mix(${night?'vec3(.012,.016,.045)+vec3(.05,.06,.12)*step(.62,fract((vU.x*.8+vU.y)*.42))':'vec3(.80,.90,1.05)'},${night?'vec3(.05,.055,.085)':'vec3(.32,.36,.42)'},b);}
 else if(K==8){float a=texture2D(soft,vec2(vU.x*.55+vP.y*.07,vU.y*1.9)).r,b=texture2D(soft,vec2(vU.x*1.7,vU.y*.45+.3)).r;float h=a*.6+b*.45;c=c*.9+vec3(.035,.042,.045)*smoothstep(.45,.60,h)+vec3(.13,.155,.16)*smoothstep(.655,.70,h);}
 else if(K==0){c*=1.+.08*s;}
-if(K!=6&&K!=7){c*=sh;if(vP.y<2.49){float q=${MASK}.r;c*=mix(vec3(1.),vec3(.56,.53,.55),q);}}
+if(K!=6&&K!=7){${night?`{float y8=min(vP.y,8.8),L8=nLight(vP,n,0.);if(up<-.5)L8=L8*.30+.03;else if(up<.5)L8=L8*.95+.035;else L8+=.04;L8*=1.-.55*smoothstep(4.6,7.6,vP.y);if(vP.y<1.6)L8=nShade(vP,L8);c*=nTone(L8);}`:''}c*=sh;if(vP.y<2.49){float q=${MASK}.r;c*=mix(vec3(1.),vec3(.56,.53,.55),q);}}
 ${FOG}gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`});
@@ -131,18 +138,18 @@ wall(P(1022,797),P(860,797),0,EA,'#3c7cc6');wall(P(860,797),P(345,797),0,EA,'#6f
 {const dr=(u,w,sg)=>{const a=P(u,796);box(a[0],a[1],0,w,.06,0,2.05,'#eceded');box(a[0],a[1]-.04,0,w+.12,.02,2.05,2.12,'#c9cccf');if(sg){box(a[0]-.05,a[1]-.045,0,.26,.02,1.35,1.62,'#f2c414');box(a[0]-.05,a[1]-.05,0,.26,.02,1.12,1.30,'#fafafa')}else box(a[0],a[1]-.045,0,.36,.02,1.30,1.72,'#7f97b8')};dr(224,.86);dr(208,.86);dr(118,.92,1);
  const g=P(168,796);box(g[0],g[1],0,1.5,.05,0,2.2,'#fff1cf',6);box(g[0]-.35,g[1]-.1,0,.8,.5,0,.55,'#a9793f');const b=P(262,789);box(b[0],b[1],0,.8,.6,0,.85,'#1f4f9c');box(b[0]-1.2,b[1],0,1,.7,0,.7,'#a8752f');const h=P(309,791);box(h[0],h[1],0,1.7,.5,0,2.1,'#1a1e20');for(const y of[.5,1,1.5])box(h[0],h[1]-.27,0,1.6,.04,y,y+.05,'#4b5254');for(const u of[92,98])box(...P(u,794),0,.14,.12,.55,1.05,'#c5202a')}
 // the deck's own end wall
-{const z=Z(752),x0=X(64),x1=X(345);wall([x0,z],[x1,z],H,EA,'#e6e7e8',0);face([[x0,EA,z],[x1,EA,z],[X(207),RA-.5,z]],'#dfe0e1',0,[[0,EA],[x1-x0,EA],[(x1-x0)*.5,RA]]);for(const u of[176,232])face([[X(u-11),H+1.45,z-.05],[X(u+11),H+1.45,z-.05],[X(u+11),H+2.5,z-.05],[X(u-11),H+2.5,z-.05]],'#9fb8d0',6);box(X(145),z-.3,0,3.0,.5,H+1.5,H+2.3,'#2f5a50');box(X(145),z-.57,0,2.6,.06,H+1.65,H+2.15,'#101514')}
+{const z=Z(752),x0=X(64),x1=X(345);wall([x0,z],[x1,z],H,EA,'#e6e7e8',0);face([[x0,EA,z],[x1,EA,z],[X(207),RA-.5,z]],'#dfe0e1',0,[[0,EA],[x1-x0,EA],[(x1-x0)*.5,RA]]);for(const u of[176,232])face([[X(u-11),H+1.45,z-.05],[X(u+11),H+1.45,z-.05],[X(u+11),H+2.5,z-.05],[X(u-11),H+2.5,z-.05]],night?'#0e1326':'#9fb8d0',6);box(X(145),z-.3,0,3.0,.5,H+1.5,H+2.3,'#2f5a50');box(X(145),z-.57,0,2.6,.06,H+1.65,H+2.15,'#101514')}
 // ---------- roof: grey sheets, long roof lights, a frame every five metres and a bit
 const tr=[];for(let j=0;j<10;j++)tr.push(1+j*86.5);
 const slope_=(a,ya,b,yb,v0,v1)=>{const L=Math.hypot((b-a)*k,yb-ya),f=(t,v)=>[X(lerp(a,b,t)),lerp(ya,yb,t),Z(v)],w=(v1-v0)*k;face([f(0,v0),f(1,v0),f(1,v1),f(0,v1)],'#b4b3b0',4,[[0,0],[0,L],[w,L],[w,0]].map(q=>q));
- for(const t of L>12?[[.14,.40],[.56,.84]]:[[.24,.74]])for(const c of[.5]){const m=lerp(v0,v1,c),h=.55/k,g=(t_,v)=>{const p=f(t_,v);p[1]-=.05;return p};face([g(t[0],m-h),g(t[1],m-h),g(t[1],m+h),g(t[0],m+h)],'#f2f7ff',6)}};
+ for(const t of L>12?[[.14,.40],[.56,.84]]:[[.24,.74]])for(const c of[.5]){const m=lerp(v0,v1,c),h=.55/k,g=(t_,v)=>{const p=f(t_,v);p[1]-=.05;return p};face([g(t[0],m-h),g(t[1],m-h),g(t[1],m+h),g(t[0],m+h)],night?'#0d1122':'#f2f7ff',6)}};
 for(let j=0;j<tr.length;j++){const v0=tr[j]-(j?0:4),v1=j+1<tr.length?tr[j+1]:800;slope_(64,EA,207,RA,v0,v1);slope_(345,EA,207,RA,v0,v1);slope_(345,EA,610,RB,v0,v1);slope_(875,EA,610,RB,v0,v1);slope_(875,EA,1045,6.7,v0,v1)}
-for(const v of tr){const z=Z(v),b=(a,ya,c,yc,w,h,col)=>beam([X(a),ya,z],[X(c),yc,z],w,h,col);
+for(const[j8,v]of tr.entries()){const z=Z(v),b=(a,ya,c,yc,w,h,col)=>beam([X(a),ya,z],[X(c),yc,z],w,h,col);
  b(64,EA-.15,207,RA-.18,.16,.30,GREY);b(345,EA-.15,207,RA-.18,.16,.30,GREY);b(315,EA-.1,345,EA-1.05,.14,.22,GREY);b(94,EA-.1,64,EA-1.05,.14,.22,GREY);
  b(345,EA-.2,610,RB-.2,.18,.32,NAVY);b(875,EA-.2,610,RB-.2,.18,.32,NAVY);b(345,EA-.1,875,EA-.1,.10,.12,'#8d8468');
  for(const[a,c]of[[477,.5],[544,.75],[676,.75],[743,.5]]){const y=lerp(EA,RB,c)-.3;b(a,EA-.1,a<610?a+40:a-40,Math.min(RB-.4,y+.5),.06,.07,'#9a8f6c');b(a,EA-.1,a<610?a-55:a+55,y-.75,.06,.07,'#9a8f6c')}b(610,EA-.1,610,RB-.3,.06,.07,'#9a8f6c');
  b(875,EA-.15,1045,6.5,.16,.28,NAVY);
- for(const u of[135,285,450,550,670,780])if(!touch||u%20===10){const yr=u<345?lerp(EA,RA,1-Math.abs(u-207)/140):lerp(EA,RB,1-Math.abs(u-610)/265);box(X(u),z+2.6,0,.34,.34,yr-.75,yr-.55,'#2a2c33',0);face([[X(u)-.2,yr-.76,z+2.4],[X(u)+.2,yr-.76,z+2.4],[X(u)+.2,yr-.76,z+2.8],[X(u)-.2,yr-.76,z+2.8]],'#fff6df',6)}}
+ for(const u of[135,285,450,550,670,780])if(!touch||u%20===10){const yr=u<345?lerp(EA,RA,1-Math.abs(u-207)/140):lerp(EA,RB,1-Math.abs(u-610)/265);box(X(u),z+2.6,0,.34,.34,yr-.75,yr-.55,'#2a2c33',0);face([[X(u)-.2,yr-.76,z+2.4],[X(u)+.2,yr-.76,z+2.4],[X(u)+.2,yr-.76,z+2.8],[X(u)-.2,yr-.76,z+2.8]],lit(u,j8)?'#fff6df':'#2b2c34',6)}}
 for(const u of[345,875])for(let j=0;j<9;j++)beam([X(u),EA-.42,Z(tr[j])],[X(u),EA-.42,Z(tr[j+1])],.30,.55,NAVY);
 // columns: down to the floor where they were seen, and along the edge of the deck upstairs
 const post=(u,v,y0,y1,base=true)=>{const[x,z]=P(u,v);box(x,z,0,.20,.20,y0,y1,NAVY);if(base){for(let i=0;i<6;i++)box(x,z,.3+(rnd()-.5)*.3,.35+rnd()*.07,.35+rnd()*.07,y0+i*.31,y0+(i+1)*.31+.01,'#101114',8);if(y1>4){box(x,z-.12,0,.17,.10,3.35,3.62,'#d6d8d4');beam([x+.12,3.4,z],[x+.12,y1,z],.022,.022,'#b9bbb6')}}};
@@ -166,7 +173,7 @@ const woodM=floorMat(W,true),conc=floorMat(G,false);
  {const A=[[204,132],[205,190],[205,250],[206,360],[203,392]],B_=[[186,132],[190,190],[193,250],[196,350],[199,404]];for(let i=0;i<4;i++)face([A[i],A[i+1],B_[i+1],B_[i]].map(([u,v])=>[X(u),H+.03,Z(v)]),'#1d2023')}
  // steel joists and strip lights below
  for(let v=44;v<650;v+=86.5)beam([X(v>215&&v<404?204:66),H-.32,Z(v)],[X(v<520?348:285),H-.32,Z(v)],.14,.22,'#3a4152');
- for(const[i,[u,v]]of ST.entries()){if(!inDeck(X(u),Z(v)))continue;LB.push([X(u),2.4,Z(v),.40]);const a=[X(u)-.75,H-.26,Z(v)],b=[X(u)+.75,H-.26,Z(v)];beam(a,b,.10,.07,i%3?'#fff3da':'#ffffff',6)}
+ for(const[i,[u,v]]of ST.entries()){if(!inDeck(X(u),Z(v)))continue;if(!night)LB.push([X(u),2.4,Z(v),.40]);const a=[X(u)-.75,H-.26,Z(v)],b=[X(u)+.75,H-.26,Z(v)];beam(a,b,.10,.07,night&&i%2?'#3a3a40':i%3?'#fff3da':'#ffffff',night&&i%2?0:6)}
  wall([X(345),Z(532)],[X(345),Z(676)],4.38,4.95,'#5a1f1c');wall([X(345)-.04,Z(532)],[X(345)-.04,Z(676)],4.36,4.50,'#fff',5);wall([X(345)+.04,Z(532)],[X(345)+.04,Z(676)],4.36,4.50,'#fff',5);for(const v of[532,676])beam([X(345),0,Z(v)],[X(345),4.95,Z(v)],.18,.18,NAVY);
  for(const[u,v,u2,v2]of[[205,420,345,420]])beam([X(u),H-.42,Z(v)],[X(u2),H-.42,Z(v2)],.05,.16,'#fff',5)}
 {const g=new THREE.PlaneGeometry(67,59);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,conc);m.position.set(.5,0,.5);m.name='floor';scene.add(m)}
@@ -212,6 +219,7 @@ sign([X(906),Z(84)+.1],[X(962),Z(84)+.1],.75,4.35,640,680,(x,w,h)=>{x.fillStyle=
 sign([X(1010),Z(797)-.05],[X(952),Z(797)-.05],1.4,3.4,512,220,(x,w,h)=>{x.fillStyle='#fff';for(const o of[60,250]){x.beginPath();x.moveTo(o,20);x.lineTo(o+70,20);x.lineTo(o+160,110);x.lineTo(o+70,200);x.lineTo(o,200);x.lineTo(o+90,110);x.fill()}});
 for(const s of[0,1])sign(s?[X(329),Z(538)]:[X(309),Z(538)],s?[X(309),Z(538)]:[X(329),Z(538)],1.99,2.29,360,84,(x,w,h)=>{x.fillStyle='#f1efe9';x.fillRect(0,0,w,h);x.fillStyle='#17181c';x.font='900 58px '+F_;x.textAlign='center';x.fillText('PIT IN',w/2,63)});
 for(const q of signs)sign(...q);
+if(night)N8.glows(scene,[...night.filter(h=>h.t!=='strip').map(h=>[h.x,h.y+.02,h.z,.15,'#fff3da',1])]);
 // ---------- each frame: the nearest tubes are the ones the floor shows
 const srt=TB.map((t,i)=>i);let tick=0;
 return{bump:GR.bump,bare:GR.bare,segs,keep,U,tubes:TB,step(dt,cam,reach=1){U.time.value+=dt;keep.step(cam,reach,20);if(tick--<=0){tick=8;cam.getWorldDirection(va);for(const t of TB){const dx=t.x-cam.position.x,dz=t.z-cam.position.z,l=Math.hypot(dx,dz);t.d=l+(dx*va.x+dz*va.z<0?25:0)+Math.abs((t.a+t.b)/2-cam.position.y)*5}srt.sort((a,b)=>TB[a].d-TB[b].d);for(let i=0;i<NT;i++){const t=TB[srt[i]];U.tb.value[i].set(t.x,t.z,t.d<32?t.a:-99,t.b)}for(const q of LB){const dx=q[0]-cam.position.x,dz=q[2]-cam.position.z,l=Math.hypot(dx,dz);q.d=l+(dx*va.x+dz*va.z<0?40:0)+(q[1]<2.6&&cam.position.y>3?60:0)}LB.sort((a,b)=>a.d-b.d);for(let i=0;i<NL;i++)U.lb.value[i].set(...LB[i])}},inDeck}}

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Kart Attack</title>
-<meta name="claude:search" content="Kart Attack: a 3D browser kart time attack game with two real tracks, Clay Pigeon Raceway in a purple Honda cadet kart and TeamSport Bournemouth in an electric hire kart. Tilt, thumb or keyboard steering, sector times, medals, replays and a leaderboard for each track.">
+<meta name="claude:search" content="Kart Attack: a 3D browser kart time attack game with three real tracks, Clay Pigeon Raceway in a purple Honda cadet kart, TeamSport Bournemouth in an electric hire kart and South Coast Karting next to Bournemouth Airport, with day and night racing. Tilt, thumb or keyboard steering, sector times, medals, replays and a leaderboard for each track.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta name="description" content="Two real kart tracks against the clock: Clay Pigeon in Zach Service’s own kart, and TeamSport Bournemouth in an electric hire kart. Can you top the leaderboard?">
+<meta name="description" content="Three real kart tracks against the clock, by day or under the lights: Clay Pigeon, TeamSport Bournemouth and South Coast Karting. Can you top the leaderboard?">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Kart Attack">
-<meta property="og:description" content="Two real kart tracks against the clock: Clay Pigeon in Zach Service’s own kart, and TeamSport Bournemouth in an electric hire kart. Can you top the leaderboard?">
+<meta property="og:description" content="Three real kart tracks against the clock, by day or under the lights: Clay Pigeon, TeamSport Bournemouth and South Coast Karting. Can you top the leaderboard?">
 <meta property="og:url" content="https://benservice82-hub.github.io/zach-service-portfolio/clay/">
 <meta property="og:image" content="https://benservice82-hub.github.io/zach-service-portfolio/clay/data/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -187,7 +187,7 @@ body.still #menu *{animation:none!important}
 [data-big] #time{font-size:52px}[data-big] #sec{width:520px}[data-big] #sec>div{height:46px}[data-big] #sec span{font-size:15px}[data-big] #sec b{font-size:19px}[data-big] #sec em{font-size:13px}[data-big] #big{font-size:120px}[data-big] #big.small{font-size:46px}
 #hud .num,#hud #note,#hud .pad,#hud .lab,#hud #mph,#big{text-shadow:none;-webkit-text-stroke:3px #17111f;paint-order:stroke fill}#hud{text-shadow:none}#hud .bs{-webkit-text-stroke:0}@container (max-height:345px){#front{gap:7px}#front h1{font-size:clamp(26px,min(6.4cqw,13cqh),60px)}#menu #say{font-size:14px;line-height:1.3}#play{min-height:44px;font-size:24px}.two{gap:6px 8px}.two .plate{min-height:40px;font-size:15px;padding:0 12px}#drv{min-height:40px;margin-block:-5px;font-size:15px}#board.local #btop li{padding:4px 10px;font-size:16px}#board.local h2{margin-bottom:5px}#bdone{min-height:40px}#sets+.fs{display:none}}
 /* choosing the track: two picture plates, the one you are on edged in gold */
-#trk{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:calc(100% + 5cqw);min-width:0}#trk[hidden]{display:none}
+#trk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;width:calc(100% + 5cqw);min-width:0}#trk[hidden]{display:none}
 #trk button{position:relative;display:block;min-width:0;border:0;padding:0;margin:0;background:#2a2036;color:#fff;text-align:left;cursor:pointer;overflow:hidden;aspect-ratio:16/10.4;clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%)}
 #trk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;transition:transform .25s,filter .2s;filter:saturate(.7) brightness(.8)}
 #trk button::before{content:"";position:absolute;inset:auto 0 0;height:56%;background:#2f2442;clip-path:polygon(0 24%,100% 4%,100% 100%,0 100%);z-index:1;opacity:.94}
@@ -201,6 +201,11 @@ body.still #menu *{animation:none!important}
 @container (max-height:520px) and (min-aspect-ratio:1.15/1){#front h1{white-space:nowrap}#front h1 span{display:inline-block}#trk button{aspect-ratio:auto;height:clamp(76px,25cqh,112px)}#trk button::before{height:calc(100% - 22cqh + 10px);min-height:52px;max-height:58px}#menu #say{font-size:14px;line-height:1.25}}
 @container (max-height:345px){#trk button{height:60px}#trk b{font-size:12px;bottom:20px}#trk em{font-size:12px;bottom:5px}}
 @container (max-aspect-ratio:1.15/1){#trk{width:100%}#trk b{font-size:16px}#trk em{font-size:15px}#front h1 span{display:inline}}
+#tod{display:flex;gap:0;align-self:start;background:#1c1428cc;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}#tod[hidden]{display:none}
+#tod button{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 16px 0 13px;border:0;background:none;color:#cfc6e2;font:700 15px/1 "Barlow Semi Condensed",sans-serif;cursor:pointer}#tod svg{width:17px;height:17px;fill:currentColor;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#tod [aria-pressed=true]{background:var(--gold);color:#1d1329}#tod button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@container (max-height:520px) and (min-aspect-ratio:1.15/1){#tod:not([hidden])+#say{display:none}#tod button{min-height:38px}}
+@container (max-width:760px) and (max-height:520px) and (min-aspect-ratio:1.15/1){#trk{gap:7px;width:calc(100% + 7cqw)}#trk b,#trk em{left:6px;right:2px}#trk b{font-stretch:62%;text-overflow:clip}}
 [data-big] #trk{width:calc(100% + 40px)}[data-big] #trk b{font-size:17px}[data-big] #trk em{font-size:15px}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
@@ -219,7 +224,7 @@ body.still #menu *{animation:none!important}
   <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden role="img" aria-label="Brake pedal"><i></i></div><div id="go" class="pad" hidden role="img" aria-label="Throttle pedal"><i></i></div>
 </div>
 <div id="menu" hidden><div class="slab"><i></i></div><claude-share id="shr"></claude-share>
-  <section id="front"><h1 id="ttl"><span>Kart</span> <span>Attack</span></h1><div id="trk" role="group" aria-label="Choose a track"><button type="button" data-t="cp" data-g="Gold 39.500" aria-pressed="true"><img src="data/t-cp.jpg" alt="" width="480" height="270"><b>Clay Pigeon</b><em>Gold 39.500</em></button><button type="button" data-t="bm" data-g="Gold 30.200" aria-pressed="false"><img src="data/t-bm.jpg" alt="" width="480" height="270"><b>TeamSport Bournemouth</b><em>Gold 30.200</em></button></div><p id="say">Outdoors in a Honda Cadet 200. Warm the tyres on the out lap, then go for it.</p>
+  <section id="front"><h1 id="ttl"><span>Kart</span> <span>Attack</span></h1><div id="trk" role="group" aria-label="Choose a track"><button type="button" data-t="cp" data-g="Gold 39.500" aria-pressed="true"><img src="data/t-cp.jpg" alt="" width="480" height="270"><b>Clay Pigeon</b><em>Gold 39.500</em></button><button type="button" data-t="bm" data-g="Gold 30.200" aria-pressed="false"><img src="data/t-bm.jpg" alt="" width="480" height="270"><b>TeamSport Bournemouth</b><em>Gold 30.200</em></button><button type="button" data-t="sc" data-g="Gold 41.700" aria-pressed="false"><img src="data/t-sc.jpg" alt="" width="480" height="270"><b>South Coast Karting</b><em>Gold 41.700</em></button></div><div id="tod" role="group" aria-label="Time of day" hidden><button type="button" data-v="day" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.2 4.2l2.9 2.9M16.9 16.9l2.9 2.9M4.2 19.8l2.9-2.9M16.9 7.1l2.9-2.9"/></svg>Day</button><button type="button" data-v="night" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1z"/></svg>Night</button></div><p id="say">Outdoors in a Honda Cadet 200. Warm the tyres on the out lap, then go for it.</p>
   <button id="play" class="plate">Drive</button><div class="two"><button id="lead" class="plate">Fastest laps</button><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button><button id="home" class="plate" hidden>Main menu</button></div><button id="drv" type="button" hidden></button></section>
   <section id="who" hidden aria-labelledby="whoh"><h2 id="whoh">Who’s driving?</h2><form id="wform" autocomplete="off"><label for="wnick">Nickname</label><div class="wr"><input id="wnick" name="driver-nickname" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go"><button id="wgo" class="plate" type="submit">Drive</button></div><p id="wmsg" class="bad" role="alert"></p><div id="wold" role="group" aria-label="Drivers on this device"></div><p class="fine">This name goes on the leaderboard.</p><p class="fine fs" hidden>For full screen on an iPhone, do this first: tap Share, then Add to Home Screen, and open the game from there.</p></form></section>
   <section id="board" hidden aria-label="Leaderboard"><div id="bcols"><div id="blist"><h2 id="bh">Leaderboard</h2><ol id="btop"></ol><p id="bpos" aria-live="polite"></p></div>
@@ -239,11 +244,13 @@ const f=()=>{try{window.CLAY_CX??=new A();window.CLAY_CX.resume?.()}catch(e){}if
 if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the track. Tap for music'})();
 </script>
 <script>
-// Two tracks. It opens at the one picked last; ?c=bournemouth or ?c=clay goes straight to that one
-(()=>{const q=/[?&]c=(bournemouth|clay)\b/.exec(location.search)?.[1];let bm=q==='bournemouth';if(!q)try{bm=JSON.parse(localStorage.getItem('clay.track'))==='bm'}catch(e){}
-if(bm){document.getElementById('load').style.background='#17111f';const q=document.querySelector('#load picture');q.querySelector('source').srcset='data/bm-s.jpg';const i=q.querySelector('img');i.src='data/bm.jpg';i.alt='Inside TeamSport Bournemouth: the concrete floor, the barriers and the wooden upper deck';
-document.querySelector('#load h1 small').textContent='TeamSport Bournemouth';for(const b of trk.children)b.setAttribute('aria-pressed',b.dataset.t==='bm');say.innerHTML='Indoors in an electric hire kart. Turn and dab the brake to drift.'}
-const s=document.createElement('script');s.type='module';s.src=bm?'js/bm.js?v=e9eb07ff':'js/main.js?v=e9eb07ff';document.body.append(s)})();
+// Three tracks. It opens at the one picked last; ?c=clay, ?c=bournemouth or ?c=southcoast goes straight to that one
+(()=>{const T={bm:{q:'bournemouth',f:'js/bm.js?v=c6e66429',bg:'#17111f',p:'bm',n:'TeamSport Bournemouth',a:'Inside TeamSport Bournemouth: the concrete floor, the barriers and the wooden upper deck',s:'Indoors in an electric hire kart. Turn and dab the brake to drift.'},
+sc:{q:'southcoast',f:'js/sc.js?v=c6e66429',bg:'#17111f',p:'scs',n:'South Coast Karting',a:'A hire kart on the track at South Coast Karting under the tall curved floodlights, with a jet climbing away from the airport next door',s:'Outdoors in a hire kart, right next to the airport. Listen for the planes.'}};
+const q=/[?&]c=(bournemouth|clay|southcoast)\b/.exec(location.search)?.[1];let k='cp';if(q)k={bournemouth:'bm',southcoast:'sc'}[q]||'cp';else try{k=JSON.parse(localStorage.getItem('clay.track'))}catch(e){}
+const t=T[k];if(t){let nt=false;try{nt=JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){}if(nt)t.p=k==='bm'?'bmn':'scsn';document.getElementById('load').style.background=t.bg;const q=document.querySelector('#load picture');q.querySelector('source').srcset='data/'+t.p+'-s.jpg';const i=q.querySelector('img');i.src='data/'+t.p+'.jpg';i.alt=t.a;
+document.querySelector('#load h1 small').textContent=t.n;for(const b of trk.children)b.setAttribute('aria-pressed',b.dataset.t===k);say.textContent=t.s}
+const s=document.createElement('script');s.type='module';s.src=t?t.f:'js/main.js?v=c6e66429';document.body.append(s)})();
 </script>
 </body>
 </html>

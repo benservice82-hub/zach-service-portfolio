@@ -35,6 +35,7 @@ export class Sound{
         if(!(v>=1.2))return false;const gap=t-(this.hitAt??-9);if(gap<.35&&!(gap>.1&&v>this.hitV*1.6))return false;this.hitAt=t;this.hitV=v;
         const k=clamp((v-1.2)/9,0,1),g=.20+.20*k;this.note(150+40*k,t,.16+.08*k,g,'sine',45);
         const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='lowpass';f.frequency.value=500+900*k;e.gain.setValueAtTime(g*.7,t);e.gain.exponentialRampToValueAtTime(.001,t+.09+.05*k);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.16)}
+      else if(name==='bump'){const gap=t-(this.bumpAt??-9);if(gap<.11)return false;this.bumpAt=t;const g=Math.min(.16,.03+.075*v);this.note(92+Math.random()*30,t,.07,g,'sine',48);const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='bandpass';f.frequency.value=420+Math.random()*320;f.Q.value=1.1;e.gain.setValueAtTime(g*1.1,t);e.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.07)}   // a wheel dropping over a joint in the floor
       else if(name==='count')this.note(587,t,.16,.22,'square');
       else if(name==='go')this.note(1175,t,.42,.25,'square');
       else if(name==='lap'){this.note(784,t,.16,.30,'triangle');this.note(1175,t+.11,.30,.30,'triangle')}

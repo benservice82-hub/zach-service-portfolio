@@ -1,23 +1,23 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=13384305';
+import * as ART from './art.js?v=70f07fe4';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=13384305';
+import {Kart,GAME_KART,SURF} from './sim.js?v=70f07fe4';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=13384305';
-import {Sound,Music} from './sound.js?v=13384305';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=13384305';
-import {Tilt,RANGE} from './tilt.js?v=13384305';
-import {Quality,gfxPref} from './quality.js?v=13384305';
-import {hall} from './hall.js?v=13384305';import {Arcade} from './arcade.js?v=13384305';
-import {badName,cleanName,nameKey} from './board.js?v=13384305';
-import {firstGo} from './hint.js?v=13384305';
-import './scale.js?v=13384305';
+import {Track} from './track.js?v=70f07fe4';
+import {Sound,Music} from './sound.js?v=70f07fe4';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=70f07fe4';
+import {Tilt,RANGE} from './tilt.js?v=70f07fe4';
+import {Quality,gfxPref} from './quality.js?v=70f07fe4';
+import {hall} from './hall.js?v=70f07fe4';import {Arcade} from './arcade.js?v=70f07fe4';
+import {badName,cleanName,nameKey} from './board.js?v=70f07fe4';
+import {firstGo} from './hint.js?v=70f07fe4';
+import './scale.js?v=70f07fe4';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -50,7 +50,7 @@ catch(e){$('lmsg').textContent='The track didn’t load. Check your connection a
 const T=new Track(D),N=D.n,Gh=D.ghost;   // the line round the lap: it places a rolling start and drives the kart behind the menu
 
 // ---------- what is under a wheel ----------
-let hint=0,ctx=0;const gz=(x,y)=>T.at(D.z,T.find(x,y,ctx).i),slope=(x,y,d=.6)=>[(gz(x+d,y)-gz(x-d,y))/(2*d),(gz(x,y+d)-gz(x,y-d))/(2*d)],kerbAt=()=>0;
+let hint=0,ctx=0;const gz=(x,y)=>T.at(D.z,T.find(x,y,ctx).i),slope=(x,y,d=.6)=>[(gz(x+d,y)-gz(x-d,y))/(2*d),(gz(x,y+d)-gz(x,y-d))/(2*d)],kerbAt=(x,y,i)=>hl?hl.bump(x,y,D.ply[((Math.floor(i??hint)%N)+N)%N]):0;let hl=null;
 const surfAt=(x,y)=>{const i=((Math.round(T.find(x,y,hint).i)%N)+N)%N;return D.ply[i]?'ply':'floor'};
 let segs=[];const cell=new Map(),ck=(x,y)=>Math.floor(x/8)+','+Math.floor(y/8);
 const addSeg=s=>{segs.push(s);const n=Math.ceil(Math.hypot(s[2]-s[0],s[3]-s[1])/3)+1,put=new Set();for(let i=0;i<=n;i++)for(const dx of[-2,2])for(const dy of[-2,2])put.add(ck(lerp(s[0],s[2],i/n)+dx,lerp(s[1],s[3],i/n)+dy));for(const k of put)(cell.get(k)||cell.set(k,[]).get(k)).push(s)};
@@ -67,7 +67,7 @@ scene.add(new THREE.HemisphereLight('#d3dbff','#a3a0c4',1.85));
 const sun=new THREE.DirectionalLight('#fff0cf',2.05),sunDir=new THREE.Vector3(.38,.95,.26).normalize();sun.castShadow=true;const sunR=new THREE.Vector3(0,1,0).cross(sunDir).normalize(),sunU=sunDir.clone().cross(sunR).normalize();const sh=touch?18:36;Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:140});sun.shadow.mapSize.set(touch?1024:4096,touch?1024:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
 scene.userData.sky=new THREE.Object3D();const lamps=[],gname=o=>o.name||o.parent?.name||'';const lineBoard=()=>{};
 try{await document.fonts?.ready}catch{}
-const hl=hall({scene,J,T,D,touch});for(const q of hl.segs)addSeg(q);
+hl=hall({scene,J,T,D,touch});for(const q of hl.segs)addSeg(q);
 const side={reach:1,shade:18,extras(){},step(dt,cam){hl.step(dt,cam,this.reach)}};
 // karts
 const livery=new THREE.TextureLoader().load('data/biz.jpg');livery.flipY=false;livery.colorSpace=THREE.SRGBColorSpace;livery.anisotropy=touch?8:16;
@@ -218,10 +218,14 @@ let ft=0,beeped=0;const flash=s=>{const b=$('big');b.textContent=s;b.className='
 
 let acc=0;const H=1/480;
 // the tyres are the same from the first corner of the first lap to the last: nothing to warm up, nothing to wear out
+let jolt=0,lastH=null;const WX=[.475,.475,-.475,-.475],WY=[.43,-.43,.42,-.42];
+function ride(){const v=Math.hypot(K.vx,K.vy),c=Math.cos(K.yaw),s=Math.sin(K.yaw),h=WX.map((a,i)=>kerbAt(K.x+c*a-s*WY[i],K.y+s*a+c*WY[i],hint));let m=0,tw=0;if(lastH)for(let i=0;i<4;i++){const e=(h[i]-lastH[i])/(6*H);if(Math.abs(e)>Math.abs(m))m=e;tw+=e*(WY[i]>0?1:-1)}lastH=h;if(v<1.5){jolt*=.9;return}
+  const q=Math.min(1.6,Math.abs(m));jolt+=(q-jolt)*(q>jolt?.5:.045);if(q>.42){K.bd+=clamp(-tw*.10,-.22,.22);shake=Math.max(shake,Math.min(.30,.05+q*.11));if(m>.42&&hop<=0){hopV=Math.min(.48,.10+m*.20);hop=.001}if(q>.62)snd.cue('bump',q)}}
 function sim(dt){
   acc+=Math.min(dt,.15);let n=0;
   while(acc>=H){acc-=H;n++;read(H);if(n%6===1){ctx=hint;K.aim=T.heading((hint+3)%N);K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
     K.step(H,inp,surfAt);
+    if(n%6===2)ride();
     const f=T.find(K.x,K.y,hint);let d=f.i-hint;if(d>N/2)d-=N;if(d<-N/2)d+=N;hint=((f.i%N)+N)%N;const p0=prog;prog+=d;lapT+=H;if(lapOn&&prog>=0)mine.put(p0,prog,lapT,f.off);
     if(p0<0&&prog>=0&&!lapOn)line(clamp((prog)/Math.max(1e-4,d),0,1)*H);else if(p0<N&&prog>=N)line(clamp((prog-N)/Math.max(1e-4,d),0,1)*H);
     if(lapOn){while(sIdx<2&&prog>=D.sect[sIdx]*N){secs.push(lapT);const m=lapT-(sIdx?secs[sIdx-1]:0);secDone(sIdx,m);sIdx++}}
@@ -310,7 +314,7 @@ function frame(now){
   if(ft>0){ft-=dt;if(ft<=0)$('big').className='num'}
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
   if(mode==='menu')ART.artU.shine.value=0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
-  const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,K.surf.reduce((a,s)=>a+(s==='grass'?.35:s==='kerb'?.30:s==='conc'?.09:s==='dirt'?.16:s==='sausage'?.6:0),0)*(v>1?1:0),.3);
+  const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,run&&v>1?(K.surf[2]==='ply'?.05:.07+.34*hl.bare(K.x,K.y))+Math.min(.55,jolt*.42):0,.3);
   if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.123*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
   ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
@@ -431,7 +435,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=13384305'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=70f07fe4'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

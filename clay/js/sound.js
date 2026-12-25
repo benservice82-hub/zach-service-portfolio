@@ -68,7 +68,7 @@ export class Sound{
         for(const q of A){const w=q===a?Math.cos(m*Math.PI/2):q===b?Math.sin(m*Math.PI/2):0;q.g.gain.setTargetAtTime(w*kg,t,.03);q.o.playbackRate.setTargetAtTime(clamp(r/q.rpm,.5,1.8),t,.02)}}
       this.eg.gain.setTargetAtTime(.62+.42*T,t,k);this.lp.frequency.setTargetAtTime((x.ob?5200:7500)*(.42+.58*T)*(this.soft||1)+r*.2*(this.soft||1),t,k)}
     if(this.mo){const h=Math.max(0,rpm)/60,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.2,q=clamp(v/12,0,1.15);this.jt=(this.jt||0)*.90+(Math.random()-.5)*.011;const wb=this.wb?.[0]||0,h2=h*(1+this.jt+wb*.24);for(const m of this.mo)m.o.frequency.setTargetAtTime(Math.max(1,h2*m.k),t,.018);this.mg.gain.setTargetAtTime(clamp(v/2.5,0,1)*(.24+.29*T)*(.75+.25*q)*clamp(1+this.jt*14+wb*1.6,.6,1.4),t,.05);this.mf.frequency.setTargetAtTime(900+1300*T+v*45,t,.06);
-      this.hum.g.gain.setTargetAtTime(.50*q*(.55+rough*4.2),t,.05);this.hum.F.frequency.setTargetAtTime(150+v*11,t,.06);this.hu2.g.gain.setTargetAtTime(.80*q*(.45+rough*4.5),t,.05)}
+      this.hum.g.gain.setTargetAtTime(.10*q*(.55+rough*4.2),t,.05);this.hum.F.frequency.setTargetAtTime(150+v*11,t,.06);this.hu2.g.gain.setTargetAtTime(.16*q*(.45+rough*4.5),t,.05)}
     if(this.sp){this.sp.g.gain.setTargetAtTime(live?.10*clamp(v/18,0,1.1)*(1+(x.pud||0)*1.2):0,t,.06);this.sp.F.frequency.setTargetAtTime(1100+v*55,t,.1)}
     const sl=Math.min(1,x.slide||0)*(this.raining?.35:1);if(this.sqs){const dt=clamp(t-(this.wt??t),0,.05),W=this.wb;this.wt=t;const st=clamp(x.st||0,0,1),sp=clamp((v-2.5)/8,0,1.15),q=clamp((st*sp-.14)/.62+sl*sp*.30-.04,0,1);
         // how fast, how much lock, and a little for how far the back hangs out; and it comes and goes through a corner
@@ -81,7 +81,7 @@ export class Sound{
     for(let i=0;i<3;i++){if(Math.random()<[.05,.03,.02][i])this.gt[i]=Math.random();this.gust[i]+=(this.gt[i]-this.gust[i])*[.14,.06,.05][i]}
     if(!this.mo){const q=clamp((v-6)/18.5,0,1.15),q2=q*q,near=x.ob?1.25:1;this.w1.g.gain.setTargetAtTime(.40*q2*(.55+.75*this.gust[0])*near,t,.06);this.w1.F.frequency.setTargetAtTime(190+v*13,t,k);this.w2.g.gain.setTargetAtTime(.21*q2*(.6+.6*this.gust[1])*near,t,.08);this.w2.F.frequency.setTargetAtTime(480+v*34+220*this.gust[1],t,.1);this.w3.g.gain.setTargetAtTime(.055*q2*q*(.3+this.gust[2])*near,t,.1);this.w3.F.frequency.setTargetAtTime(1500+v*42+350*this.gust[2],t,.12)}
     this.ko.frequency.setTargetAtTime(clamp(v/.26,14,110),t,.02);this.kg.gain.setTargetAtTime(.34*(x.kerb||0)*Math.min(1,v/7),t,.02);
-    this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*.5,t,k);this.wet.gain.setTargetAtTime(.22+.10*(x.wall||0),t,.1);
+    this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*(this.mo?.10:.5),t,k);this.wet.gain.setTargetAtTime(.22+.10*(x.wall||0),t,.1);
     this.out.gain.setTargetAtTime(live&&this.on?(this.mo?1.1:.85):0,t,.06);
   }
 }

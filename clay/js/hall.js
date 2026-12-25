@@ -1,11 +1,11 @@
 // TeamSport Bournemouth: the building, the floor, the wooden upper deck and everything that stands in them. Measured from TeamSport's own walk round the
 // track. Plan units are survey steps, sixteen to nearly a metre; m() turns them into metres. All of it is drawn here from numbers, with plain lettering.
 import * as THREE from 'three';
-import {Pool,keeper} from './lod.js?v=3b7f5e1e';
-import {ground} from './floor.js?v=3b7f5e1e';
-import {dress} from './pits.js?v=3b7f5e1e';
-import * as N8 from './night.js?v=3b7f5e1e';
-import {cafe} from './cafe.js?v=3b7f5e1e';
+import {Pool,keeper} from './lod.js?v=0c1c553b';
+import {ground} from './floor.js?v=0c1c553b';
+import {dress} from './pits.js?v=0c1c553b';
+import * as N8 from './night.js?v=0c1c553b';
+import {cafe} from './cafe.js?v=0c1c553b';
 // night: null by day, else the lamps that are lit (from data/bm-lamps.json)
 export function hall({scene,J,T,D,touch,night=null,LM=[]}){
 const k=J.k,H=J.H,N=D.n,X=u=>u*k-36,Z=v=>v*k-25,rr=(u,v)=>[u*.9945+v*.1044,v*.9945-u*.1044],C=c=>new THREE.Color(c),clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;

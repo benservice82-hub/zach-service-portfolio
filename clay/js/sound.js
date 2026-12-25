@@ -22,8 +22,10 @@ export class Sound{
     // the drumming of a ribbed kerb under the tyres
     {const o=this.ko=cx.createOscillator();o.type='sawtooth';o.frequency.value=40;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=260;f.Q.value=1.2;const g=this.kg=cx.createGain();g.gain.value=0;o.connect(f);f.connect(g);g.connect(out);o.start()}
     if(this.J)this.engine();
-    // an electric kart: the motor's whine and its harmonics, the chain, and tyres on a hard floor in a tin-roofed hall
-    if(this.electric){this.wet.gain.value=.4;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;f.Q.value=.8;const g=this.mg=cx.createGain();g.gain.value=0;f.connect(g);g.connect(out);g.connect(cv);this.mf=f;this.mo=[[1,'sawtooth',.16],[8,'triangle',.20],[16,'sine',.07],[24,'sine',.035],[3.98,'square',.025]].map(([k,t,a])=>{const o=cx.createOscillator(),e=cx.createGain();o.type=t;o.frequency.value=20;e.gain.value=a;o.connect(e);e.connect(f);o.start();return{k,o,e}});this.hum=nz('bandpass',260,1.1,1)}
+    // an electric kart: one thin clean whine, about 80 Hz for every metre a second (measured from Ben's onboard film), and tyres on a hard floor in a tin-roofed hall
+    if(this.electric){this.wet.gain.value=.4;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=4200;f.Q.value=.3;const g=this.mg=cx.createGain();g.gain.value=0;f.connect(g);g.connect(out);g.connect(cv);this.mf=f;this.mo=[[8.8,'sine',.19],[17.6,'sine',.014],[44,'sine',.004]].map(([k,t,a])=>{const o=cx.createOscillator(),e=cx.createGain();o.type=t;o.frequency.value=20;e.gain.value=a;o.connect(e);e.connect(f);o.start();return{k,o,e}});this.hum=nz('bandpass',260,1.1,1);
+      // tyre squeal as it sounds at Bournemouth: a rough band around 2 kHz with a wavering note in it
+      this.s1=nz('bandpass',2100,5,1);this.s2=nz('bandpass',2250,16,1);const o=this.so=cx.createOscillator(),e=this.sg=cx.createGain();o.type='triangle';o.frequency.value=2050;e.gain.value=0;o.connect(e);e.connect(out);e.connect(cv);o.start()}
   }
   // Event sounds, 16-bit arcade style: cue('count'|'go'|'lap'|'best'|'grand'|'void'|'tick') or cue('hit',speed into the wall in m/s).
   // Silent with Sound off or before a tap has unlocked the audio, and it never throws. Returns true when something was played.
@@ -53,15 +55,15 @@ export class Sound{
       for(const K of['on','off']){const A=this.loops.filter(q=>q.k===K),kg=K==='on'?Math.sqrt(clamp(T*1.15,0,1)):Math.sqrt(1-clamp(T*1.15,0,1));let j=0;while(j<A.length-2&&r>A[j+1].rpm)j++;const a=A[j],b=A[j+1],m=clamp((r-a.rpm)/(b.rpm-a.rpm),0,1);
         for(const q of A){const w=q===a?Math.cos(m*Math.PI/2):q===b?Math.sin(m*Math.PI/2):0;q.g.gain.setTargetAtTime(w*kg,t,.03);q.o.playbackRate.setTargetAtTime(clamp(r/q.rpm,.5,1.8),t,.02)}}
       this.eg.gain.setTargetAtTime(.62+.42*T,t,k);this.lp.frequency.setTargetAtTime((x.ob?5200:7500)*(.42+.58*T)+r*.2,t,k)}
-    if(this.mo){const h=Math.max(0,rpm)/60,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.2;for(const m of this.mo)m.o.frequency.setTargetAtTime(Math.max(1,h*m.k),t,.03);this.mg.gain.setTargetAtTime(clamp(v/3,0,1)*(.34+.62*T),t,.05);this.mf.frequency.setTargetAtTime(700+h*9+1500*T,t,.05);this.hum.g.gain.setTargetAtTime(.26*clamp(v/12,0,1.1),t,.06);this.hum.F.frequency.setTargetAtTime(170+v*22,t,.06)}
-    const sl=Math.min(1,x.slide||0);this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.17*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
+    if(this.mo){const h=Math.max(0,rpm)/60,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.2;for(const m of this.mo)m.o.frequency.setTargetAtTime(Math.max(1,h*m.k),t,.03);this.mg.gain.setTargetAtTime(clamp(v/2.5,0,1)*(.34+.40*T)*(.7+.3*clamp(v/12,0,1)),t,.05);this.hum.g.gain.setTargetAtTime(.03*clamp(v/12,0,1.1),t,.06);this.hum.F.frequency.setTargetAtTime(600+v*30,t,.06)}
+    const sl=Math.min(1,x.slide||0);if(this.so){const q=clamp((sl-.12)/.6,0,1)*clamp((v-2.5)/4,0,1),w=Math.random()-.5,f=1850+v*28+sl*140;this.s1.g.gain.setTargetAtTime(.34*q*(.75+.5*Math.random()),t,.03);this.s1.F.frequency.setTargetAtTime(f,t,.05);this.s2.g.gain.setTargetAtTime(.55*q*(.5+Math.random()),t,.03);this.s2.F.frequency.setTargetAtTime(f*1.08+w*260,t,.025);this.sg.gain.setTargetAtTime(.030*q*(.3+1.1*Math.random()),t,.03);this.so.frequency.setTargetAtTime(f*.98+w*210,t,.02)}else this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);if(!this.so)this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.17*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
     this.ty.g.gain.setTargetAtTime(Math.min(.14,Math.max(0,slip-.75)*.25)*Math.min(1,v/8),t,k);this.ty.F.frequency.setTargetAtTime(620+v*14,t,k);
     // gusts wander: each layer drifts towards a new strength every so often
     for(let i=0;i<3;i++){if(Math.random()<[.05,.03,.02][i])this.gt[i]=Math.random();this.gust[i]+=(this.gt[i]-this.gust[i])*[.14,.06,.05][i]}
     const q=clamp((v-6)/18.5,0,1.15),q2=q*q,near=x.ob?1.25:1;this.w1.g.gain.setTargetAtTime(.40*q2*(.55+.75*this.gust[0])*near,t,.06);this.w1.F.frequency.setTargetAtTime(190+v*13,t,k);this.w2.g.gain.setTargetAtTime(.21*q2*(.6+.6*this.gust[1])*near,t,.08);this.w2.F.frequency.setTargetAtTime(480+v*34+220*this.gust[1],t,.1);this.w3.g.gain.setTargetAtTime(.055*q2*q*(.3+this.gust[2])*near,t,.1);this.w3.F.frequency.setTargetAtTime(1500+v*42+350*this.gust[2],t,.12);
     this.ko.frequency.setTargetAtTime(clamp(v/.26,14,110),t,.02);this.kg.gain.setTargetAtTime(.34*(x.kerb||0)*Math.min(1,v/7),t,.02);
     this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*.5,t,k);this.wet.gain.setTargetAtTime(.22+.10*(x.wall||0),t,.1);
-    this.out.gain.setTargetAtTime(live&&this.on?.85:0,t,.06);
+    this.out.gain.setTargetAtTime(live&&this.on?(this.mo?.62:.85):0,t,.06);
   }
 }
 

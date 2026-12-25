@@ -1,23 +1,23 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=c5ccc79b';
+import * as ART from './art.js?v=13384305';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=c5ccc79b';
+import {Kart,GAME_KART,SURF} from './sim.js?v=13384305';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
-const BIZ={...GAME_KART,m:182,L:1.06,f:.434,h:.21,tf:1,tr:1.01,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
+const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=c5ccc79b';
-import {Sound,Music} from './sound.js?v=c5ccc79b';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=c5ccc79b';
-import {Tilt,RANGE} from './tilt.js?v=c5ccc79b';
-import {Quality,gfxPref} from './quality.js?v=c5ccc79b';
-import {hall} from './hall.js?v=c5ccc79b';import {Arcade} from './arcade.js?v=c5ccc79b';
-import {badName,cleanName,nameKey} from './board.js?v=c5ccc79b';
-import {firstGo} from './hint.js?v=c5ccc79b';
-import './scale.js?v=c5ccc79b';
+import {Track} from './track.js?v=13384305';
+import {Sound,Music} from './sound.js?v=13384305';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=13384305';
+import {Tilt,RANGE} from './tilt.js?v=13384305';
+import {Quality,gfxPref} from './quality.js?v=13384305';
+import {hall} from './hall.js?v=13384305';import {Arcade} from './arcade.js?v=13384305';
+import {badName,cleanName,nameKey} from './board.js?v=13384305';
+import {firstGo} from './hint.js?v=13384305';
+import './scale.js?v=13384305';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -92,7 +92,7 @@ uniform float wh;uniform vec3 wc;uniform mat4 ub[4];
 vec3 turn(vec3 v,float a){vec3 k=vec3(${AX.x},${AX.y},0.);return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}
 vec4 bone(vec3 p){float s=p.z<0.?-1.:1.;vec3 e=vec3(${AR.E.map(v=>v.toFixed(4)).join()}),n=vec3(${AR.nE.map(v=>v.toFixed(4)).join()}),w=vec3(${AR.W.map(v=>v.toFixed(4)).join()}),d=vec3(${AR.dF.map(v=>v.toFixed(4)).join()});e.z*=s;n.z*=s;w.z*=s;d.z*=s;return vec4(smoothstep(-.012,.012,dot(p-e,n)),smoothstep(-.022,.004,dot(p-w,d)),s,0.);}`).replace('#include <beginnormal_vertex>','vec4 bw=bone(position);int bi=bw.z<0.?0:2;vec3 objectNormal=normalize(mix(mix(mat3(ub[bi])*normal,mat3(ub[bi+1])*normal,bw.x),turn(normal,wh),bw.y));').replace('#include <begin_vertex>',`${'' /* the shadow pass has no normals, so it works the bones out again */}vec4 bv=bone(position);int bj=bv.z<0.?0:2;vec3 transformed=mix(mix((ub[bj]*vec4(position,1.)).xyz,(ub[bj+1]*vec4(position,1.)).xyz,bv.x),wc+turn(position-wc,wh),bv.y);`)};
     o.material=o.material.clone();o.material.onBeforeCompile=bend;const gk='arms'+(ghost?1:0);o.material.customProgramCacheKey=()=>gk;o.frustumCulled=false;if(!ghost){const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=bend;d.customProgramCacheKey=()=>'armsd';o.customDepthMaterial=d}});
-  for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms','dash'])p[n]=g.getObjectByName(n);const root=new THREE.Group(),tilt=new THREE.Group();tilt.add(g);root.add(tilt);root.userData={p,tilt,wh,arm:AR,roll:0,spin:0};for(const n of['wheel_fl','wheel_fr'])p[n].rotation.order='YZX';scene.add(root);return root};
+  for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms','dash'])p[n]=g.getObjectByName(n);const root=new THREE.Group(),tilt=new THREE.Group();g.position.x=.19;tilt.add(g);root.add(tilt);root.userData={p,tilt,wh,arm:AR,roll:0,spin:0};for(const n of['wheel_fl','wheel_fr'])p[n].rotation.order='YZX';scene.add(root);return root};
 const me=mkKart(false);
 let artSeg=0;if(ARTON){me.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial){const m=o.material,h={};m.color.getHSL(h);o.userData.dark=!m.map&&!m.vertexColors&&h.l<.12}});{const P=me.userData.p;me.traverse(o=>{if(o.isMesh&&o.material.vertexColors)o.userData.gloss=o.material.customProgramCacheKey()==='ink1'?2:0});for(const k of['driver','arms'])P[k].traverse(o=>{if(o.isMesh)o.userData.gloss=5});P.steer.traverse(o=>{if(o.isMesh&&o.material.map)o.userData.gloss=5});for(const k of['wheel_fl','wheel_fr','axle_r'])P[k].traverse(o=>{if(o.isMesh&&!o.userData.gloss)o.userData.gloss=4});P.head.traverse(o=>{if(o.isMesh&&o.material.map)o.userData.gloss=3})}artSeg=ART.illustrate(me,me.userData.p,touch);me.add(ART.pool())}
 // your own best lap, driving with you: a see-through gold kart. It thins out as you get close, so it never hides the corner
@@ -101,7 +101,7 @@ function ghostLap(dt,run){const L=opt.ghost&&run&&lapOn&&prog>=0&&lapT>0?mine.L:
   if(!ghost){ghost=mkKart(true);ghost.traverse(o=>{if(o.isMesh&&!gMat.includes(o.material))gMat.push(o.material)});ghost.userData.p.dash.visible=false}
   const s=gIdx(Math.min(lapT,L.T-.001),L),p=T.pos(s,T.at(L.o,s)),v=T.at(L.v,s),i=Math.floor(s),f=((i%N)+N)%N,y0=L.y[f],h=y0+wrapA(L.y[(f+1)%N]-y0)*(s-i),a=T.pos(s-2,T.at(L.o,s-2)),b=T.pos(s+2,T.at(L.o,s+2)),c=T.pos(s+4,T.at(L.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),k=wrapA(Math.atan2(c.y-p.y,c.x-p.x)-h0)/(2*T.ds);
   if(!Number.isFinite(p.x+p.y+h+v)){ghost.visible=false;return}
-  pose(ghost,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.14,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});
+  pose(ghost,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.123,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});
   const d=Math.hypot(cam.position.x-p.x,cam.position.z+p.y),e=Math.hypot(K.x-p.x,K.y-p.y),o=.62*clamp((d-1.6)/2.6,0,1)*clamp((e-.5)/2.2,0,1);ghost.visible=o>.02;for(const m of gMat){m.opacity=o;m.depthWrite=o>.4}}
 // live dash on the wheel
 const dc=document.createElement('canvas');dc.width=256;dc.height=150;const dx2=dc.getContext('2d'),dt2=new THREE.CanvasTexture(dc);dt2.flipY=false;dt2.colorSpace=THREE.SRGBColorSpace;{const d=me.userData.p.dash,m=d.isMesh?d:d.children[0];m.material=new THREE.MeshBasicMaterial({map:dt2});m.castShadow=false}
@@ -230,11 +230,15 @@ function sim(dt){
   }
   const slow=Math.hypot(K.vx,K.vy)<1.2&&(inp.thr>.5);stuck=slow?stuck+dt:0;if(stuck>.7&&stuck-dt<=.7)note('<span>Hold the brake to back up</span>',4);if(stuck>6){stuck=0;rescue()}
 }
-// the boards give a little, so a brush costs speed and a square hit costs a lot. Only what stands on the floor you are on can be touched
+// the boards are slippery: the kart slides along them and keeps its speed, and a nose stuck in one is turned along the track. Only what stands on the floor you are on can be touched
 let rub=0;function hit(){
   const S=cell.get(ck(K.x,K.y)),lv=D.mask[Math.floor(hint)%N];rub*=.9;if(!S)return;const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw);
-  for(const s of S)if(s[4]&lv)for(const q of[.36,-.27]){const px=K.x+cs*q,py=K.y+sn*q,dx=s[2]-s[0],dy=s[3]-s[1],t=clamp(((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy),0,1),nx=px-s[0]-dx*t,ny=py-s[1]-dy*t,d=Math.hypot(nx,ny),r=.695;
-    if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);let wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;const vn=wx*ux+wy*uy;if(vn<0){rub=1;snd.cue('hit',-vn);const tx=wx-vn*ux,ty=wy-vn*uy,fr=Math.max(.72,1-.004-.034*Math.abs(vn));wx=tx*fr-ux*vn*.16;wy=ty*fr-uy*vn*.16;K.vx=wx*cs+wy*sn;K.vy=-wx*sn+wy*cs;if(inp.thr>.3&&Math.hypot(wx,wy)<3)K.yaw+=wrapA(T.heading((hint+4)%N)-K.yaw)*.016;shake=Math.min(.5,Math.abs(vn)*.07)}}}
+  for(const s of S)if(s[4]&lv)for(const q of[.335,-.11]){const px=K.x+cs*q,py=K.y+sn*q,dx=s[2]-s[0],dy=s[3]-s[1],t=clamp(((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy),0,1),nx=px-s[0]-dx*t,ny=py-s[1]-dy*t,d=Math.hypot(nx,ny),r=.60;
+    if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);let wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;const vn=wx*ux+wy*uy;if(vn<0){rub=1;snd.cue('hit',-vn);
+      if(K.rev){wx-=vn*1.08*ux;wy-=vn*1.08*uy}
+      else{const V=Math.hypot(wx,wy),h=T.heading((hint+3)%N),t0=-uy*wx+ux*wy,g=(Math.abs(t0)>.45*V?t0:-uy*Math.cos(h)+ux*Math.sin(h))<0?-1:1,sp=Math.max(Math.abs(t0)*.998,V*.80,inp.thr>.1?2.4:0),ax=-uy*g,ay=ux*g,push=Math.min(.5,-vn*.06);wx=ax*sp+ux*push;wy=ay*sp+uy*push;   // along the boards, whichever way round the lap goes
+        if(q>0){const e=wrapA(Math.atan2(ay,ax)-K.yaw);K.yaw+=e*(Math.abs(e)>1.1?.22:.05+.05*Math.min(1,-vn/4))}}
+      {const c2=Math.cos(K.yaw),s2=Math.sin(K.yaw);K.vx=wx*c2+wy*s2;K.vy=-wx*s2+wy*c2}shake=Math.min(.5,Math.abs(vn)*.07)}}}
 }
 
 // ---------- marks on the road, smoke, dust ----------
@@ -249,12 +253,12 @@ const puffs=new THREE.InstancedMesh(puffG,new THREE.MeshLambertMaterial({color:'
 let pi_=0,pT=0;const puff=(x,y,h,vx,vy,vh,size,L,col,grow=1)=>{pf[pi_]={t:0,L,x,y,h,vx,vy,vh,size,grow,r:Math.random()*6};puffs.setColorAt(pi_,c3.set(col));puffs.instanceColor.needsUpdate=true;pi_=(pi_+1)%PF};
 const rnd=a=>(Math.random()-.5)*a;
 function effects(dt,run){ctx=hint;
-  if(run&&mode==='run'&&cnt<=0){const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw),X=[.60,.60,-.46,-.46],Y=[.50,-.50,.505,-.505],v=Math.hypot(K.vx,K.vy),wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;pT+=dt;const go=pT>.026;if(go)pT=0;
+  if(run&&mode==='run'&&cnt<=0){const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw),X=[.475,.475,-.475,-.475],Y=[.43,-.43,.42,-.42],v=Math.hypot(K.vx,K.vy),wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;pT+=dt;const go=pT>.026;if(go)pT=0;
     for(let i=0;i<4;i++){const x=K.x+cs*X[i]-sn*Y[i],y=K.y+sn*X[i]+cs*Y[i],g=K.surf[i]==='grass',rear=i>1,sl=rear?Math.max(K.slide*clamp(Math.abs(K.beta)*5-.3,0,1),K.lock>.10&&K.brk>.3?K.lock*3.5:0):clamp((K.slip[i]-1.5)*.5,0,.6);
       mark(i,x,y,v>2&&(g||sl>.22)&&K.surf[i]!=='dirt',g?'#5b5a2c':sl>.6?'#26242e':'#3a3844',rear?.19:.12);
       if(!go||v<3)continue;
       if(g){if(Math.random()<.75)puff(x,y,.06,wx*.25+rnd(2),wy*.25+rnd(2),1.2+Math.random()*1.6,.05+Math.random()*.05,.5,Math.random()<.5?'#7a6238':'#5f9a34',.2);if(Math.random()<.3)puff(x,y,.12,wx*.15+rnd(1),wy*.15+rnd(1),.5,.06,.5,'#cbb98a',1.7)}
-      else if(rear&&sl>.3&&Math.random()<.35+sl*.6)puff(x-cs*.12,y-sn*.12,.09,wx*.18+rnd(1.3),wy*.18+rnd(1.3),.45+Math.random()*.5,.036+sl*.028+Math.random()*.028,.35+sl*.35,sl>.65?'#ffffff':'#e4e6ef',1.9);
+      else if(false)puff(x-cs*.12,y-sn*.12,.09,wx*.18+rnd(1.3),wy*.18+rnd(1.3),.45+Math.random()*.5,.036+sl*.028+Math.random()*.028,.35+sl*.35,sl>.65?'#ffffff':'#e4e6ef',1.9);
       else if(K.surf[i]==='dirt'&&v>5&&Math.random()<.55)puff(x,y,.06,wx*.22+rnd(1.4),wy*.22+rnd(1.4),.5+Math.random()*.5,.055,.55,Math.random()<.5?'#c2a883':'#a98d68',1.9);
       else if(K.surf[i]==='conc'&&v>9&&Math.random()<.12)puff(x,y,.05,wx*.3+rnd(1),wy*.3+rnd(1),.4,.06,.4,'#d8cdb9',2)}}
   let any=false;for(let i=0;i<PF;i++){const p=pf[i];if(p.t>p.L*.86){if(p.t<9){p.t=9;o3.position.set(0,-99,0);o3.scale.setScalar(.001);o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);any=true}continue}p.t+=dt;const k=p.t/p.L;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.max(.03,p.h+p.vh*dt);if(p.grow<.5)p.vh-=7*dt;else{p.vx*=1-2*dt;p.vy*=1-2*dt}
@@ -272,12 +276,12 @@ let mside=1,fovS=62,pull=0,bank=0,clock2=0;
 const hd={x:0,y:0,p:0,b:0,s:0,h:0};let runT=0,gA=0,gC=0,hop=0,hopV=0,snapCam=true,cy=0,rSm=0,stS=0,shake=0,camS={x:0,y:0},fpsT=0,fpsN=0;
 // the inside front only picks up when the kart is loaded right up AND the wheel is well turned into the corner: about 25 mm at the very most
 const JACK=.027;
-function pose(g,x,y,yaw,o){ctx=o.hint;const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,b)=>gz(x+c*a-s*b,y+s*a+c*b),W=(k,a,b)=>{const X=x+c*a-s*b,Y=y+s*a+c*b,z=kerbAt(X,Y,o.hint);u.kz??=[0,0,0,0];return P(a,b)+(u.kz[k]+=(z-u.kz[k])*.6)},w0=W(0,.60,.50),w1=W(1,.60,-.50),w2=W(2,-.46,.505),w3=W(3,-.46,-.505),f=(w0+w1)/2,b=(w2+w3)/2,sl=((w0+w2)-(w1+w3))/2.01;u.rs=((w0-w1)-(w2-w3))/4;u.gy=b+(f-b)*.42;u.sf=(f-b)/1.06;u.sl=sl;g.rotation.order='YZX';g.position.set(x,u.gy+(o.h||0),-y);g.rotation.set(Math.atan(sl),yaw,Math.atan(u.sf))}p.wheel_fl.rotation.y=p.wheel_fr.rotation.y=o.st;for(const k of['steer','dash']){p[k].rotation.set(0,0,0);p[k].rotateOnAxis(AX,-o.st*3)}u.wh.value=-o.st*3;u.arm.set(u.wh.value);u.spin-=o.spin;p.axle_r.rotation.z=u.spin*.98;p.wheel_fl.rotation.z=p.wheel_fr.rotation.z=u.spin;u.roll=lerp(u.roll,o.ay,o.k);u.pit=lerp(u.pit||0,o.ax,.2);
+function pose(g,x,y,yaw,o){ctx=o.hint;const u=g.userData,p=u.p;{const c=Math.cos(yaw),s=Math.sin(yaw),P=(a,b)=>gz(x+c*a-s*b,y+s*a+c*b),W=(k,a,b)=>{const X=x+c*a-s*b,Y=y+s*a+c*b,z=kerbAt(X,Y,o.hint);u.kz??=[0,0,0,0];return P(a,b)+(u.kz[k]+=(z-u.kz[k])*.6)},w0=W(0,.475,.43),w1=W(1,.475,-.43),w2=W(2,-.475,.42),w3=W(3,-.475,-.42),f=(w0+w1)/2,b=(w2+w3)/2,sl=((w0+w2)-(w1+w3))/1.70;u.rs=((w0-w1)-(w2-w3))/4;u.gy=b+(f-b)*.42;u.sf=(f-b)/.95;u.sl=sl;g.rotation.order='YZX';g.position.set(x,u.gy+(o.h||0),-y);g.rotation.set(Math.atan(sl),yaw,Math.atan(u.sf))}p.wheel_fl.rotation.y=p.wheel_fr.rotation.y=o.st;for(const k of['steer','dash']){p[k].rotation.set(0,0,0);p[k].rotateOnAxis(AX,-o.st*3)}u.wh.value=-o.st*3;u.arm.set(u.wh.value);u.spin-=o.spin;p.axle_r.rotation.z=u.spin*.98;p.wheel_fl.rotation.z=p.wheel_fr.rotation.z=u.spin;u.roll=lerp(u.roll,o.ay,o.k);u.pit=lerp(u.pit||0,o.ax,.2);
   // the axle stays on the road; the frame twists forward of it, so the outside front takes the weight and the inside front picks up. Braking squats the nose, power the tail
   {const g=u.roll/9.81,q=Math.abs(g),sm=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},jw=Math.sign(g)*JACK*sm(q,1.25,1.55)*sm(o.st*Math.sign(g),.09,.25);u.jk=lerp(u.jk||0,jw,.16);u.tw=lerp(u.tw||0,clamp(Math.sign(g)*q*.011+(o.hopy||0),-.03,.03),.22);const F=u.tw+u.jk*.5,B=F*.62,ho=.46;
    u.tilt.rotation.x=B;u.tilt.rotation.z=u.pit*.0032;u.tilt.position.y=Math.abs(B)*.30;
    // wheels: put each back where the road is, whatever the frame is doing. Left is -z in the model
-   const L=p.wheel_fl,Rr=p.wheel_fr,A=p.axle_r;L.userData.y??=L.position.y;Rr.userData.y??=Rr.position.y;A.userData.y??=A.position.y;const nose=.60*u.tilt.rotation.z,tail=-.46*u.tilt.rotation.z,up=u.tilt.position.y;
+   const L=p.wheel_fl,Rr=p.wheel_fr,A=p.axle_r;L.userData.y??=L.position.y;Rr.userData.y??=Rr.position.y;A.userData.y??=A.position.y;const nose=.475*u.tilt.rotation.z,tail=-.475*u.tilt.rotation.z,up=u.tilt.position.y;
    const lift=s=>Math.max(0,s*u.jk)*2*ho,body=s=>s*Math.sin(B)*ho+nose+up;L.position.y=L.userData.y+lift(1)-body(1)+u.rs;Rr.position.y=Rr.userData.y+lift(-1)-body(-1)-u.rs;A.position.y=A.userData.y-tail-up;A.rotation.x=-B-u.rs/.49;
    // lean: the front wheels lie over with the lock, as the kingpins are raked back
    L.rotation.x=Rr.rotation.x=-B-o.st*.16;u.lift=lift(Math.sign(F)||1)}
@@ -286,7 +290,7 @@ function pose(g,x,y,yaw,o){ctx=o.hint;const u=g.userData,p=u.p;{const c=Math.cos
 let replay=null;
 function menuLap(dt){const g=replay?replay.g:Gh,s=gIdx(replay?replay.t:clock,g),p=T.pos(s,T.at(g.o,s)),a=T.pos(s-2,T.at(g.o,s-2)),b=T.pos(s+2,T.at(g.o,s+2)),e=T.pos(s+4,T.at(g.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(g.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h0)/(2*T.ds);
   let h=h0;if(g.y){const i=Math.floor(s),f=((i%N)+N)%N,y0=g.y[f],y1=g.y[(f+1)%N],q=y0+wrapA(y1-y0)*(s-i);if(q===q)h=q}
-  pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.14,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});return{x:p.x,y:p.y,h,v,s}}
+  pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.123,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});return{x:p.x,y:p.y,h,v,s}}
 // watch a leaderboard lap: the recording is every fourth metre, so the gaps are filled in
 async function watch(x){if(!board||watch.busy)return;watch.busy=true;try{const[,t_,o_,v_,y_]=await board.lap(x.k),m=t_.length,up=(A,k,last)=>Array.from({length:N},(_,i)=>{const a=Math.floor(i/4),f=i/4-a,p=A[a]/k,q=a+1<m?A[a+1]/k:last??A[0]/k;return p+(last==null&&k===100&&A===y_?wrapA(q-p):q-p)*f});
     replay={g:{T:x.t/1000,t:up(t_,1000,x.t/1000),o:up(o_,100),v:up(v_,10),y:up(y_,100)},t:-2.5,x};air?.end();mode='menu';lapOn=false;outLap=false;$('hud').hidden=true;$('menu').hidden=true;$('board').hidden=true;$('menu').classList.remove('full','open');$('load').hidden=true;$('rname').textContent=x.n;$('rep').hidden=false;snapCam=true;tvc=-1;tune.play(MV*.55,true);$('rback').focus({preventScroll:true})}
@@ -307,7 +311,7 @@ function frame(now){
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
   if(mode==='menu')ART.artU.shine.value=0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
   const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,K.surf.reduce((a,s)=>a+(s==='grass'?.35:s==='kerb'?.30:s==='conc'?.09:s==='dirt'?.16:s==='sausage'?.6:0),0)*(v>1?1:0),.3);
-  if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.14*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
+  if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.123*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
   ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
   ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
@@ -324,7 +328,7 @@ function camera(dt,G,run,ob){ctx=run?hint:G.s;
     // hold him about the same size, a little to the side the words are not on
     const f=clamp(2*Math.atan(w/Math.max(d,2.5))*180/Math.PI,7,58);cam.fov=tvf=c===tvc&&tvf?lerp(tvf,f,1-Math.exp(-dt*6)):f;const wd=SW/SH>1.25;cam.setViewOffset(SW,SH,wd?-SW*.17*mside:0,wd?SH*.02:SH*.16*mside,SW,SH);cam.updateProjectionMatrix();snapCam=true;return}
   if(cam.view?.enabled)cam.clearViewOffset();const v=Math.hypot(K.vx,K.vy);
-  if(ob){const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw),lx=-.19,h=.70,U=me.userData,r=U.roll,live=calm||!opt.fx?0:1,k9=1-Math.exp(-dt*9),k5=1-Math.exp(-dt*5);
+  if(ob){const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw),lx=0,h=.70,U=me.userData,r=U.roll,live=calm||!opt.fx?0:1,k9=1-Math.exp(-dt*9),k5=1-Math.exp(-dt*5);
     if(snapCam)hd.x=hd.y=hd.p=hd.b=0;hd.x+=(clamp(-K.ax*.0034,-.028,.036)*live-hd.x)*k9;hd.y+=(clamp(-K.ay*.0020,-.03,.03)*live-hd.y)*k9;hd.p+=(clamp(K.ax*.016,-.21,.11)*live-hd.p)*k5;hd.b+=((v>3?clamp(K.beta,-.5,.5):0)-hd.b)*k5;
     cam.position.set(K.x+cs*(lx+hd.x)-sn*hd.y,h+me.position.y,-(K.y+sn*(lx+hd.x)+cs*hd.y));{const tl=clamp(r*.0026,-.045,.045)*live-U.sl*.4;cam.up.set(sn*tl,1,cs*tl)}const la=K.yaw+(stS+=(K.steer-stS)*(1-Math.exp(-dt*6)))*.20+hd.b*.45;{const tx=K.x+Math.cos(la)*9,ty=K.y+Math.sin(la)*9;gA=snapCam?gz(tx,ty):lerp(gA,gz(tx,ty),1-Math.exp(-dt*9));cam.lookAt(tx,gA+h-(port?1.85:2.3)+hd.p,-ty)}}
   else{const be=v>2?clamp(Math.atan2(K.vy,Math.max(K.vx,2)),-.7,.7):0,dir=K.yaw+be*(.62+.25*K.slide);if(snapCam)cy=dir;else cy+=wrapA(dir-cy)*(1-Math.exp(-dt*(5.2-1.6*K.slide)));
@@ -427,7 +431,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=c5ccc79b'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=13384305'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

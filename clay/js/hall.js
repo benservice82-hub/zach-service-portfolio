@@ -1,7 +1,7 @@
 // TeamSport Bournemouth: the building, the floor, the wooden upper deck and everything that stands in them. Measured from TeamSport's own walk round the
 // track. Plan units are survey steps, sixteen to nearly a metre; m() turns them into metres. All of it is drawn here from numbers, with plain lettering.
 import * as THREE from 'three';
-import {Pool,keeper} from './lod.js?v=c5ccc79b';
+import {Pool,keeper} from './lod.js?v=13384305';
 export function hall({scene,J,T,D,touch}){
 const k=J.k,H=J.H,N=D.n,X=u=>u*k-36,Z=v=>v*k-25,rr=(u,v)=>[u*.9945+v*.1044,v*.9945-u*.1044],C=c=>new THREE.Color(c),clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;
 let sd=9;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -137,7 +137,7 @@ for(const v of tr){const z=Z(v),b=(a,ya,c,yc,w,h,col)=>beam([X(a),ya,z],[X(c),yc
 for(const u of[345,875])for(let j=0;j<9;j++)beam([X(u),EA-.42,Z(tr[j])],[X(u),EA-.42,Z(tr[j+1])],.30,.55,NAVY);
 // columns: down to the floor where they were seen, and along the edge of the deck upstairs
 const post=(u,v,y0,y1,base=true)=>{const[x,z]=P(u,v);box(x,z,0,.20,.20,y0,y1,NAVY);if(base)box(x,z,.3,.36,.36,y0,y0+1.75,'#0c0c10')};
-for(const[u,v]of[[214,609],[211,537],[204,346],[200,252],[199,166],[78,697],[78,608],[78,508],[78,441],[218,765]])post(u,v,0,H-.2);for(const[u,v]of[[345,173],[345,346],[343,519],[345,664],[875,173],[875,346],[862,519]])post(u,v,0,EA-.2);
+for(const[u,v]of[[214,609],[211,537],[204,346],[200,252],[199,166],[78,697],[78,608],[78,508],[78,441],[218,765]])post(u,v,0,H-.2);for(const[u,v]of[[345,173],[345,346],[343,519],[345,676],[875,173],[875,346],[862,519]])post(u,v,0,EA-.2);
 for(const[u,v]of[[75,8],[187,6]])post(u,v,0,H-.2,false);
 // diagonal braces, wrapped as far as a kart could reach
 for(const[u,v,u2,v2]of[[214,603,212,556],[78,691,78,636],[78,602,78,556],[218,766,173,770],[84,778,124,780]]){const a=P(u,v),b=P(u2,v2),t=.62,m=[lerp(a[0],b[0],t),lerp(H-.35,.35,t),lerp(a[1],b[1],t)];beam([a[0],H-.35,a[1]],m,.09,.09,NAVY);beam(m,[b[0],.35,b[1]],.21,.21,'#0c0c10')}
@@ -149,16 +149,16 @@ const woodM=floorMat(W,true),conc=floorMat(G,false);
 {const S=new THREE.Shape(J.deck.map(([x,y])=>new THREE.Vector2(x,-y))),q=THREE.ShapeUtils.triangulateShape(S.getPoints(),[]),pts=S.getPoints(),V=[],NN=[],I=[];pts.forEach(p=>{V.push(p.x,H,p.y);NN.push(0,1,0)});q.forEach(t=>I.push(...t));
  // the ramps: strips that follow the lap, a little wider than the barriers
  for(const[a,b]of[[D.marks[0]-1,D.marks[1]+18],[D.marks[2]-24,D.marks[3]+1]]){let n=V.length/3;for(let i=a;i<=b;i++){for(const o of[T.at(D.l,i)+.22,T.at(D.l,i)*.33-T.at(D.r,i)*.33,-T.at(D.r,i)-.22]){const p=pt(i,o),d=(T.at(D.z,i+1)-T.at(D.z,i-1))/2/T.ds,h=T.heading(i);V.push(p[0],T.at(D.z,i)+.004,p[1]);NN.push(-d*Math.cos(h),1,d*Math.sin(h))}if(i>a)for(const j of[0,1]){const m=n+(i-a)*3+j;I.push(m-3,m-2,m,m-2,m+1,m)}}}
- {const n=V.length/3,A=30,B_=9,z=(u,v)=>{let b=1e9,j=0;for(let i=D.marks[2]-24;i<D.marks[3];i++){const d=(D.x[i]-X(u))**2+(-D.y[i]-Z(v))**2;if(d<b){b=d;j=i}}return D.z[j]-.012};for(let i=0;i<=A;i++)for(let j=0;j<=B_;j++){const u=283+i*174/A,pl=(Q)=>{for(let q=1;q<Q.length;q++)if(u<=Q[q][0]||q===Q.length-1)return lerp(Q[q-1][1],Q[q][1],clamp((u-Q[q-1][0])/(Q[q][0]-Q[q-1][0]),0,1))},t=pl([[283,571],[350,566],[390,550],[420,528],[480,522]])-3,w=pl([[283,656],[350,656],[363,652],[369,642],[374,630],[390,623],[457,622]])+3,v=lerp(t,w,j/B_);V.push(X(u),z(u,v),Z(v));NN.push(0,1,0);if(i&&j){const m=n+i*(B_+1)+j;I.push(m,m-1,m-B_-1,m-1,m-B_-2,m-B_-1)}}}
+ {const n=V.length/3,A=30,B_=9,z=(u,v)=>{let b=1e9,j=0;for(let i=D.marks[2]-24;i<D.marks[3];i++){const d=(D.x[i]-X(u))**2+(-D.y[i]-Z(v))**2;if(d<b){b=d;j=i}}return D.z[j]-.012};for(let i=0;i<=A;i++)for(let j=0;j<=B_;j++){const u=283+i*174/A,pl=(Q)=>{for(let q=1;q<Q.length;q++)if(u<=Q[q][0]||q===Q.length-1)return lerp(Q[q-1][1],Q[q][1],clamp((u-Q[q-1][0])/(Q[q][0]-Q[q-1][0]),0,1))},t=pl([[283,571],[350,566],[390,550],[420,528],[480,522]])-3,w=pl([[283,665],[340,668],[385,669],[420,667],[450,662],[478,655]])+3,v=lerp(t,w,j/B_);V.push(X(u),z(u,v),Z(v));NN.push(0,1,0);if(i&&j){const m=n+i*(B_+1)+j;I.push(m,m-1,m-B_-1,m-1,m-B_-2,m-B_-1)}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(NN,3));g.setIndex(I);const m=new THREE.Mesh(g,woodM);m.name='ply';scene.add(m);
  for(const t of q)face(t.map(i=>[pts[i].x,H-.2,pts[i].y]),'#aab0b4',3,[[0,0],[1,0],[1,1]]);
- const n=J.deck.length;for(let i=0;i<n;i++){const a=J.deck[i],b=J.deck[(i+1)%n];if(i===n-1||i===11)continue;const fr=i===16;wall([a[0],-a[1]],[b[0],-b[1]],H-(fr?.42:.34),H-.01,fr?'#5a1f1c':'#2a3040');if(fr){const d=.03;wall([a[0],-a[1]-d],[b[0],-b[1]-d],H-.42,H-.30,'#fff',5)}}
+ const n=J.deck.length;for(let i=0;i<n;i++){const a=J.deck[i],b=J.deck[(i+1)%n];if(i===n-1||i===11)continue;const fr=i===17;wall([a[0],-a[1]],[b[0],-b[1]],H-(fr?.42:.34),H-.01,fr?'#5a1f1c':'#2a3040');if(fr){const d=.03;wall([a[0],-a[1]-d],[b[0],-b[1]-d],H-.42,H-.30,'#fff',5)}}
  for(const[a,b]of[[D.marks[0]+4,D.marks[1]+6],[D.marks[2]-6,D.marks[3]-4]])for(let i=a;i<b;i++){const f=(j,o)=>{const p=pt(j,o);return[p[0],T.at(D.z,j)-.12,p[1]]};const L_=j=>Math.min(T.at(D.l,j)+.2,3.4),R_=j=>-Math.min(T.at(D.r,j)+.2,3.4);face([f(i,L_(i)),f(i+1,L_(i+1)),f(i+1,R_(i+1)),f(i,R_(i))],'#7d8488',3);if((i-a)%7===0&&T.at(D.z,i)>.8)for(const o of[T.at(D.l,i)+.1,-T.at(D.r,i)-.1]){const p=pt(i,o);if(inLane(...p,-.45))continue;beam([p[0],0,p[1]],[p[0],T.at(D.z,i)-.1,p[1]],.10,.10,'#2f3950');const q=pt(i+3,o);if(i+3<b)beam([p[0],T.at(D.z,i)*.35,p[1]],[q[0],T.at(D.z,i+3)-.2,q[1]],.06,.06,'#2f3950')}}
  {const A=[[204,132],[205,190],[205,250],[206,360],[203,392]],B_=[[186,132],[190,190],[193,250],[196,350],[199,404]];for(let i=0;i<4;i++)face([A[i],A[i+1],B_[i+1],B_[i]].map(([u,v])=>[X(u),H+.03,Z(v)]),'#1d2023')}
  // steel joists and strip lights below
  for(let v=44;v<650;v+=86.5)beam([X(v>215&&v<404?204:66),H-.32,Z(v)],[X(v<520?348:285),H-.32,Z(v)],.14,.22,'#3a4152');
  for(const[i,[u,v]]of ST.entries()){if(!inDeck(X(u),Z(v)))continue;LB.push([X(u),2.4,Z(v),.40]);const a=[X(u)-.75,H-.26,Z(v)],b=[X(u)+.75,H-.26,Z(v)];beam(a,b,.10,.07,i%3?'#fff3da':'#ffffff',6)}
- wall([X(345),Z(532)],[X(345),Z(664)],4.38,4.95,'#5a1f1c');wall([X(345)-.04,Z(532)],[X(345)-.04,Z(664)],4.36,4.50,'#fff',5);wall([X(345)+.04,Z(532)],[X(345)+.04,Z(664)],4.36,4.50,'#fff',5);for(const v of[532,664])beam([X(345),0,Z(v)],[X(345),4.95,Z(v)],.18,.18,NAVY);
+ wall([X(345),Z(532)],[X(345),Z(676)],4.38,4.95,'#5a1f1c');wall([X(345)-.04,Z(532)],[X(345)-.04,Z(676)],4.36,4.50,'#fff',5);wall([X(345)+.04,Z(532)],[X(345)+.04,Z(676)],4.36,4.50,'#fff',5);for(const v of[532,676])beam([X(345),0,Z(v)],[X(345),4.95,Z(v)],.18,.18,NAVY);
  for(const[u,v,u2,v2]of[[205,420,345,420]])beam([X(u),H-.42,Z(v)],[X(u2),H-.42,Z(v2)],.05,.16,'#fff',5)}
 {const g=new THREE.PlaneGeometry(67,59);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,conc);m.position.set(.5,0,.5);m.name='floor';scene.add(m)}
 // ---------- barriers: dark boards screwed together, tyres standing in the back of them, round drums on the ends of the islands

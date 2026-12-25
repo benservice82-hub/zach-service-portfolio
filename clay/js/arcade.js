@@ -1,14 +1,15 @@
 // The arcade kart, for TeamSport only. Clay Pigeon keeps the physics kart in sim.js.
 // It has a speed, a direction of travel, and an angle the nose hangs inside that direction. Grip never changes from one lap to the next: no warm-up, no wear.
 //  - turn hard and the back hangs out a little by itself, more on the concrete than on the ply
-//  - touch the brake while turning and it drops into a drift. Steer in to tighten and hang it out further, steer out to widen, let go to pull straight
+//  - lift off mid-corner and the motor holds the kart back and the tail comes round, more on the concrete
+//  - touch the brake while turning and it drops into a drift. Steer in to tighten and hang it out further, steer out to widen, let go to pull straight. Unwind the wheel on the throttle and it drives out of the slide
 //  - it cannot spin: the further round it is, the harder it is brought back
 //  - hold the brake once stopped and it backs up
-import {Kart} from './sim.js?v=c5ccc79b';
-import {usefulLock} from './control.js?v=c5ccc79b';
+import {Kart} from './sim.js?v=13384305';
+import {usefulLock} from './control.js?v=13384305';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sg=x=>x<0?-1:1;
 // [concrete, ply]
-export const ARC={grip:[10.0,11.8],nat:[.20,.09],deep:[.64,.46],drift:[13.7,14.1],brake:[9.5,10.8],scrub:[1.2,1.3],top:13.7,push:4.0,back:3.4,tight:2.15};
+export const ARC={grip:[10.0,11.8],nat:[.27,.13],deep:[.64,.46],drift:[13.7,14.1],brake:[9.5,10.8],scrub:[1.2,1.3],top:13.7,push:4.0,back:3.4,tight:2.15};
 export class Arcade extends Kart{
   constructor(P){super(P);this.A={...ARC}}
   reset(x,y,yaw,v){super.reset(x,y,yaw,v);Object.assign(this,{S:0,side:1,bd:0,r_:0,pl:0,rev:0,hold:0,charge:0,boost:0})}
@@ -27,9 +28,10 @@ export class Arcade extends Kart{
     // ---- in and out of a drift
     const go=clamp((v-4)/3,0,1);
     if(this.S<.3&&au>.12)this.side=sg(u);
-    const in_=u*this.side,ask=this.brk>.18&&au>.28&&in_>0&&v>4.5;
+    const in_=u*this.side,ask=this.brk>.18&&au>.28&&in_>0&&v>4.5,lift=inp.thr<.12&&!ask&&this.brk<.1&&au>.35&&in_>0&&v>5.5,out=this.thr>.5&&in_<.62;
     if(ask)this.S=Math.min(1,this.S+dt*(3.5+4*au));
-    else this.S=Math.max(0,this.S-dt*(in_>.14?0:in_>-.3?3.6:7)-(1-go)*dt*4);
+    else if(lift)this.S+=clamp(lerp(.80,.45,this.pl)*clamp((au-.2)/.6,0,1)-this.S,-dt*.4,dt*2.4);
+    else this.S=Math.max(0,this.S-dt*(in_>.14?(out?1.1:0):in_>-.3?3.6:7)-(1-go)*dt*4);
     const S=this.S;
     // ---- which way it goes
     let w; // turn rate of the path
@@ -48,8 +50,8 @@ export class Arcade extends Kart{
     else{ if(v<0)F+=this.thr>.02?this.thr*7:Math.min(3,-v*4);
       else F+=this.thr*A.push*kick*clamp((top-v)/(top*.42),-.4,1);
       if(this.brk>.02)F-=Math.min(this.brk*1.25,1)*f(A.brake)*(1-S*.45)*(v>0?Math.min(1,v/.4):-Math.min(1,-v/.4));
-      if(this.thr<.05&&v>0)F-=Math.min(.9,v*.5);
-      if(v>1)F-=(1-S)*au*au*f(A.scrub)*clamp(v/9,0,1)*.62+S*(.35+6.6*hang)*clamp(v/9,0,1)}
+      if(this.thr<.6&&v>0&&this.brk<.1)F-=Math.min(2.3,v*.7)*(1-this.thr/.6);   // the motor holding it back
+      if(v>1)F-=(1-S)*au*au*f(A.scrub)*clamp(v/9,0,1)*.62+S*(.35+6.6*hang)*(out?.62:1)*clamp(v/9,0,1)}
     if(Math.abs(v)>.3||this.thr>.02||this.rev)F-=hill;
     v+=dt*F;if(!this.rev&&this.thr<.02&&old*v<0)v=0;if(this.brk>.02&&old>0&&v<0)v=0;
     // ---- put it back

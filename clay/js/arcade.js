@@ -5,8 +5,8 @@
 //  - touch the brake while turning and it drops into a drift. Steer in to tighten and hang it out further, steer out to widen, let go to pull straight. Unwind the wheel on the throttle and it drives out of the slide
 //  - it cannot spin: the further round it is, the harder it is brought back
 //  - hold the brake once stopped and it backs up
-import {Kart} from './sim.js?v=59bd1a52';
-import {usefulLock} from './control.js?v=59bd1a52';
+import {Kart} from './sim.js?v=ad794b40';
+import {usefulLock} from './control.js?v=ad794b40';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sg=x=>x<0?-1:1;
 // [concrete, ply]
 export const ARC={grip:[10.0,11.8],nat:[.27,.13],deep:[.64,.46],drift:[13.7,14.1],brake:[9.5,10.8],scrub:[1.2,1.3],top:13.7,push:4.0,back:3.4,tight:2.15};

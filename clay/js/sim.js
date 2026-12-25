@@ -1,7 +1,7 @@
 // Kart physics. No graphics, no browser: runs the same in the game, in tests, or in a later simulator.
 // Same model family as the Kart Science book: locked rear axle, no suspension, springy frame corners, steering jacks the inside rear up.
 // Axes: x forward, y left, yaw anticlockwise. Wheels: 0 front-left, 1 front-right, 2 rear-left, 3 rear-right.
-import {usefulLock} from './control.js?v=59bd1a52';
+import {usefulLock} from './control.js?v=ad794b40';
 export const G=9.81;
 export const HONDA_CADET={
   m:108, L:.93, f:.42, h:.20, tf:.92, tr:.98, kf:14e3, kr:17e3, jk:.7, Iz:15,   // kg, m, front share, CoG height, tracks, frame stiffness N/m, jacking mm/deg, yaw inertia
@@ -98,7 +98,9 @@ export class Kart{
       if(p.rot){const u=Math.abs(this.want),g=Math.sign(this.want||1),b=-this.beta*g,w=p.Iz*g*k*(1-S);
         Mz+=w*p.rot*(1+(p.slow?.[2]||0)*slow)*clamp((u-.5)/.45,0,1)*clamp((p.rotB-b)/.05,-.6,1)*(1-clamp((this.brk-.1)/.3,0,1));
         // easing the brake off into a corner must not throw it round: up to about half brake the back is caught as it steps out. Any harder and you are on your own
-        Mz-=w*(p.hold||0)*clamp((b-.07)/.06,0,1.6)*clamp((this.brk-.08)/.1,0,1)*(1-clamp((this.brk-.42)/.14,0,1))}
+        Mz-=w*(p.hold||0)*clamp((b-.07)/.06,0,1.6)*clamp((this.brk-.08)/.1,0,1)*(1-clamp((this.brk-(p.holdB??.42))/.14,0,1))}
+      // only for karts that ask for it: past a good healthy slide the back is eased round again, harder the further it goes, so it can be drifted and gathered up but does not swap ends
+      if(p.save){const q=Math.abs(this.beta)-p.save[0];if(q>0)Mz+=p.Iz*k*(Math.sign(this.beta)*Math.min(q,.5)*p.save[1]-this.r*Math.min(1,q*6)*p.save[2])}
       if(p.weave&&this.brk>.3){const q=this.dist,hunt=Math.sin(q*.33+this.y*.05)*.62+Math.sin(q*.71+1.7)*.34+Math.sin(q*1.9)*.16,w8=clamp((this.brk-.3)/.7,0,1);Mz+=p.Iz*p.weave*w8*(1+2.5*this.lock)*hunt*clamp((v-3)/6,0,1)*(1-S)}
       // past the point of no return? there isn't one: the further round it gets, the harder it is pulled straight
       const over=Math.abs(this.beta)-A.angle*1.12;if(over>0&&this.aids)Mz+=p.Iz*(Math.sign(this.beta)*over*60-this.r*over*9)*clamp((v-1)/3,0,1);

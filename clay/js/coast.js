@@ -2,8 +2,8 @@
 // world(): the ground, the track, kerbs and buildings. dress(): everything there are many of, and what moves.
 import * as THREE from 'three';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
-import {Pool,Patches,keeper} from './lod.js?v=59bd1a52';
-import {treeMat} from './art.js?v=59bd1a52';
+import {Pool,Patches,keeper} from './lod.js?v=ad794b40';
+import {treeMat} from './art.js?v=ad794b40';
 // a list of [index, width] pairs read at any index
 export const along=(Q,i)=>{if(i<=Q[0][0])return Q[0][1];for(let k=1;k<Q.length;k++)if(i<=Q[k][0]){const[a,u]=Q[k-1],[b,v]=Q[k];return u+(v-u)*(i-a)/(b-a)}return Q.at(-1)[1]};
 const C=(g,col)=>{const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
@@ -185,7 +185,7 @@ export function dress({scene,S,T,D,touch,gz,grassAt,night,glows,LAMPS}){
    const G=S.walls.grid;if(G){const P=walk(G,1.8),f=merge([cyl(0,.55,0,.022,.022,1.1,'#9aa0a4',5)]),c=P.map(p=>{const q=T.find(p.x,p.y),i=((Math.round(q.i)%N)+N)%N,sg=q.off>0?1:-1;return{x:p.x+T.nx[i]*sg*1.35,y:p.y+T.ny[i]*sg*1.35,a:p.a}});bake(stuff,f,c);for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],l=Math.hypot(b.x-a.x,b.y-a.y);if(l<3)bake(stuff,merge([box(l/2,1.06,0,l,.03,.03,'#9aa0a4'),box(l/2,.56,0,l,.022,.022,'#8d9397')]),[{x:a.x,y:a.y,a:Math.atan2(b.y-a.y,b.x-a.x)}])}}
    const cone=merge([cyl(0,.22,0,.02,.12,.42,'#d8352a',10),box(0,.015,0,.28,.03,.28,'#b82a20')]),w=S.walls.u1;if(w)bake(stuff,cone,[{x:w[3][0],y:w[3][1],h:.42,a:1}])}
   // woods all round the horizon, lower towards the airfield
-  {const seg=720,V=[],I=[],K=[],c=new THREE.Color(),A=night?['#04060c','#070912','#0a0c1a','#0e1022']:['#3f7a36','#5d9750','#7aa98a','#97bcab'];for(const[r,hh,a,b,ph]of[[640,11,2,3,1.3],[520,8.5,0,1,0]])for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2,x=Math.cos(t)*r,z=Math.sin(t)*r,s=Math.max(0,Math.min(1,(z-40)/220)),k=q=>Math.abs(Math.sin(t*q+ph)),h=hh*(1-.72*s)*(.55+.25*k(31)+.22*k(83)+.12*k(197)+.25*Math.sin(t*7+ph));for(const[y,q]of[[-6,a],[h,b]]){V.push(x,y,z);c.set(A[q]);K.push(c.r,c.g,c.b)}}
+  {const seg=720,V=[],I=[],K=[],c=new THREE.Color(),A=night?['#0b1222','#10182c','#171f3a','#20284a']:['#3f7a36','#5d9750','#7aa98a','#97bcab'];for(const[r,hh,a,b,ph]of[[640,11,2,3,1.3],[520,8.5,0,1,0]])for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2,x=Math.cos(t)*r,z=Math.sin(t)*r,s=Math.max(0,Math.min(1,(z-40)/220)),k=q=>Math.abs(Math.sin(t*q+ph)),h=hh*(1-.72*s)*(.55+.25*k(31)+.22*k(83)+.12*k(197)+.25*Math.sin(t*7+ph));for(const[y,q]of[[-6,a],[h,b]]){V.push(x,y,z);c.set(A[q]);K.push(c.r,c.g,c.b)}}
    for(let q=0;q<2;q++)for(let i=0;i<seg;i++){const p=(q*(seg+1)+i)*2;I.push(p,p+1,p+2,p+1,p+3,p+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}));m.name='woods';scene.add(m)}
   // scrub all over the bank: brambles, docks and dead grass
   {const b=merge([ball(0,.22,0,.62,'#5d8a3a',1.3,.55,1,1),ball(.6,.16,.2,.44,'#8a8a45',1.2,.5,1,1),ball(-.55,.18,-.15,.46,'#4c7a33',1.2,.55,1,1)]),L=[];for(let i=0;i<(touch?300:1050);i++){const x=8+rn()*84,y=-40+rn()*78;if(gz(x,y)<1.05||edge(x,y).e<4)continue;const q=.35+rn()**2*.95;L.push({x,y,h:-.16*q,a:rn()*6.3,s:q,sy:.8+rn()*1.0,c:new THREE.Color().setHSL(.12+rn()*.16,.25,.62+rn()*.3)})}bake(stuff,b,L)}

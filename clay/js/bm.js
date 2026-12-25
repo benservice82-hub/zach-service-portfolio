@@ -1,26 +1,26 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as NT8 from './night.js?v=59bd1a52';
-const NIGHT=true;   // golden hour: the lamps are on and the last sun is coming in through the windows
-import * as ART from './art.js?v=59bd1a52';import * as FY from './fly.js?v=59bd1a52';
+import * as NT8 from './night.js?v=ad794b40';
+const NIGHT=true;   // blue hour: the lamps are on and the sky outside is deep blue
+import * as ART from './art.js?v=ad794b40';import * as FY from './fly.js?v=ad794b40';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=59bd1a52';import * as WX from './wet.js?v=59bd1a52';
+import {Kart,GAME_KART,SURF} from './sim.js?v=ad794b40';import * as WX from './wet.js?v=ad794b40';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=59bd1a52';
-import {picture,release} from './pic.js?v=59bd1a52';
-import {Sound,Music} from './sound.js?v=59bd1a52';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=59bd1a52';
-import {Tilt,RANGE} from './tilt.js?v=59bd1a52';
-import {Quality,gfxPref} from './quality.js?v=59bd1a52';
-import {hall} from './hall.js?v=59bd1a52';import {Arcade} from './arcade.js?v=59bd1a52';
-import {badName,cleanName,nameKey} from './board.js?v=59bd1a52';
-import {firstGo} from './hint.js?v=59bd1a52';
-import './scale.js?v=59bd1a52';
+import {Track} from './track.js?v=ad794b40';
+import {picture,release} from './pic.js?v=ad794b40';
+import {Sound,Music} from './sound.js?v=ad794b40';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ad794b40';
+import {Tilt,RANGE} from './tilt.js?v=ad794b40';
+import {Quality,gfxPref} from './quality.js?v=ad794b40';
+import {hall} from './hall.js?v=ad794b40';import {Arcade} from './arcade.js?v=ad794b40';
+import {badName,cleanName,nameKey} from './board.js?v=ad794b40';
+import {firstGo} from './hint.js?v=ad794b40';
+import './scale.js?v=ad794b40';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -65,7 +65,7 @@ R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shad
 let pr=Math.min(devicePixelRatio||1,touch?1.4:2),lite=false,msaa=touch?2:4;
 if(ARTON)ART.flatTones();{const C=THREE.ShaderChunk,b0='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';if(!C.shadowmap_pars_fragment.includes(b0))console.warn('shadow patch missed');C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace(b0,touch?'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;shadow=mix(mix(texture2DCompare(shadowMap,sq,z),texture2DCompare(shadowMap,sq+vec2(tx.x,0.),z),sf.x),mix(texture2DCompare(shadowMap,sq+vec2(0.,tx.y),z),texture2DCompare(shadowMap,sq+tx,z),sf.x),sf.y);}':'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;vec4 wx=vec4(1.-sf.x,1.,1.,sf.x),wy=vec4(1.-sf.y,1.,1.,sf.y);shadow=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)shadow+=wx[i]*wy[j]*texture2DCompare(shadowMap,sq+vec2(float(i)-1.,float(j)-1.)*tx,z);shadow/=9.;}');C.lights_lambert_pars_fragment=C.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','float sh0=max(directLight.color.r,max(directLight.color.g,directLight.color.b));float band=.50*smoothstep(.10,.13,dotNL)+.50*smoothstep(.46,.49,dotNL);vec3 irradiance=band*directLight.color;');
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/,'directLight.color *= ( directLight.visible && receiveShadow ) ? smoothstep(.42,.58,$1) : 1.0;')}
-ART.dark.on=ART.dark.hue=ART.dark.gold=true;let LAMPS=null;{NT8.golden({x:64*.061875-36,z:-25,deck:[-30.8,-14.4,-16.2,24.2]});{const t=picture('data/bm-sun.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nSB.value=t}NT8.install({hue:true});const q0=await json(NIGHT?'data/bm-lamps.json':'data/bm-dayl.json'),t2=picture('data/bm-glow.jpg',1);t2.colorSpace=THREE.NoColorSpace;t2.generateMipmaps=false;t2.minFilter=THREE.LinearFilter;await Promise.race([t2.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nGl.value=t2;NT8.U.nGm.value.set(...q0.hue);const q=q0,t=picture(NIGHT?'data/bm-night.jpg':'data/bm-day.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,NIGHT?1:2,q.split,NIGHT?4.5:1.7);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
+ART.dark.on=ART.dark.hue=ART.dark.dusk=true;let LAMPS=null;{NT8.dusk({x:64*.061875-36,z:-25});NT8.install({hue:true});const q0=await json(NIGHT?'data/bm-lamps.json':'data/bm-dayl.json'),t2=picture('data/bm-glow.jpg',1);t2.colorSpace=THREE.NoColorSpace;t2.generateMipmaps=false;t2.minFilter=THREE.LinearFilter;await Promise.race([t2.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nGl.value=t2;NT8.U.nGm.value.set(...q0.hue);const q=q0,t=picture(NIGHT?'data/bm-night.jpg':'data/bm-day.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,NIGHT?1:2,q.split,NIGHT?4.5:1.7);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.12,1500);
 scene.background=new THREE.Color('#1b1f2b');
 scene.add(new THREE.HemisphereLight('#d3dbff','#a3a0c4',1.85));
@@ -425,7 +425,7 @@ function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,1
 // ---------- who's driving: asked before the first lap, changeable from the menu
 // ---------- the two tracks. Each has its own page of code and its own times, so picking the other one loads the game again there. The last one picked is where it opens next time
 const TRK={cp:WX.wanted()?'cpw.best':'clay.best',bm:'bm3.best',sc:WX.wanted()?'scw.best':'sc.best'},ASK={cp:'clay',bm:'bournemouth',sc:'southcoast'};
-function cards(){$('trk').hidden=false;$('tod').hidden=HERE!=='sc';$('wx').hidden=HERE==='bm';for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):WX.wanted()&&b.dataset.w||b.dataset.g}}
+function cards(){$('trk').hidden=false;$('tod').hidden=true;$('wx').hidden=true;for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):WX.wanted()&&b.dataset.w||b.dataset.g}}
 function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q='?c='+ASK[k];let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
 // day or night, for the two tracks that have it. The light is part of how everything is painted, so changing it loads the track again
 const TKEY=HERE==='sc'?'clay.time.sc':'clay.time',DARK=(()=>{try{return JSON.parse(localStorage.getItem(TKEY)??(HERE==='sc'&&!window.CLAY_QUICK?'"night"':localStorage.getItem('clay.time')))==='night'}catch(e){return false}})();for(const b of $('tod').children){b.setAttribute('aria-pressed',(b.dataset.v==='night')===DARK);b.onclick=()=>{if(wiping||(b.dataset.v==='night')===DARK)return;try{localStorage.setItem(TKEY,JSON.stringify(b.dataset.v));sessionStorage.setItem('clay.hop','1')}catch(e){return}b.lastChild.textContent=' Loading';wipe(()=>{tune.play(0);release(R);location.reload()})}}
@@ -438,7 +438,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=59bd1a52');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=ad794b40');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -468,7 +468,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=59bd1a52'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ad794b40'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

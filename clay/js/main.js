@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import * as ART from './art.js?v=59bd1a52';import * as FY from './fly.js?v=59bd1a52';
+import * as ART from './art.js?v=ad794b40';import * as FY from './fly.js?v=ad794b40';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=59bd1a52';import * as WX from './wet.js?v=59bd1a52';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=59bd1a52';
-import {picture,release} from './pic.js?v=59bd1a52';
-import {Sound,Music} from './sound.js?v=59bd1a52';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=59bd1a52';
-import {Tilt,RANGE} from './tilt.js?v=59bd1a52';
-import {dress} from './trackside.js?v=59bd1a52';
-import {Quality,gfxPref} from './quality.js?v=59bd1a52';
-import {Pool,weld} from './lod.js?v=59bd1a52';
-import {rubberIn,lineData} from './rubber.js?v=59bd1a52';
-import {land,H as gz,slope,landTex} from './land.js?v=59bd1a52';
-import {country} from './country.js?v=59bd1a52';
-import {badName,cleanName,nameKey} from './board.js?v=59bd1a52';
-import {firstGo} from './hint.js?v=59bd1a52';
-import './scale.js?v=59bd1a52';
+import {Kart,GAME_KART,SURF} from './sim.js?v=ad794b40';import * as WX from './wet.js?v=ad794b40';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=ad794b40';
+import {picture,release} from './pic.js?v=ad794b40';
+import {Sound,Music} from './sound.js?v=ad794b40';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=ad794b40';
+import {Tilt,RANGE} from './tilt.js?v=ad794b40';
+import {dress} from './trackside.js?v=ad794b40';
+import {Quality,gfxPref} from './quality.js?v=ad794b40';
+import {Pool,weld} from './lod.js?v=ad794b40';
+import {rubberIn,lineData} from './rubber.js?v=ad794b40';
+import {land,H as gz,slope,landTex} from './land.js?v=ad794b40';
+import {country} from './country.js?v=ad794b40';
+import {badName,cleanName,nameKey} from './board.js?v=ad794b40';
+import {firstGo} from './hint.js?v=ad794b40';
+import './scale.js?v=ad794b40';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -194,7 +194,7 @@ const GMP={},lamps=[],gname=o=>/^(g\d|barrier|bank|b_|b\d|r_|x_|kerb|lamp|t_|ad_
 world.traverse(o=>{if(o.isMesh&&/^g\d/.test(gname(o)))gs.push(o)});gs.sort((a,b)=>gname(a)<gname(b)?-1:1).forEach((o,i)=>o.renderOrder=-90+i*.5);
 world.traverse(o=>{if(!o.isMesh)return;const nm=gname(o),k=o.material.name;let m=GM[k];if(!m){m=GM[k]=new THREE.MeshLambertMaterial({color:o.material.color.clone(),side:THREE.DoubleSide});if(k==='glass')m.emissive.set('#141b22');if(k==='balustrade'){m.transparent=true;m.opacity=.32}}
   if(nm.startsWith('lamp')){m=new THREE.MeshBasicMaterial({color:'#3a1212',side:THREE.DoubleSide});lamps.push(m)}
-  o.material=m;o.receiveShadow=true;if(/^g\d/.test(nm)){o.frustumCulled=true;if(!nm.startsWith('g0')){if(!m.userData.pull){const f=m.onBeforeCompile,q=m.clone(),k0=k;q.onBeforeCompile=f;q.userData.pull=true;q.map=m.map;q.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',PULL)};q.customProgramCacheKey=()=>'p'+k0;q.depthWrite=false;if(m.defines?.NWET)q.defines={...m.defines};m=GMP[k]??=q;o.material=m}}}else if(!(touch?/^(bank|kerb|t_|lamp|ad_|hedge|barrier)/:/^(bank|kerb|t_|lamp|ad_|hedge)/).test(nm))o.castShadow=true;if(/^barrier/.test(nm))o.userData.hi=true});
+  o.material=m;o.receiveShadow=true;if(/^g\d/.test(nm)){o.frustumCulled=true;if(!nm.startsWith('g0')){if(!m.userData.pull){const f=m.onBeforeCompile,q=m.clone(),k0=k;q.onBeforeCompile=f;if(m.defines)q.defines={...m.defines};q.userData.pull=true;q.map=m.map;q.onBeforeCompile=s=>{f(s);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',PULL)};q.customProgramCacheKey=()=>'p'+k0;q.depthWrite=false;if(m.defines?.NWET)q.defines={...m.defines};m=GMP[k]??=q;o.material=m}}}else if(!(touch?/^(bank|kerb|t_|lamp|ad_|hedge|barrier)/:/^(bank|kerb|t_|lamp|ad_|hedge)/).test(nm))o.castShadow=true;if(/^barrier/.test(nm))o.userData.hi=true});
 weld(world,gname);{const L=[];world.traverse(o=>{if(o.isMesh&&[GM.tarmac,GM.rubber,GMP.tarmac,GMP.rubber].includes(o.material))L.push(o)});lineData(L,T,D)}
 // the worn strips themselves, behind the Esses kerbs
 {const V=[],U=[],I=[];for(const s of['R','L']){const g=s==='L'?1:-1,E=s==='L'?D.l:D.r;let n0=-1;for(let i=0;i<N;i++){const w=worn[s][i];if(w<.05){n0=-1;continue}const b=V.length/3;for(let j=0;j<4;j++){const u=j/3,p=T.pos(i,g*(T.at(E,i)+.06+(w*1.18-.06)*u));V.push(p.x,gz(p.x,p.y)+.012,-p.y);U.push(u,i*T.ds)}if(n0>=0)for(let j=0;j<3;j++){const a=n0+j,c=b+j;g>0?I.push(a,c,a+1,a+1,c,c+1):I.push(a,a+1,c,a+1,c+1,c)}n0=b}}
@@ -590,7 +590,7 @@ function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,1
 // ---------- who's driving: asked before the first lap, changeable from the menu
 // ---------- the two tracks. Each has its own page of code and its own times, so picking the other one loads the game again there. The last one picked is where it opens next time
 const TRK={cp:WX.wanted()?'cpw.best':'clay.best',bm:'bm3.best',sc:WX.wanted()?'scw.best':'sc.best'},ASK={cp:'clay',bm:'bournemouth',sc:'southcoast'};
-function cards(){$('trk').hidden=false;$('tod').hidden=HERE!=='sc';$('wx').hidden=HERE==='bm';for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):WX.wanted()&&b.dataset.w||b.dataset.g}}
+function cards(){$('trk').hidden=false;$('tod').hidden=true;$('wx').hidden=true;for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):WX.wanted()&&b.dataset.w||b.dataset.g}}
 function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q='?c='+ASK[k];let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
 // day or night, for the two tracks that have it. The light is part of how everything is painted, so changing it loads the track again
 const TKEY=HERE==='sc'?'clay.time.sc':'clay.time',DARK=(()=>{try{return JSON.parse(localStorage.getItem(TKEY)??(HERE==='sc'&&!window.CLAY_QUICK?'"night"':localStorage.getItem('clay.time')))==='night'}catch(e){return false}})();for(const b of $('tod').children){b.setAttribute('aria-pressed',(b.dataset.v==='night')===DARK);b.onclick=()=>{if(wiping||(b.dataset.v==='night')===DARK)return;try{localStorage.setItem(TKEY,JSON.stringify(b.dataset.v));sessionStorage.setItem('clay.hop','1')}catch(e){return}b.lastChild.textContent=' Loading';wipe(()=>{tune.play(0);release(R);location.reload()})}}
@@ -603,7 +603,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=59bd1a52');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=ad794b40');board=new Board(store,c);board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -633,7 +633,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=59bd1a52'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=ad794b40'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

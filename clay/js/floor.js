@@ -50,3 +50,14 @@ export function ground({X,Z,D,T,touch,k,rnd}){
   const bump=(x,y,ply)=>{const z=-y;if(ply){const i=Math.floor((x+33)/1.22),a=Math.abs(((x+33)/1.22+.5)%1-.5)*1.22,b=Math.abs((((z+27+(i%2)*1.22)/2.44+.5)%1+1)%1-.5)*2.44;return .0055*Math.exp(-(Math.min(a,b)**2)/.0016)+.0025*Math.sin(x*2.1+z*1.3)}
     const u=(x+36)/k,v=(z+25)/k,q=zone(u,v);return(at(x,z,0)-128)/127*.030*(1+.5*q)+(.0022+.0075*q)*(Math.sin(x*2.7+1.7*Math.sin(z*1.1))*.55+Math.sin(z*3.3+1.3*Math.sin(x*1.9))*.6+Math.sin((x+z)*6.1)*.22)};
   return{paint,tex,res,bump,bare:(x,y)=>at(x,-y,1)/255}}
+
+// ---------- the fine surface of a power-floated slab: slow waves left by the float, mottling, grain, pin holes and scratches. It repeats every 1.6 m and tiles without a seam.
+// Red and green are the slope each way, blue is how worn the polish is
+export function grain(n){let s=77;const R=()=>(s=(s*16807)%2147483647)/2147483647,H=new Float32Array(n*n),K=new Float32Array(n*n),M=n-1;
+  const noise=(f,a,O,sx=1,sy=1)=>{const w=f*sx,h=f*sy,g=Float32Array.from({length:w*h},()=>R()*2-1),q=t=>t*t*t*(t*(t*6-15)+10);for(let j=0;j<n;j++){const y=j/n*h,J=Math.floor(y),v=q(y-J),j0=J%h*w,j1=(J+1)%h*w;for(let i=0;i<n;i++){const x=i/n*w,I=Math.floor(x),u=q(x-I),i0=I%w,i1=(I+1)%w;O[j*n+i]+=a*((g[j0+i0]*(1-u)+g[j0+i1]*u)*(1-v)+(g[j1+i0]*(1-u)+g[j1+i1]*u)*v)}}};
+  noise(4,.75,H);noise(9,.42,H);noise(23,.13,H);noise(64,.050,H);noise(n/4,.022,H);noise(3,.6,K);noise(8,.5,K);noise(26,.4,K);
+  const dab=(x,y,r,d)=>{const m=Math.ceil(r+1);for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++){const e=1-Math.hypot(i,j)/r;if(e>0)H[(Math.round(y+j)&M)*n+(Math.round(x+i)&M)]-=d*Math.min(1,e*1.6)}};
+  for(let i=0;i<n*.55;i++)dab(R()*n,R()*n,1+R()*R()*n/130,.10+R()*.30);
+  for(let i=0;i<n/9;i++){let x=R()*n,y=R()*n,a=R()*6.283,b=(R()-.5)*.02,l=n*(.06+R()*.42),d=.03+R()*.08;for(let t=0;t<l;t++){x+=Math.cos(a);y+=Math.sin(a);a+=b;H[(Math.round(y)&M)*n+(Math.round(x)&M)]-=d}}
+  const o=new Uint8Array(n*n*4),mm=n/1600,c=v=>v<0?0:v>255?255:v;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=(j*n+i)*4,dx=(H[j*n+((i+1)&M)]-H[j*n+((i-1)&M)])*.5*mm,dy=(H[((j+1)&M)*n+i]-H[((j-1)&M)*n+i])*.5*mm;o[k]=c(128+dx*850);o[k+1]=c(128+dy*850);o[k+2]=c(128+K[j*n+i]*120);o[k+3]=255}
+  const t=new THREE.DataTexture(o,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=n>300?8:4;t.needsUpdate=true;return t}

@@ -2,8 +2,9 @@
 // and there is less grip: least of all on the rubber of the dry racing line, on painted kerbs and in the puddles.
 import * as THREE from 'three';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
-export const wanted=()=>{try{return JSON.parse(localStorage.getItem('clay.wx'))==='wet'}catch(e){return false}};
-export * from './wetgrip.js?v=59bd1a52';import {pools} from './wetgrip.js?v=59bd1a52';
+// Ben, 25 Dec: no rain. The choice is off the menu and any saved one is ignored; everything below stays asleep
+export const wanted=()=>false;
+export * from './wetgrip.js?v=ad794b40';import {pools} from './wetgrip.js?v=ad794b40';
 export class Water{
   // road: ways of drawing the tarmac on the plan; everything is in metres
   constructor(D,T,polys,touch,n){this.P=pools(D,T,n);const m=16,x0=this.x0=Math.min(...D.x)-m,x1=Math.max(...D.x)+m,y0=Math.min(...D.y)-m,y1=this.y1=Math.max(...D.y)+m,W=this.W=x1-x0,H=this.H=y1-y0,S=touch?1024:2048,k=S/Math.max(W,H),c=document.createElement('canvas');c.width=Math.ceil(W*k);c.height=Math.ceil(H*k);

@@ -1,27 +1,27 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=d336d62e';
+import * as ART from './art.js?v=c5ccc79b';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=d336d62e';
+import {Kart,GAME_KART,SURF} from './sim.js?v=c5ccc79b';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:1.06,f:.434,h:.21,tf:1,tr:1.01,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=d336d62e';
-import {Sound,Music} from './sound.js?v=d336d62e';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=d336d62e';
-import {Tilt,RANGE} from './tilt.js?v=d336d62e';
-import {Quality,gfxPref} from './quality.js?v=d336d62e';
-import {hall} from './hall.js?v=d336d62e';
-import {badName,cleanName,nameKey} from './board.js?v=d336d62e';
-import {firstGo} from './hint.js?v=d336d62e';
-import './scale.js?v=d336d62e';
+import {Track} from './track.js?v=c5ccc79b';
+import {Sound,Music} from './sound.js?v=c5ccc79b';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=c5ccc79b';
+import {Tilt,RANGE} from './tilt.js?v=c5ccc79b';
+import {Quality,gfxPref} from './quality.js?v=c5ccc79b';
+import {hall} from './hall.js?v=c5ccc79b';import {Arcade} from './arcade.js?v=c5ccc79b';
+import {badName,cleanName,nameKey} from './board.js?v=c5ccc79b';
+import {firstGo} from './hint.js?v=c5ccc79b';
+import './scale.js?v=c5ccc79b';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?'bm.':'clay.')+k;
+const own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?'bm2.':'clay.')+k;
 const store={get(k,d){try{const v=localStorage.getItem(own(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(own(k),JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -129,7 +129,7 @@ const ped=()=>{$('brake').classList.toggle('on',bid!=null);$('brake').style.setP
 const stick=new Stick(),rest={};let ks=0,kb=0,auto=null;const inp={steer:0,thr:0,brk:0};
 function read(dt){
   if(auto){auto(inp);return}
-  const l=key.arrowleft||key.a?1:0,r=key.arrowright||key.d?1:0,w=l-r,kr=w?(w*ks<0?7:2.8):5;ks+=clamp(w-ks,-dt*kr,dt*kr);
+  const l=key.arrowleft||key.a?1:0,r=key.arrowright||key.d?1:0,w=l-r,kr=w?(w*ks<0?11:5):8;ks+=clamp(w-ks,-dt*kr,dt*kr);
   let st=ks,th=key.arrowup||key.w?1:0,br=kb=keyBrake(kb,key.arrowdown||key.s,key[' '],dt);
   if(touch){st=clamp(st+(tilting()?tilt.raw(RANGE[opt.feel]):pad.steer),-1,1);br=Math.max(br,pad.brake);if(opt.pedal==='auto')th=br>.02?0:1;else th=Math.max(th,pad.go)}
   // a stick or pedal only counts once it has been seen at rest: pedals, handbrakes and some wheels sit at one end when nobody touches them
@@ -139,15 +139,15 @@ function read(dt){
 }
 
 // ---------- lap ----------
-const K=new Kart(BIZ),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
+const K=new Arcade(BIZ),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
   TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??o[Math.floor(Math.random()*o.length)];store.set('tune',i);return TUNES[i]})(),
   tune=new Music(snd,pickT[0],pickT[2],()=>{const n=$('now');n.lastElementChild.textContent=pickT[1];n.hidden=false;n.classList.toggle('top',$('menu').hidden)});snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
 snd.electric=true;
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
-const TMIN=26.5;try{for(const k of Object.keys(localStorage)){if(!/^bm\.(best|mylap|blap2|laps)(@|$)/.test(k))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
-  if(k==='bm.laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
+const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!/^bm2\.(best|mylap|blap2|laps)(@|$)/.test(k))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
+  if(k==='bm2.laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,real=0,why='',stuck=0,rough=0,bestLap=pget('bestSec',null);
@@ -175,12 +175,12 @@ const P1=[0,0],GA=0;let outLap=false;
 function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=grid&&opt.from==='grid';runT=0;fpsT=fpsN=0;lapOn=false;
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
-  valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span><span>New tyres: very slippery until they scrub in</span>':touch?'<span>Brake: slide up to press harder, down to ease off. All the way up locks the rear</span>':'<span>Down arrow brakes and eases off when you let go. Space locks the rear, to start a slide</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';tyresIn();snapCam=true;marks.count=mi=0;lastM.fill(null);layout();hints.show(touch,tilting(),opt.pedal==='auto')}
+  valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':touch?'<span>Turn and dab the brake to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the brake to reverse</span>':'<span>Turn and dab the down arrow to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the down arrow to reverse</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';ART.artU.shine.value=0;snapCam=true;marks.count=mi=0;lastM.fill(null);layout();hints.show(touch,tilting(),opt.pedal==='auto')}
 const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);beeped=0;layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
 // targets
-const MED=[['Gold',30.5],['Silver',31.5],['Bronze',34]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
+const MED=[['Gold',30.2],['Silver',32],['Bronze',35]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
 const sayBest=()=>{const m=medal(best),n=target(best);return(best?`Your best is <b>${fmt(best)}</b>${m?` <b class="med ${m.toLowerCase()}">${m}</b>`:''}. `:'')+(n?`${n[0]} is <b>${fmt(n[1])}</b>.`:'')};
 // ---------- sector times: colours as on live timing. Green: your own best. Purple: the best by anybody on this device. Gold: the best by anybody on the online leaderboard, once there is one
 const secR=[null,null,null],ses=[1e9,1e9,1e9],rSec=()=>{const g=mine.L;if(!g)return null;const a=Gt(D.sect[0]*N,g),b=Gt(D.sect[1]*N,g);return[a,b-a,g.T-b]};let all=null,topSec=store.get('topSec',bestLap);
@@ -217,38 +217,31 @@ function rescue(){if(lapOn&&valid)snd.cue('void');place(Math.floor(((prog%N)+N)%
 let ft=0,beeped=0;const flash=s=>{const b=$('big');b.textContent=s;b.className='num on small';ft=2.2};
 
 let acc=0;const H=1/480;
-// the two floors ask for different driving. On the concrete the back is always ready to step out and hangs there; on the ply it is planted, and pulls straight as soon as it moves
-const FA={turn:8,hold:6,angle:.46,carry:.66},PA={turn:10,hold:9,angle:.24,carry:.5},FS={help:.42,cs:.45,lock:.25,free:.75,sl:.70,damp:.40},PS={help:.75,cs:.5,lock:.18,free:.35,sl:.5,damp:.7};let pl=0;
-function floors(){const n=(K.surf[2]==='ply')+(K.surf[3]==='ply');pl+=(n/2-pl)*.01;const p=K.P;p.muR=lerp(1.07,1.20,pl);p.rot=lerp(15,9,pl);p.rotB=lerp(.13,.06,pl);p.arc=pl>.5?PA:FA;p.sc=pl>.5?PS:FS}
-
-// new slicks: glossy and very slippery off the dummy grid. They start to scrub in from halfway round the out lap and are matte black, with all their grip, before the line.
-// Only ever on the out lap: every timed lap has the same grip for everybody
-let scrub=1,wasIn=true;const MU0=K.P.mu,MR0=K.P.muR;
-function tyresIn(){const x=outLap&&!lapOn&&prog<0?clamp((prog/N+.52)/.44,0,1):1;scrub=x*x*(3-2*x);const g=scrub*.9+.1*clamp((prog/N+1.1)/.6,0,1);K.P.mu=MU0*lerp(.75,1,x>=1?1:g);K.P.muR=MR0*lerp(.95,1,scrub);ART.artU.shine.value=1-scrub;const now=x>=1;if(now&&!wasIn&&mode==='run')note('<span>Tyres are in. Next time past the line, it counts</span>',5);wasIn=now}
+// the tyres are the same from the first corner of the first lap to the last: nothing to warm up, nothing to wear out
 function sim(dt){
-  tyresIn();  acc+=Math.min(dt,.15);let n=0;
-  while(acc>=H){acc-=H;n++;read(H);if(n%6===1){ctx=hint;K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
-    floors();K.step(H,inp,surfAt);
+  acc+=Math.min(dt,.15);let n=0;
+  while(acc>=H){acc-=H;n++;read(H);if(n%6===1){ctx=hint;K.aim=T.heading((hint+3)%N);K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
+    K.step(H,inp,surfAt);
     const f=T.find(K.x,K.y,hint);let d=f.i-hint;if(d>N/2)d-=N;if(d<-N/2)d+=N;hint=((f.i%N)+N)%N;const p0=prog;prog+=d;lapT+=H;if(lapOn&&prog>=0)mine.put(p0,prog,lapT,f.off);
     if(p0<0&&prog>=0&&!lapOn)line(clamp((prog)/Math.max(1e-4,d),0,1)*H);else if(p0<N&&prog>=N)line(clamp((prog-N)/Math.max(1e-4,d),0,1)*H);
     if(lapOn){while(sIdx<2&&prog>=D.sect[sIdx]*N){secs.push(lapT);const m=lapT-(sIdx?secs[sIdx-1]:0);secDone(sIdx,m);sIdx++}}
     if(n%4===0)hit();if(K.surf.includes('sausage')&&hop<=0&&K.vx>4){hopV=Math.min(1.05,K.vx*.06);hop=.001;shake=Math.max(shake,.45)}
     if(Math.abs(f.off)>10){rescue();break}
   }
-  const slow=Math.hypot(K.vx,K.vy)<1.2&&(inp.thr>.5);stuck=slow?stuck+dt:0;if(stuck>1.6){stuck=0;rescue()}
+  const slow=Math.hypot(K.vx,K.vy)<1.2&&(inp.thr>.5);stuck=slow?stuck+dt:0;if(stuck>.7&&stuck-dt<=.7)note('<span>Hold the brake to back up</span>',4);if(stuck>6){stuck=0;rescue()}
 }
 // the boards give a little, so a brush costs speed and a square hit costs a lot. Only what stands on the floor you are on can be touched
 let rub=0;function hit(){
   const S=cell.get(ck(K.x,K.y)),lv=D.mask[Math.floor(hint)%N];rub*=.9;if(!S)return;const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw);
   for(const s of S)if(s[4]&lv)for(const q of[.36,-.27]){const px=K.x+cs*q,py=K.y+sn*q,dx=s[2]-s[0],dy=s[3]-s[1],t=clamp(((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy),0,1),nx=px-s[0]-dx*t,ny=py-s[1]-dy*t,d=Math.hypot(nx,ny),r=.695;
-    if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);let wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;const vn=wx*ux+wy*uy;if(vn<0){rub=1;snd.cue('hit',-vn);const tx=wx-vn*ux,ty=wy-vn*uy,fr=Math.max(.55,1-.012-.075*Math.abs(vn));wx=tx*fr-ux*vn*.26;wy=ty*fr-uy*vn*.26;K.vx=wx*cs+wy*sn;K.vy=-wx*sn+wy*cs;K.U=Math.max(0,K.vx);const side=(cs*uy-sn*ux);K.r=K.r*.6+side*Math.min(2.6,Math.abs(vn)*.32)*(q>0?1:-1);shake=Math.min(.5,Math.abs(vn)*.07)}}}
+    if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);let wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;const vn=wx*ux+wy*uy;if(vn<0){rub=1;snd.cue('hit',-vn);const tx=wx-vn*ux,ty=wy-vn*uy,fr=Math.max(.72,1-.004-.034*Math.abs(vn));wx=tx*fr-ux*vn*.16;wy=ty*fr-uy*vn*.16;K.vx=wx*cs+wy*sn;K.vy=-wx*sn+wy*cs;if(inp.thr>.3&&Math.hypot(wx,wy)<3)K.yaw+=wrapA(T.heading((hint+4)%N)-K.yaw)*.016;shake=Math.min(.5,Math.abs(vn)*.07)}}}
 }
 
 // ---------- marks on the road, smoke, dust ----------
 const MK=900,mkG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),marks=new THREE.InstancedMesh(mkG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),MK);marks.frustumCulled=false;marks.renderOrder=3;marks.count=0;scene.add(marks);
 const o3=new THREE.Object3D();o3.rotation.order='YZX';const c3=new THREE.Color();let mi=0;const lastM=[null,null,null,null];
-function mark(w,x,y,on,col,wd){const p=lastM[w];if(!on){lastM[w]=null;return}if(!p){lastM[w]={x,y};return}const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy);if(l<.14)return;if(l>1.6){lastM[w]={x,y};return}
-  {const a=gz(p.x,p.y),b=gz(x,y);o3.position.set((x+p.x)/2,(a+b)/2+.021,-(y+p.y)/2);o3.rotation.set(0,Math.atan2(dy,dx),Math.atan2(b-a,l))}o3.scale.set(l*1.12,1,wd);o3.updateMatrix();marks.setMatrixAt(mi,o3.matrix);marks.setColorAt(mi,c3.set(col));mi=(mi+1)%MK;marks.count=Math.max(marks.count,mi||MK);marks.instanceMatrix.needsUpdate=true;marks.instanceColor.needsUpdate=true;lastM[w]={x,y}}
+function mark(w,x,y,on,col,wd){const p=lastM[w];if(!on){lastM[w]=null;return}if(!p){lastM[w]={x,y};return}const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy);if(l<.3)return;if(l>1.6){lastM[w]={x,y};return}
+  {const a=gz(p.x,p.y),b=gz(x,y);o3.position.set((x+p.x)/2,(a+b)/2+.021,-(y+p.y)/2);o3.rotation.set(0,Math.atan2(dy,dx),Math.atan2(b-a,l))}o3.scale.set(l*1.01,1,wd);o3.updateMatrix();marks.setMatrixAt(mi,o3.matrix);marks.setColorAt(mi,c3.set(col));mi=(mi+1)%MK;marks.count=Math.max(marks.count,mi||MK);marks.instanceMatrix.needsUpdate=true;marks.instanceColor.needsUpdate=true;lastM[w]={x,y}}
 {const L=[];for(let i=0;i<N;i++){const a=D.lineV[i],b=D.lineV[(i+9)%N],h0=T.heading(i),h1=T.heading(i+6),tn=Math.abs(wrapA(h1-h0));if(a-b<.35&&tn<.17)continue;for(const o of[-.47,.47]){if(Math.sin(i*1.7+o*9)<-.35)continue;const w=Math.sin(i*.31)*.22+Math.sin(i*.11)*.25;L.push([i,D.line[i]+o+w])}}
  const I=new THREE.InstancedMesh(mkG,new THREE.MeshBasicMaterial({color:'#23212c',transparent:true,opacity:.30,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),L.length);I.renderOrder=2;I.visible=!ARTON;I.frustumCulled=false;L.forEach(([i,o],j)=>{const p=T.pos(i,o),q=T.pos(i+1.25,o);{const a=gz(p.x,p.y),b=gz(q.x,q.y);o3.position.set((p.x+q.x)/2,(a+b)/2+.019,-(p.y+q.y)/2);o3.rotation.set(0,Math.atan2(q.y-p.y,q.x-p.x),Math.atan2(b-a,Math.hypot(q.x-p.x,q.y-p.y)))}o3.scale.set(Math.hypot(q.x-p.x,q.y-p.y)*1.02,1,.13+.05*Math.sin(i));o3.updateMatrix();I.setMatrixAt(j,o3.matrix)});scene.add(I)}
 const PF=touch?80:130,puffG=new THREE.IcosahedronGeometry(1,1);{const P=puffG.attributes.position,q=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const l=Math.hypot(P.getX(i),P.getY(i),P.getZ(i));q[i*3]=P.getX(i)/l;q[i*3+1]=P.getY(i)/l;q[i*3+2]=P.getZ(i)/l}puffG.setAttribute('normal',new THREE.BufferAttribute(q,3))}
@@ -264,7 +257,7 @@ function effects(dt,run){ctx=hint;
       else if(rear&&sl>.3&&Math.random()<.35+sl*.6)puff(x-cs*.12,y-sn*.12,.09,wx*.18+rnd(1.3),wy*.18+rnd(1.3),.45+Math.random()*.5,.036+sl*.028+Math.random()*.028,.35+sl*.35,sl>.65?'#ffffff':'#e4e6ef',1.9);
       else if(K.surf[i]==='dirt'&&v>5&&Math.random()<.55)puff(x,y,.06,wx*.22+rnd(1.4),wy*.22+rnd(1.4),.5+Math.random()*.5,.055,.55,Math.random()<.5?'#c2a883':'#a98d68',1.9);
       else if(K.surf[i]==='conc'&&v>9&&Math.random()<.12)puff(x,y,.05,wx*.3+rnd(1),wy*.3+rnd(1),.4,.06,.4,'#d8cdb9',2)}}
-  let any=false;for(let i=0;i<PF;i++){const p=pf[i];if(p.t>p.L){if(p.t<9){p.t=9;o3.position.set(0,-99,0);o3.scale.setScalar(.001);o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);any=true}continue}p.t+=dt;const k=p.t/p.L;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.max(.03,p.h+p.vh*dt);if(p.grow<.5)p.vh-=7*dt;else{p.vx*=1-2*dt;p.vy*=1-2*dt}
+  let any=false;for(let i=0;i<PF;i++){const p=pf[i];if(p.t>p.L*.86){if(p.t<9){p.t=9;o3.position.set(0,-99,0);o3.scale.setScalar(.001);o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);any=true}continue}p.t+=dt;const k=p.t/p.L;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.max(.03,p.h+p.vh*dt);if(p.grow<.5)p.vh-=7*dt;else{p.vx*=1-2*dt;p.vy*=1-2*dt}
     const sc=p.size*(1+p.grow*Math.sqrt(Math.min(k,1)))*(k>.55?Math.max(.02,1-(k-.55)/.45):1);o3.position.set(p.x,p.h+gz(p.x,p.y),-p.y);o3.rotation.set(p.r,p.r*2,0);o3.scale.setScalar(sc*clamp((o3.position.distanceTo(cam.position)-.9)/1.3,.02,1));o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);any=true}
   if(any)puffs.instanceMatrix.needsUpdate=true}
 const WN=touch?12:20,airG=new THREE.OctahedronGeometry(1,0),airL=new THREE.InstancedMesh(airG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.45,depthWrite:false,fog:false}),WN),al_=[...Array(WN)].map(()=>({x:0,y:-999,h:0,L:1,w:.01}));airL.frustumCulled=false;airL.renderOrder=6;airL.visible=false;scene.add(airL);
@@ -322,7 +315,7 @@ function frame(now){
   shake*=Math.exp(-dt*7);
 }
 // [until, stands at, side, metres back from the edge, height, how wide]
-let tvc=-1,tvx=0,tvy=0,tvz=0,tvf=0;const TV=[[52,30,1,.5,1.35,1.9],[112,82,1,.6,1.5,2.0],[176,150,1,.6,1.5,1.9],[232,204,1,.5,1.25,1.8],[290,262,1,.5,1.3,1.9],[352,344,1,.5,1.7,2.0],[416,388,-1,.5,1.6,2.0],[492,460,1,.5,1.1,1.9],[560,548,-1,.5,1.6,2.0],[622,600,1,.5,1.3,1.8],[676,640,-1,.5,1.2,1.8],[736,704,1,.5,1.5,1.9],[801,772,1,.5,1.7,2.0]];
+let tvc=-1,tvx=0,tvy=0,tvz=0,tvf=0;const TV=[[51,29,1,0.5,1.35,1.9],[120,87,1,0.6,1.5,2.0],[186,159,1,0.6,1.5,1.9],[242,214,1,0.5,1.25,1.8],[300,272,1,0.5,1.3,1.9],[362,354,1,0.5,1.7,2.0],[416,394,-1,0.5,1.6,2.0],[494,458,1,0.5,1.1,1.9],[557,545,-1,0.5,1.6,2.0],[622,601,1,0.5,1.3,1.8],[677,641,-1,0.5,1.2,1.8],[736,704,1,0.5,1.5,1.9],[801,772,1,0.5,1.7,2.0]];
 function camera(dt,G,run,ob){ctx=run?hint:G.s;
   const port=SH>SW;
   if(!run){ // trackside, following his lap
@@ -337,7 +330,7 @@ function camera(dt,G,run,ob){ctx=run?hint:G.s;
   else{const be=v>2?clamp(Math.atan2(K.vy,Math.max(K.vx,2)),-.7,.7):0,dir=K.yaw+be*(.62+.25*K.slide);if(snapCam)cy=dir;else cy+=wrapA(dir-cy)*(1-Math.exp(-dt*(5.2-1.6*K.slide)));
     const q=clamp(v/24.5,0,1.1),fv=(touch?50:port?66:55)+(touch?16:port?20:26)*q**1.7;fovS=snapCam?fv:lerp(fovS,fv,1-Math.exp(-dt*3.2));pull=snapCam?0:lerp(pull,clamp(K.ax*.055,-.55,.42),1-Math.exp(-dt*3));
     const dist=(touch?2.6:port?3.4:2.75)*(Math.tan((port?35:28.5)*Math.PI/180)/Math.tan(fovS*Math.PI/360))**.72+pull,h=(port?1.62:1.08)-.17*q;
-    {const live=calm||!opt.fx?0:1;if(snapCam)hd.s=hd.h=0;hd.s+=(clamp(-K.ay*.014,-.30,.30)*live-hd.s)*(1-Math.exp(-dt*3.2));hd.h+=(clamp(-K.ax*.012,-.07,.12)*live-hd.h)*(1-Math.exp(-dt*3.5));const px=clamp(K.x-Math.cos(cy)*dist-Math.sin(cy)*hd.s,-29.2,29),py=clamp(K.y-Math.sin(cy)*dist+Math.cos(cy)*hd.s,-26.6,25.6),gc=lerp(gz(px,py),me.userData.gy,.45)+hd.h;gC=snapCam?gc:lerp(gC,gc,1-Math.exp(-dt*11));cam.position.set(px,Math.max(gC+h+me.userData.hop*.4,gz(px,py)+.45),-py)}bank=lerp(bank,calm||!opt.fx?0:clamp(K.ay*.0034,-.055,.055),1-Math.exp(-dt*4));{const bk=bank-me.userData.sl*.3;cam.up.set(Math.sin(cy)*bk,1,Math.cos(cy)*bk)}
+    {const live=calm||!opt.fx?0:1;if(snapCam)hd.s=hd.h=0;hd.s+=(clamp(-K.ay*.014,-.30,.30)*live-hd.s)*(1-Math.exp(-dt*3.2));hd.h+=(clamp(-K.ax*.012,-.07,.12)*live-hd.h)*(1-Math.exp(-dt*3.5));const px=clamp(K.x-Math.cos(cy)*dist-Math.sin(cy)*hd.s,-31.2,26.4),py=clamp(K.y-Math.sin(cy)*dist+Math.cos(cy)*hd.s,-23.4,24.2),gc=lerp(gz(px,py),me.userData.gy,.45)+hd.h;gC=snapCam?gc:lerp(gC,gc,1-Math.exp(-dt*11));cam.position.set(px,Math.max(gC+h+me.userData.hop*.4,gz(px,py)+.45),-py)}bank=lerp(bank,calm||!opt.fx?0:clamp(K.ay*.0034,-.055,.055),1-Math.exp(-dt*4));{const bk=bank-me.userData.sl*.3;cam.up.set(Math.sin(cy)*bk,1,Math.cos(cy)*bk)}
     const la=cy+(rSm+=(K.r-rSm)*(1-Math.exp(-dt*5)))*.085;{const L=port?5:4.5,tx=K.x+Math.cos(la)*L,ty=K.y+Math.sin(la)*L;gA=snapCam?gz(tx,ty):lerp(gA,gz(tx,ty),1-Math.exp(-dt*9));cam.lookAt(tx,gA+(port?.05:.46-.10*q),-ty)}cam.fov=fovS}
   if(ob){const q=clamp(v/24.5,0,1.1);fovS=lerp(fovS,(touch?62:port?80:70)+(touch?11:14)*q**1.6,1-Math.exp(-dt*3.2));cam.fov=fovS}
   if(!calm&&mode==='run'&&v>3){const q=(v/24.5)**2,t=clock2,a=ob?rough*.0045+K.slide*.0015:.0026*q+rough*.009+K.slide*.004;cam.position.y+=a*(Math.sin(t*151)+Math.sin(t*97+1));cam.position.x+=a*.7*Math.sin(t*127+2);cam.position.z+=a*.7*Math.sin(t*113)}
@@ -345,7 +338,7 @@ function camera(dt,G,run,ob){ctx=run?hint:G.s;
 }
 let hF=0;const M=$('map'),mx=M.getContext('2d');let mp=null;
 function hud(G,v){
-  const put=(e,t)=>{if(e.lt!==t){e.lt=t;e.textContent=t}};if(++hF%2&&!window.CLAY?.hold)return;put($('mph'),String(Math.round(v*2.23694)));put($('time'),lapOn?fmt(lapT).slice(0,-1):outLap&&prog<-N?'Dummy grid':'Out lap');
+  const put=(e,t)=>{if(e.lt!==t){e.lt=t;e.textContent=t}};if(++hF%2&&!window.CLAY?.hold)return;put($('mph'),String(Math.round(v*2.23694)));put($('mph').nextElementSibling,K.rev?'reverse':'mph');put($('time'),lapOn?fmt(lapT).slice(0,-1):outLap&&prog<-N?'Dummy grid':'Out lap');
   secHud();if(!mine.L)put($('delta'),'');else if(lapOn&&prog>4){const d=lapT-Gt(Math.min(prog,N-.01)),e=$('delta');put(e,sgn(d));const cn='num '+(d<0?'up':'down');if(e.className!==cn)e.className=cn}
   if(hF%6)return;
   const w=M.clientWidth,h=M.clientHeight,q=Math.min(devicePixelRatio||1,2)*(+$('stage').style.getPropertyValue('--k')||1);if(!w)return;if(M.width!==Math.round(w*q)||!mp){M.width=Math.round(w*q);M.height=Math.round(h*q);const x0=Math.min(...D.x),x1=Math.max(...D.x),y0=Math.min(...D.y),y1=Math.max(...D.y),s=Math.min((w-12)/(x1-x0),(h-12)/(y1-y0))*q;mp=(x,y)=>[M.width/2+(x-(x0+x1)/2)*s,M.height/2-(y-(y0+y1)/2)*s];mp.p=new Path2D();D.x.forEach((x,i)=>{const a=mp(x,D.y[i]);i?mp.p.lineTo(...a):mp.p.moveTo(...a)});mp.p.closePath()}
@@ -434,7 +427,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=board?'Leaderboard':'Fastest laps';if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=d336d62e'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=c5ccc79b'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

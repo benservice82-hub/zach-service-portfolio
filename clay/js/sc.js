@@ -1,25 +1,25 @@
 // Made by mksc.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=39de09e3';import * as FY from './fly.js?v=39de09e3';
+import * as ART from './art.js?v=7f038e69';import * as FY from './fly.js?v=7f038e69';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=39de09e3';import * as WX from './wet.js?v=39de09e3';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=39de09e3';
-import {picture,release} from './pic.js?v=39de09e3';
-import {Sound,Music} from './sound.js?v=39de09e3';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=39de09e3';
-import {Tilt,RANGE} from './tilt.js?v=39de09e3';
-import {world as coastWorld,dress as coastDress,along} from './coast.js?v=39de09e3';
-import {Planes} from './planes.js?v=39de09e3';
-import * as NT from './night.js?v=39de09e3';
+import {Kart,GAME_KART,SURF} from './sim.js?v=7f038e69';import * as WX from './wet.js?v=7f038e69';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Track} from './track.js?v=7f038e69';
+import {picture,release} from './pic.js?v=7f038e69';
+import {Sound,Music} from './sound.js?v=7f038e69';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=7f038e69';
+import {Tilt,RANGE} from './tilt.js?v=7f038e69';
+import {world as coastWorld,dress as coastDress,along} from './coast.js?v=7f038e69';
+import {Planes} from './planes.js?v=7f038e69';
+import * as NT from './night.js?v=7f038e69';
 const NIGHT=(()=>{try{return JSON.parse(localStorage.getItem('clay.time.sc')??(window.CLAY_QUICK?localStorage.getItem('clay.time'):'"night"'))==='night'}catch(e){return false}})();ART.dark.on=NIGHT;
-import {Quality,gfxPref} from './quality.js?v=39de09e3';
-import {Pool,weld} from './lod.js?v=39de09e3';
-import {rubberIn,lineData} from './rubber.js?v=39de09e3';
-import {land,H as gz,slope,landTex} from './land.js?v=39de09e3';
-import {badName,cleanName,nameKey} from './board.js?v=39de09e3';
-import {firstGo} from './hint.js?v=39de09e3';
-import './scale.js?v=39de09e3';
+import {Quality,gfxPref} from './quality.js?v=7f038e69';
+import {Pool,weld} from './lod.js?v=7f038e69';
+import {rubberIn,lineData} from './rubber.js?v=7f038e69';
+import {land,H as gz,slope,landTex} from './land.js?v=7f038e69';
+import {badName,cleanName,nameKey} from './board.js?v=7f038e69';
+import {firstGo} from './hint.js?v=7f038e69';
+import './scale.js?v=7f038e69';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -413,7 +413,7 @@ function mark(w,x,y,on,col,wd){const p=lastM[w];if(!on){lastM[w]=null;return}if(
 // tyre smoke and dust: soft brushed wisps that always face you; clods of grass stay solid. fk: how far through its life, a number of its own, 1 for a clod
 const PF=(touch?90:170),puffG=new THREE.PlaneGeometry(2,2);{const P=puffG.attributes.position,q=new Float32Array(P.count*3);for(let i=0;i<P.count;i++)q[i*3+1]=1;puffG.setAttribute('normal',new THREE.BufferAttribute(q,3))}
 const pfK=new THREE.InstancedBufferAttribute(new Float32Array(PF*3),3);pfK.setUsage(THREE.DynamicDrawUsage);puffG.setAttribute('fk',pfK);
-const puffM=new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
+const puffM=new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor});
 puffM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fk;varying vec3 vk;varying vec2 vq;varying float vz;').replace('#include <project_vertex>',`#include <project_vertex>
 vk=fk;vq=position.xy;{vec4 c4=modelViewMatrix*vec4(instanceMatrix[3].xyz,1.);float s0=length(instanceMatrix[0].xyz),r=fk.y*6.283+fk.x*1.1;vz=-c4.z;c4.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy*s0*(fk.z>.5?1.:2.1);mvPosition=c4;gl_Position=projectionMatrix*c4;}`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -584,7 +584,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{return;const{Board}=await import('./board.js?v=39de09e3');board=new Board(store,{...c,px:'sc_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{return;const{Board}=await import('./board.js?v=7f038e69');board=new Board(store,{...c,px:'sc_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -614,7 +614,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=39de09e3'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=7f038e69'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};

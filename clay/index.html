@@ -246,13 +246,13 @@ if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the tr
 </script>
 <script>
 // Three tracks. It opens at the one picked last; ?c=clay, ?c=bournemouth or ?c=southcoast goes straight to that one
-(()=>{const T={bm:{q:'bournemouth',f:'js/bm.js?v=39de09e3',bg:'#17111f',p:'bm',n:'TeamSport Bournemouth',a:'Inside TeamSport Bournemouth: the concrete floor, the barriers and the wooden upper deck',s:'Indoors in an electric hire kart. Turn and dab the brake to drift.'},
-sc:{q:'southcoast',f:'js/sc.js?v=39de09e3',bg:'#17111f',p:'scs',n:'South Coast Karting',a:'A hire kart on the track at South Coast Karting under the tall curved floodlights, with a jet climbing away from the airport next door',s:'Outdoors in a hire kart, right next to the airport. Listen for the planes.'}};
+(()=>{const T={bm:{q:'bournemouth',f:'js/bm.js?v=7f038e69',bg:'#17111f',p:'bm',n:'TeamSport Bournemouth',a:'Inside TeamSport Bournemouth: the concrete floor, the barriers and the wooden upper deck',s:'Indoors in an electric hire kart. Turn and dab the brake to drift.'},
+sc:{q:'southcoast',f:'js/sc.js?v=7f038e69',bg:'#17111f',p:'scs',n:'South Coast Karting',a:'A hire kart on the track at South Coast Karting under the tall curved floodlights, with a jet climbing away from the airport next door',s:'Outdoors in a hire kart, right next to the airport. Listen for the planes.'}};
 const q=/[?&]c=(bournemouth|clay|southcoast)\b/.exec(location.search)?.[1];let k='cp';if(q)k={bournemouth:'bm',southcoast:'sc'}[q]||'cp';else try{k=JSON.parse(localStorage.getItem('clay.track'))}catch(e){}
 {let w=false;try{w=JSON.parse(localStorage.getItem('clay.wx'))==='wet'}catch(e){}if(w&&k!=='bm'&&k!=='sc'){const q=document.querySelector('#load picture');q.querySelector('source').srcset='data/cpw-s.jpg';const i=q.querySelector('img');i.src='data/cpw.jpg';i.alt='A Honda Cadet kart throwing up spray at Clay Pigeon in the rain'}}
 const t=T[k];if(t){let nt=false;try{nt=JSON.parse(localStorage.getItem(k==='sc'?'clay.time.sc':'clay.time')??(k==='sc'?'"night"':null))==='night'}catch(e){}if(nt)t.p=k==='bm'?'bmn':'scsn';let wt=false;try{wt=JSON.parse(localStorage.getItem('clay.wx'))==='wet'}catch(e){}if(wt&&k==='sc')t.p=nt?'scwn':'scw';document.getElementById('load').style.background=t.bg;const q=document.querySelector('#load picture');q.querySelector('source').srcset='data/'+t.p+'-s.jpg';const i=q.querySelector('img');i.src='data/'+t.p+'.jpg';i.alt=t.a;
 document.querySelector('#load h1 small').textContent=t.n;for(const b of trk.children)b.setAttribute('aria-pressed',b.dataset.t===k);say.textContent=t.s}
-const s=document.createElement('script');s.type='module';s.src=t?t.f:'js/main.js?v=39de09e3';document.body.append(s)})();
+const s=document.createElement('script');s.type='module';s.src=t?t.f:'js/main.js?v=7f038e69';document.body.append(s)})();
 </script>
 </body>
 </html>

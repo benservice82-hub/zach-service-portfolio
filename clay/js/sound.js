@@ -1,9 +1,13 @@
 // Engine, tyres and wind. The engine is a set of short loops shaped by a recording of Zach's own Honda; the rest is made in the browser. Starts on the first tap.
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const SQL=6.76000; // seconds in one pass of the squeal
 export class Sound{
   constructor(){this.on=true;this.loops=null}
   // the loops can arrive before or after the first tap
   give(J){this.J=J;if(this.cx)this.engine()}
+  // the tyre loop, as the file it came in
+  giveSqueal(b){this.SQ=b;if(this.cx&&this.electric)this.squeal()}
+  squeal(){if(this.sqs?.length||!this.SQ)return;const cx=this.cx,b=this.SQ;this.SQ=null;const go=B=>{const cv=this.echo;for(const[at,rt]of[[0,1],[2.9,.93]]){const o=cx.createBufferSource(),g=cx.createGain();o.buffer=B;o.loop=true;o.loopStart=.12;o.loopEnd=.12+SQL;g.gain.value=0;o.connect(g);g.connect(this.out);g.connect(cv);o.start(0,.12+at);this.sqs.push({o,g,rt})}};if(b.getChannelData)go(b);else return new Promise((y,n)=>cx.decodeAudioData(b,y,n)).then(go).catch(()=>{})}
   start(){
     if(this.cx){this.cx.resume?.();return}
     const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=window.CLAY_CX||new A(),sr=cx.sampleRate;cx.resume?.();
@@ -12,7 +16,7 @@ export class Sound{
     // open-air echo: a few early slaps off the banks, barriers and clubhouse, then a short soft tail
     const L=Math.floor(sr*1.25),ir=cx.createBuffer(2,L,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/sr,k=.10+.75*Math.exp(-t*4);lp+=k*((Math.random()*2-1)-lp);d[i]=t<.012?0:lp*Math.exp(-t*5.2)*.55}
       for(const[t,g]of[[.021,.8],[.037,-.62],[.058,.5],[.083,.42],[.121,-.34],[.176,.27],[.243,.2]]){const i0=Math.floor((t+(c?.0043:0)*(1+t*6))*sr);for(let i=0;i<90;i++)if(i0+i<L)d[i0+i]+=g*Math.exp(-i/16)*.55}}
-    const cv=cx.createConvolver();cv.buffer=ir;const wet=this.wet=cx.createGain();wet.gain.value=.26;cv.connect(wet);wet.connect(out);
+    const cv=cx.createConvolver();cv.buffer=ir;const wet=this.wet=cx.createGain();wet.gain.value=.26;this.echo=cv;cv.connect(wet);wet.connect(out);
     this.eg=cx.createGain();this.eg.gain.value=0;this.lp=cx.createBiquadFilter();this.lp.type='lowpass';this.lp.Q.value=.6;if(this.soft){const h=cx.createBiquadFilter();h.type='highshelf';h.frequency.value=1500;h.gain.value=-5;this.eg.connect(h);h.connect(this.lp)}else this.eg.connect(this.lp);this.lp.connect(out);this.lp.connect(cv);
     const b=this.nb=cx.createBuffer(1,sr*3,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const nz=(type,f,q,echo)=>{const s=cx.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=Math.random();const F=cx.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const g=cx.createGain();g.gain.value=0;s.connect(F);F.connect(g);g.connect(out);if(echo)g.connect(cv);s.start(0,Math.random()*2);return{F,g}};
@@ -24,10 +28,13 @@ export class Sound{
     // rain: a soft hiss with a patter in it, and the tyres throwing water
     if(this.raining){this.rn=nz('highpass',2600,.4);this.rp=nz('bandpass',620,.5);this.rn.g.gain.value=.030;this.rp.g.gain.value=.020;this.sp=nz('bandpass',1700,.45)}
     if(this.J)this.engine();
-    // an electric kart: one thin clean whine, about 80 Hz for every metre a second (measured from Ben's onboard film), and tyres on a hard floor in a tin-roofed hall
-    if(this.electric){this.wet.gain.value=.4;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=4200;f.Q.value=.3;const g=this.mg=cx.createGain();g.gain.value=0;f.connect(g);g.connect(out);g.connect(cv);this.mf=f;this.mo=[[8.8,'sine',.19],[17.6,'sine',.014],[44,'sine',.004]].map(([k,t,a])=>{const o=cx.createOscillator(),e=cx.createGain();o.type=t;o.frequency.value=20;e.gain.value=a;o.connect(e);e.connect(f);o.start();return{k,o,e}});this.hum=nz('bandpass',260,1.1,1);
-      // tyre squeal as it sounds at Bournemouth: a rough band around 2 kHz with a wavering note in it
-      this.s1=nz('bandpass',2100,5,1);this.s2=nz('bandpass',2250,16,1);const o=this.so=cx.createOscillator(),e=this.sg=cx.createGain();o.type='triangle';o.frequency.value=2050;e.gain.value=0;o.connect(e);e.connect(out);e.connect(cv);o.start()}
+    // An electric hire kart, measured from Ben's own onboard film: a low whine of about 59 Hz for every metre a second with a second note a fourth above it, so it
+    // sounds like two notes held together, and under that the rumble of hard tyres on a hard floor. No wind: it is indoors
+    if(this.electric){this.wet.gain.value=.4;const f=cx.createBiquadFilter();f.type='lowpass';f.frequency.value=1700;f.Q.value=.4;const g=this.mg=cx.createGain();g.gain.value=0;f.connect(g);g.connect(out);g.connect(cv);this.mf=f;
+      this.mo=[[.5,'triangle',.050],[1,'triangle',.150],[1.004,'sine',.060],[1.365,'sine',.085],[1.369,'sine',.030],[2.01,'sine',.020],[2.98,'sine',.022],[4.01,'sine',.008]].map(([k,t,a])=>{const o=cx.createOscillator(),e=cx.createGain();o.type=t;o.frequency.value=20;e.gain.value=a;o.connect(e);e.connect(f);o.start();return{k:k*6.45,o,e}});
+      this.hum=nz('bandpass',190,.6,1);this.hu2=nz('lowpass',95,.7);
+      // the squeal is the real thing: the clearest slides from that film joined into one loop, with everything below them filtered off. Its pitch is pulled about as the kart works over the floor
+      this.wb=[0,0];this.sqs=[];if(this.SQ)this.squeal()}
   }
   // Event sounds, 16-bit arcade style: cue('count'|'go'|'lap'|'best'|'grand'|'void'|'tick') or cue('hit',speed into the wall in m/s).
   // Silent with Sound off or before a tap has unlocked the audio, and it never throws. Returns true when something was played.
@@ -37,7 +44,7 @@ export class Sound{
         if(!(v>=1.2))return false;const gap=t-(this.hitAt??-9);if(gap<.35&&!(gap>.1&&v>this.hitV*1.6))return false;this.hitAt=t;this.hitV=v;
         const k=clamp((v-1.2)/9,0,1),g=.20+.20*k;this.note(150+40*k,t,.16+.08*k,g,'sine',45);
         const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='lowpass';f.frequency.value=500+900*k;e.gain.setValueAtTime(g*.7,t);e.gain.exponentialRampToValueAtTime(.001,t+.09+.05*k);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.16)}
-      else if(name==='bump'){const gap=t-(this.bumpAt??-9);if(gap<.11)return false;this.bumpAt=t;const g=Math.min(.16,.03+.075*v);this.note(92+Math.random()*30,t,.07,g,'sine',48);const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='bandpass';f.frequency.value=420+Math.random()*320;f.Q.value=1.1;e.gain.setValueAtTime(g*1.1,t);e.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.07)}   // a wheel dropping over a joint in the floor
+      else if(name==='bump'){if(this.wb)this.wb[1]+=(Math.random()<.5?-1:1)*Math.min(7,2.5+v*4);const gap=t-(this.bumpAt??-9);if(gap<.11)return false;this.bumpAt=t;const g=Math.min(.16,.03+.075*v);this.note(92+Math.random()*30,t,.07,g,'sine',48);const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='bandpass';f.frequency.value=420+Math.random()*320;f.Q.value=1.1;e.gain.setValueAtTime(g*1.1,t);e.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.07)}   // a wheel dropping over a joint in the floor
       else if(name==='count')this.note(587,t,.16,.22,'square');
       else if(name==='go')this.note(1175,t,.42,.25,'square');
       else if(name==='lap'){this.note(784,t,.16,.30,'triangle');this.note(1175,t+.11,.30,.30,'triangle')}
@@ -58,16 +65,20 @@ export class Sound{
       for(const K of['on','off']){const A=this.loops.filter(q=>q.k===K),kg=K==='on'?Math.sqrt(clamp(T*1.15,0,1)):Math.sqrt(1-clamp(T*1.15,0,1));let j=0;while(j<A.length-2&&r>A[j+1].rpm)j++;const a=A[j],b=A[j+1],m=clamp((r-a.rpm)/(b.rpm-a.rpm),0,1);
         for(const q of A){const w=q===a?Math.cos(m*Math.PI/2):q===b?Math.sin(m*Math.PI/2):0;q.g.gain.setTargetAtTime(w*kg,t,.03);q.o.playbackRate.setTargetAtTime(clamp(r/q.rpm,.5,1.8),t,.02)}}
       this.eg.gain.setTargetAtTime(.62+.42*T,t,k);this.lp.frequency.setTargetAtTime((x.ob?5200:7500)*(.42+.58*T)*(this.soft||1)+r*.2*(this.soft||1),t,k)}
-    if(this.mo){const h=Math.max(0,rpm)/60,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.2;for(const m of this.mo)m.o.frequency.setTargetAtTime(Math.max(1,h*m.k),t,.03);this.mg.gain.setTargetAtTime(clamp(v/2.5,0,1)*(.34+.40*T)*(.7+.3*clamp(v/12,0,1)),t,.05);this.hum.g.gain.setTargetAtTime(.03*clamp(v/12,0,1.1),t,.06);this.hum.F.frequency.setTargetAtTime(600+v*30,t,.06)}
+    if(this.mo){const h=Math.max(0,rpm)/60,T=this.th=(this.th??thr)+(thr-(this.th??thr))*.2,q=clamp(v/12,0,1.15);this.jt=(this.jt||0)*.90+(Math.random()-.5)*.011;const wb=this.wb?.[0]||0,h2=h*(1+this.jt+wb*.24);for(const m of this.mo)m.o.frequency.setTargetAtTime(Math.max(1,h2*m.k),t,.018);this.mg.gain.setTargetAtTime(clamp(v/2.5,0,1)*(.24+.29*T)*(.75+.25*q)*clamp(1+this.jt*14+wb*1.6,.6,1.4),t,.05);this.mf.frequency.setTargetAtTime(900+1300*T+v*45,t,.06);
+      this.hum.g.gain.setTargetAtTime(.50*q*(.55+rough*4.2),t,.05);this.hum.F.frequency.setTargetAtTime(150+v*11,t,.06);this.hu2.g.gain.setTargetAtTime(.80*q*(.45+rough*4.5),t,.05)}
     if(this.sp){this.sp.g.gain.setTargetAtTime(live?.10*clamp(v/18,0,1.1)*(1+(x.pud||0)*1.2):0,t,.06);this.sp.F.frequency.setTargetAtTime(1100+v*55,t,.1)}
-    const sl=Math.min(1,x.slide||0)*(this.raining?.35:1);if(this.so){const q=clamp((sl-.12)/.6,0,1)*clamp((v-2.5)/4,0,1),w=Math.random()-.5,f=1850+v*28+sl*140;this.s1.g.gain.setTargetAtTime(.34*q*(.75+.5*Math.random()),t,.03);this.s1.F.frequency.setTargetAtTime(f,t,.05);this.s2.g.gain.setTargetAtTime(.55*q*(.5+Math.random()),t,.03);this.s2.F.frequency.setTargetAtTime(f*1.08+w*260,t,.025);this.sg.gain.setTargetAtTime(.030*q*(.3+1.1*Math.random()),t,.03);this.so.frequency.setTargetAtTime(f*.98+w*210,t,.02)}else this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);if(!this.so)this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.17*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
-    this.ty.g.gain.setTargetAtTime(Math.min(.14,Math.max(0,slip-.75)*.25)*Math.min(1,v/8),t,k);this.ty.F.frequency.setTargetAtTime(620+v*14,t,k);
+    const sl=Math.min(1,x.slide||0)*(this.raining?.35:1);if(this.sqs){const dt=clamp(t-(this.wt??t),0,.05),W=this.wb;this.wt=t;const st=clamp(x.st||0,0,1),sp=clamp((v-2.5)/8,0,1.15),q=clamp((st*sp-.14)/.62+sl*sp*.30-.04,0,1);   // how fast, how much lock, and a little for how far the back hangs outif(Math.random()<.10)this.sw=Math.random();this.sv=(this.sv??.6)+((this.sw??.6)-(this.sv??.6))*.12;   // it comes and goes through a corner
+        // the pitch hangs on a spring that every joint and ripple in the floor knocks: on a smooth bit it only wanders, on a rough one it warbles
+        for(let n=0;n<4;n++){const e=dt/4;W[1]+=(-W[0]*3300-W[1]*13)*e+(Math.random()-.5)*Math.sqrt(e)*(9+rough*210)}W[0]=clamp(W[0],-.24,.24);
+        const f=1.06-.24*st+v*.010+W[0],a=q*(.45+.55*q)*(.30+.95*this.sv)*clamp(1+W[0]*4.2,.18,1.7);this.sqs.forEach((s,i)=>{s.o.playbackRate.setTargetAtTime(clamp(f*s.rt*(i?1-W[0]*.7:1),.55,1.5),t,.012);s.g.gain.setTargetAtTime((i?.24*Math.max(0,q-.45)*1.8:.36)*a,t,.018)})}else this.sq.g.gain.setTargetAtTime(.20*sl*Math.min(1,v/7),t,.05);if(!this.sqs)this.sq.F.frequency.setTargetAtTime(1050+v*22+sl*160+Math.sin(t*23)*40,t,k);this.ws.g.gain.setTargetAtTime(.17*(x.wall||0),t,.035);this.ws.F.frequency.setTargetAtTime(330+v*26,t,k);
+    if(!this.mo)this.ty.g.gain.setTargetAtTime(Math.min(.14,Math.max(0,slip-.75)*.25)*Math.min(1,v/8),t,k);this.ty.F.frequency.setTargetAtTime(620+v*14,t,k);
     // gusts wander: each layer drifts towards a new strength every so often
     for(let i=0;i<3;i++){if(Math.random()<[.05,.03,.02][i])this.gt[i]=Math.random();this.gust[i]+=(this.gt[i]-this.gust[i])*[.14,.06,.05][i]}
-    const q=clamp((v-6)/18.5,0,1.15),q2=q*q,near=x.ob?1.25:1;this.w1.g.gain.setTargetAtTime(.40*q2*(.55+.75*this.gust[0])*near,t,.06);this.w1.F.frequency.setTargetAtTime(190+v*13,t,k);this.w2.g.gain.setTargetAtTime(.21*q2*(.6+.6*this.gust[1])*near,t,.08);this.w2.F.frequency.setTargetAtTime(480+v*34+220*this.gust[1],t,.1);this.w3.g.gain.setTargetAtTime(.055*q2*q*(.3+this.gust[2])*near,t,.1);this.w3.F.frequency.setTargetAtTime(1500+v*42+350*this.gust[2],t,.12);
+    if(!this.mo){const q=clamp((v-6)/18.5,0,1.15),q2=q*q,near=x.ob?1.25:1;this.w1.g.gain.setTargetAtTime(.40*q2*(.55+.75*this.gust[0])*near,t,.06);this.w1.F.frequency.setTargetAtTime(190+v*13,t,k);this.w2.g.gain.setTargetAtTime(.21*q2*(.6+.6*this.gust[1])*near,t,.08);this.w2.F.frequency.setTargetAtTime(480+v*34+220*this.gust[1],t,.1);this.w3.g.gain.setTargetAtTime(.055*q2*q*(.3+this.gust[2])*near,t,.1);this.w3.F.frequency.setTargetAtTime(1500+v*42+350*this.gust[2],t,.12)}
     this.ko.frequency.setTargetAtTime(clamp(v/.26,14,110),t,.02);this.kg.gain.setTargetAtTime(.34*(x.kerb||0)*Math.min(1,v/7),t,.02);
     this.gr.g.gain.setTargetAtTime(rough*Math.min(1,v/6)*.5,t,k);this.wet.gain.setTargetAtTime(.22+.10*(x.wall||0),t,.1);
-    this.out.gain.setTargetAtTime(live&&this.on?(this.mo?.62:.85):0,t,.06);
+    this.out.gain.setTargetAtTime(live&&this.on?(this.mo?1.1:.85):0,t,.06);
   }
 }
 

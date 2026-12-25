@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 export const wanted=()=>{try{return JSON.parse(localStorage.getItem('clay.wx'))==='wet'}catch(e){return false}};
-export * from './wetgrip.js?v=39de09e3';import {pools} from './wetgrip.js?v=39de09e3';
+export * from './wetgrip.js?v=7f038e69';import {pools} from './wetgrip.js?v=7f038e69';
 export class Water{
   // road: ways of drawing the tarmac on the plan; everything is in metres
   constructor(D,T,polys,touch,n){this.P=pools(D,T,n);const m=16,x0=this.x0=Math.min(...D.x)-m,x1=Math.max(...D.x)+m,y0=Math.min(...D.y)-m,y1=this.y1=Math.max(...D.y)+m,W=this.W=x1-x0,H=this.H=y1-y0,S=touch?1024:2048,k=S/Math.max(W,H),c=document.createElement('canvas');c.width=Math.ceil(W*k);c.height=Math.ceil(H*k);
@@ -22,7 +22,7 @@ float wv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i)
 vec3 wSky(vec3 r){return mix(wk*1.25,wk*.72,smoothstep(.02,.6,r.y));}
 vec3 wetLook(vec3 k,float z,float a){
  float lm=dot(k,vec3(.3,.59,.11));vec3 k1=mix(vec3(lm),k,a>.5?.80:.94)*(wn>.5?vec3(.96,.97,1.):a>.5?vec3(.80,.85,.92):vec3(.92,.95,.99));
- if(z>200.||a<.5)return k1;
+ if(z>200.||a<.04)return k1;
  vec4 fp=iv*vec4(u*2.-1.,1.,1.);vec3 dr=fp.xyz/fp.w-cp,P=cp+dr/nf.y*z;vec2 g=(P.xz-wb.xy)*wb.zw;float gh=lh(P.xz);
  vec3 gx=dFdx(P),gy=dFdy(P),gn=normalize(cross(gx,gy));if(abs(P.y-gh)>.38||abs(gn.y)<.80)return k1;
  vec4 w=(g.x<0.||g.y<0.||g.x>1.||g.y>1.)?vec4(0.):texture2D(wm,g);float fd=1.-smoothstep(120.,200.,z),fn=1.-smoothstep(10.,45.,z);
@@ -42,7 +42,7 @@ vec3 wetLook(vec3 k,float z,float a){
   else{vec2 e=min(hu,1.-hu);R0=mix(R0,texture2D(c,hu).rgb*(wn>.5?vec3(1.):vec3(.84,.88,.93)),smoothstep(0.,.05,min(e.x,e.y)));}}
  float c1=max(dot(-V,N),0.),F=mix(.15,.94,pow(1.-c1,2.7));float st=.62+.38*smoothstep(.36,.60,n0*.6+n1*.4);
  F=mix(F*.10,mix(F*.70*st,min(.95,.34+F*1.05),pud),road);
- vec3 o2=mix(k2,R0,F);o2+=(wn>.5?wk*2.2:vec3(.55,.60,.66))*rg*mix(.07,.30,max(road*.6,pud));return mix(k1,o2,fd);}
+ vec3 o2=mix(k2,R0,F);o2+=(wn>.5?wk*2.2:vec3(.55,.60,.66))*rg*mix(.07,.30,max(road*.6,pud));return mix(k1,o2,fd*a);}
 `;
 // ---------- an overcast sky: three greys laid over each other with a brushed edge, darkest overhead
 export function sky(s){s.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 q,float w){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);float x0=mod(i.x,w),x1=mod(i.x+1.,w);return mix(mix(h(vec2(x0,i.y)),h(vec2(x1,i.y)),f.x),mix(h(vec2(x0,i.y+1.)),h(vec2(x1,i.y+1.)),f.x),f.y);}
@@ -63,7 +63,7 @@ ${night?'vec2 u=(P.xz-nBox[0].xy)/nBox[0].zw;float E=(u.x<0.||u.y<0.||u.x>1.||u.
 // ---------- spray off the tyres: soft brushed wisps that hang behind the kart, and drops flung out of the puddles. Each flies by itself once it is thrown
 export function spray(scene,touch,{night=null}={}){const n=touch?170:420,g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);
   const A=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4),V=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4),Z=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);for(const q of[A,V,Z])q.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<n;i++)A.setW(i,-99);g.setAttribute('p0',A);g.setAttribute('v0',V);g.setAttribute('k0',Z);g.instanceCount=n;
-  const U={t:{value:0},...(night||{})},m=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+  const U={t:{value:0},...(night||{})},m=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,
     // p0: where, and when it was thrown. v0: how fast, and how long it lasts. k0: size, how much it grows, 0 wisp or 1 drop, a number of its own
     vertexShader:`attribute vec4 p0,v0,k0;uniform float t;varying vec2 q;varying vec4 k;varying vec3 col;${night?'uniform sampler2D nMap;uniform vec4 nBox[1],nPar[1];':''}
 void main(){float a=t-p0.w,L=v0.w;if(a<0.||a>L){gl_Position=vec4(9.,9.,9.,1.);return;}float u=a/L,d=k0.z>.5?a:(1.-exp(-a*2.6))/2.6;vec3 P=p0.xyz+v0.xyz*d;P.y-=(k0.z>.5?4.9:.9)*a*a;P.y=max(P.y,p0.y-.04);float s=k0.x*(1.+k0.y*sqrt(u));vec4 e=viewMatrix*vec4(P,1.);vec3 ve=mat3(viewMatrix)*v0.xyz;vec2 dr=normalize(ve.xy+vec2(0.,.4));

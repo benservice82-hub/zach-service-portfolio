@@ -18,10 +18,10 @@ float f1=`)};
 
 // give the meshes painted with those materials their numbers
 export function lineData(meshes,T,D){
-  const n=D.n,raw=[...Array(n)].map((_,i)=>{const turn=Math.abs(Math.atan2(Math.sin(T.heading(i+6)-T.heading(i-6+n)),Math.cos(T.heading(i+6)-T.heading(i-6+n))));return Math.max(Math.min(1,turn/.4),D.lineV[i]-D.lineV[(i+9)%n]>.35?1:0)}),
+  const n=D.n,[dl,dv]=D.dry||[D.line,D.lineV],raw=[...Array(n)].map((_,i)=>{const turn=Math.abs(Math.atan2(Math.sin(T.heading(i+6)-T.heading(i-6+n)),Math.cos(T.heading(i+6)-T.heading(i-6+n))));return Math.max(Math.min(1,turn/.4),dv[i]-dv[(i+9)%n]>.35?1:0)}),
     work=raw.map((_,i)=>{let a=0;for(let k=-10;k<=10;k++)a+=raw[(i+k+n)%n];return .38+.62*a/21}),v=new THREE.Vector3();
   for(const m of meshes){const P=m.geometry.attributes.position,a=new Float32Array(P.count*3);let hint;m.updateMatrixWorld(true);
     for(let j=0;j<P.count;j++){v.fromBufferAttribute(P,j).applyMatrix4(m.matrixWorld);let h=T.find(v.x,-v.z,hint);if(Math.abs(h.off)>7)h=T.find(v.x,-v.z);
-      const i=((Math.round(h.i)%n)+n)%n,on=h.off>-D.r[i]-1.2&&h.off<D.l[i]+1.2;hint=i;a[j*3]=h.off-T.at(D.line,h.i);a[j*3+1]=on?work[i]:0;a[j*3+2]=(((h.i%n)+n)%n)*T.ds}
+      const i=((Math.round(h.i)%n)+n)%n,on=h.off>-D.r[i]-1.2&&h.off<D.l[i]+1.2;hint=i;a[j*3]=h.off-T.at(dl,h.i);a[j*3+1]=on?work[i]:0;a[j*3+2]=(((h.i%n)+n)%n)*T.ds}
     m.geometry.setAttribute('rl',new THREE.BufferAttribute(a,3))}
 }

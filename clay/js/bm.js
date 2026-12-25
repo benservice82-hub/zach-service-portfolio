@@ -1,30 +1,31 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as NT8 from './night.js?v=db24f574';
+import * as NT8 from './night.js?v=6c4ece21';
 const NIGHT=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();
-import * as ART from './art.js?v=db24f574';
+import * as ART from './art.js?v=6c4ece21';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=db24f574';
+import {Kart,GAME_KART,SURF} from './sim.js?v=6c4ece21';import * as WX from './wet.js?v=6c4ece21';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=db24f574';
-import {picture,release} from './pic.js?v=db24f574';
-import {Sound,Music} from './sound.js?v=db24f574';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=db24f574';
-import {Tilt,RANGE} from './tilt.js?v=db24f574';
-import {Quality,gfxPref} from './quality.js?v=db24f574';
-import {hall} from './hall.js?v=db24f574';import {Arcade} from './arcade.js?v=db24f574';
-import {badName,cleanName,nameKey} from './board.js?v=db24f574';
-import {firstGo} from './hint.js?v=db24f574';
-import './scale.js?v=db24f574';
+import {Track} from './track.js?v=6c4ece21';
+import {picture,release} from './pic.js?v=6c4ece21';
+import {Sound,Music} from './sound.js?v=6c4ece21';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=6c4ece21';
+import {Tilt,RANGE} from './tilt.js?v=6c4ece21';
+import {Quality,gfxPref} from './quality.js?v=6c4ece21';
+import {hall} from './hall.js?v=6c4ece21';import {Arcade} from './arcade.js?v=6c4ece21';
+import {badName,cleanName,nameKey} from './board.js?v=6c4ece21';
+import {firstGo} from './hint.js?v=6c4ece21';
+import './scale.js?v=6c4ece21';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?'bm3.':'clay.')+k;
+// rain: wet laps are kept apart from dry ones, and never go on the leaderboard
+const WETLINE='',WET=false,KEEP='bm3.',own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?KEEP:'clay.')+k;
 const store={get(k,d){try{const v=localStorage.getItem(own(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(own(k),JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -64,14 +65,14 @@ R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shad
 let pr=Math.min(devicePixelRatio||1,touch?1.4:2),lite=false,msaa=touch?2:4;
 if(ARTON)ART.flatTones();{const C=THREE.ShaderChunk,b0='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';if(!C.shadowmap_pars_fragment.includes(b0))console.warn('shadow patch missed');C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.replace(b0,touch?'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;shadow=mix(mix(texture2DCompare(shadowMap,sq,z),texture2DCompare(shadowMap,sq+vec2(tx.x,0.),z),sf.x),mix(texture2DCompare(shadowMap,sq+vec2(0.,tx.y),z),texture2DCompare(shadowMap,sq+tx,z),sf.x),sf.y);}':'{vec2 tx=1./shadowMapSize,sf=shadowCoord.xy*shadowMapSize-.5,sq=floor(sf);sf-=sq;sq=(sq+.5)*tx;float z=shadowCoord.z;vec4 wx=vec4(1.-sf.x,1.,1.,sf.x),wy=vec4(1.-sf.y,1.,1.,sf.y);shadow=0.;for(int j=0;j<4;j++)for(int i=0;i<4;i++)shadow+=wx[i]*wy[j]*texture2DCompare(shadowMap,sq+vec2(float(i)-1.,float(j)-1.)*tx,z);shadow/=9.;}');C.lights_lambert_pars_fragment=C.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','float sh0=max(directLight.color.r,max(directLight.color.g,directLight.color.b));float band=.50*smoothstep(.10,.13,dotNL)+.50*smoothstep(.46,.49,dotNL);vec3 irradiance=band*directLight.color;');
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/,'directLight.color *= ( directLight.visible && receiveShadow ) ? smoothstep(.42,.58,$1) : 1.0;')}
-ART.dark.on=ART.dark.hue=NIGHT;let LAMPS=null;if(NIGHT){NT8.install({hue:true});const q0=await json('data/bm-lamps.json'),t2=picture('data/bm-glow.jpg',1);t2.colorSpace=THREE.NoColorSpace;t2.generateMipmaps=false;t2.minFilter=THREE.LinearFilter;await Promise.race([t2.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nGl.value=t2;NT8.U.nGm.value.set(...q0.hue);const q=q0,t=picture('data/bm-night.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,1,q.split,4.5);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
+ART.dark.on=ART.dark.hue=true;let LAMPS=null;{NT8.install({hue:true});const q0=await json(NIGHT?'data/bm-lamps.json':'data/bm-dayl.json'),t2=picture('data/bm-glow.jpg',1);t2.colorSpace=THREE.NoColorSpace;t2.generateMipmaps=false;t2.minFilter=THREE.LinearFilter;await Promise.race([t2.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nGl.value=t2;NT8.U.nGm.value.set(...q0.hue);const q=q0,t=picture(NIGHT?'data/bm-night.jpg':'data/bm-day.jpg',1);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;await Promise.race([t.ready,new Promise(r=>setTimeout(r,20000))]);NT8.U.nMap.value=t;NT8.U.nBox.value[0].set(...q.box);NT8.U.nPar.value[0].set(q.max,NIGHT?1:2,q.split,NIGHT?4.5:1.7);LAMPS=q.lamps.map(([x,y,z,I,t,u,j])=>({x,y,z,I,t,u,j,ax:0,ay:-1,az:0}))}
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.12,1500);
 scene.background=new THREE.Color('#1b1f2b');
 scene.add(new THREE.HemisphereLight('#d3dbff','#a3a0c4',1.85));
-const sun=new THREE.DirectionalLight('#fff0cf',2.05),sunDir=new THREE.Vector3(.38,.95,.26).normalize();sun.castShadow=true;const sunR=new THREE.Vector3(0,1,0).cross(sunDir).normalize(),sunU=sunDir.clone().cross(sunR).normalize();const sh=touch?18:36;Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:140});sun.shadow.mapSize.set(touch?1024:4096,touch?1024:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;if(NIGHT){sun.intensity=0;sun.castShadow=false;R.shadowMap.enabled=false}scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight('#fff0cf',2.05),sunDir=new THREE.Vector3(.38,.95,.26).normalize();sun.castShadow=true;const sunR=new THREE.Vector3(0,1,0).cross(sunDir).normalize(),sunU=sunDir.clone().cross(sunR).normalize();const sh=touch?18:36;Object.assign(sun.shadow.camera,{left:-sh,right:sh,top:sh,bottom:-sh,near:1,far:140});sun.shadow.mapSize.set(touch?1024:4096,touch?1024:4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;if(WET)sun.castShadow=false;{sun.intensity=0;sun.castShadow=false;R.shadowMap.enabled=false}scene.add(sun,sun.target);
 scene.userData.sky=new THREE.Object3D();const lamps=[],gname=o=>o.name||o.parent?.name||'';const lineBoard=()=>{};
 try{await document.fonts?.ready}catch{}
-hl=hall({scene,J,T,D,touch,night:LAMPS});for(const q of hl.segs)addSeg(q);
+hl=hall({scene,J,T,D,touch,night:NIGHT?LAMPS:null,LM:LAMPS});for(const q of hl.segs)addSeg(q);
 const side={reach:1,shade:18,extras(){},step(dt,cam){hl.step(dt,cam,this.reach)}};
 // karts
 const livery=picture('data/biz.jpg',touch?8:16);
@@ -144,14 +145,14 @@ function read(dt){
 
 // ---------- lap ----------
 const K=new Arcade(BIZ),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
-  TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??o[Math.floor(Math.random()*o.length)];store.set('tune',i);return TUNES[i]})(),
-  tune=new Music(snd,pickT[0],pickT[2],()=>{const n=$('now');n.lastElementChild.textContent=pickT[1];n.hidden=false;n.classList.toggle('top',$('menu').hidden)});snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
+  TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??(WET?1:o[Math.floor(Math.random()*o.length)]);store.set('tune',i);return TUNES[i]})(),
+  tune=new Music(snd,pickT[0],pickT[2],()=>{const n=$('now');n.lastElementChild.textContent=pickT[1];n.hidden=false;n.classList.toggle('top',$('menu').hidden)});snd.raining=WET;snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
 snd.electric=true;
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
-const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!/^bm3\.(best|mylap|blap2|laps)(@|$)/.test(k))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
-  if(k==='bm3.laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
+const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
+  if(k===KEEP+'laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,real=0,why='',stuck=0,rough=0,bestLap=pget('bestSec',null);
@@ -179,8 +180,8 @@ const P1=[0,0],GA=0;let outLap=false;
 function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=grid&&opt.from==='grid';runT=0;fpsT=fpsN=0;lapOn=false;
   if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
   else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
-  valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span>':touch?'<span>Turn and dab the brake to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the brake to reverse</span>':'<span>Turn and dab the down arrow to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the down arrow to reverse</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';ART.artU.shine.value=0;snapCam=true;marks.count=mi=0;lastM.fill(null);layout();hints.show(touch,tilting(),opt.pedal==='auto')}
-const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('tod').hidden=$('trk').hidden=true;$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
+  valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(touch&&opt.ctl==='tilt'&&!tilt.on?'<span>Tilt isn’t available here, so steer with your thumb</span>':outLap?'<span>Out through the gap ahead and on to the track. The clock starts next time round</span><span>'+(WET?'Wet tyres on. Keep off the dark rubber: the grip is round the outside':'New tyres: very slippery until they scrub in')+'</span>':touch?'<span>Turn and dab the brake to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the brake to reverse</span>':'<span>Turn and dab the down arrow to drift. Hold the turn to keep it going, let go to pull straight</span><span>Stopped? Hold the down arrow to reverse</span>',7);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';ART.artU.shine.value=0;snapCam=true;marks.count=mi=0;lastM.fill(null);layout();hints.show(touch,tilting(),opt.pedal==='auto')}
+const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&valid){valid=false;why='pause'}mode='pause';tune.play(MV*.55,true);$('ttl').innerHTML='<span>Paused</span>';$('wx').hidden=$('tod').hidden=$('trk').hidden=true;$('say').innerHTML=(lost?'This lap won’t count now. The next one will. ':'')+sayBest();$('play').textContent='Carry on';$('restart').hidden=$('home').hidden=false;panel(false);$('menu').hidden=false;$('hud').hidden=true;boardBtn();drvBtn();$('play').focus({preventScroll:true})}
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);beeped=0;layout()}
 const note=(h,t=4)=>{$('note').innerHTML=h;noteT=t};
 // targets
@@ -199,7 +200,7 @@ function logLap(t,q){const T_=Math.floor(t*1000+1e-6),L=store.get('laps',[]),a=q
 function setNick(n){const first=!nick;if(nick&&n.toLowerCase()===nick.toLowerCase()){nick=n;store.set('nick',n);return false}
   const old=first?['best','bestSec','mylap'].map(k=>[k,store.get(k,null)]):[];nick=n;store.set('nick',n);
   if(first&&old[0][1]!=null&&pget('best',null)==null){for(const[k,v]of old)if(v!=null)pset(k,v);if(!store.get('laps',[]).length)store.set('laps',[{n,t:Math.floor(old[0][1]*1000+1e-6),s:null,d:Date.now()}])}
-  for(const[k]of old)try{localStorage.removeItem(own(k))}catch(e){}
+  for(const[k]of old)try{localStorage.removeItem('clay.'+k)}catch(e){}
   store.set('drivers',[n,...store.get('drivers',[]).filter(x=>x.toLowerCase()!==n.toLowerCase())].slice(0,6));
   best=pget('best',null);bestLap=pget('bestSec',null);mine._=mine.b_=undefined;board?.who(nick);sendBest();ses.fill(1e9);secR.fill(null);record();return true}
 // the quickest lap goes up on the board over the line, and the quickest dozen run along the bottom of the start screen
@@ -223,9 +224,9 @@ let ft=0,beeped=0;const flash=s=>{const b=$('big');b.textContent=s;b.className='
 let acc=0;const H=1/480;
 // the tyres are the same from the first corner of the first lap to the last: nothing to warm up, nothing to wear out
 // the light tubes are red while everybody waits, and turn green to go, as they do there
-let tb7=0;const RED7=new THREE.Color(1,.045,.02);function tubeLight(dt,run){if(!NIGHT)return;const c=NT8.U.nTb.value;if(run&&cnt>0){c.copy(RED7);tb7=1}else{tb7=Math.max(0,tb7-dt*1.4);c.copy(NT8.TUBE).multiplyScalar(1+tb7*tb7*1.3)}}
-let jolt=0,lastH=null;const WX=[.475,.475,-.475,-.475],WY=[.43,-.43,.42,-.42];
-function ride(){const v=Math.hypot(K.vx,K.vy),c=Math.cos(K.yaw),s=Math.sin(K.yaw),h=WX.map((a,i)=>kerbAt(K.x+c*a-s*WY[i],K.y+s*a+c*WY[i],hint));let m=0,tw=0;if(lastH)for(let i=0;i<4;i++){const e=(h[i]-lastH[i])/(6*H);if(Math.abs(e)>Math.abs(m))m=e;tw+=e*(WY[i]>0?1:-1)}lastH=h;if(v<1.5){jolt*=.9;return}
+let tb7=0;const RED7=new THREE.Color(1,.045,.02);function tubeLight(dt,run){const c=NT8.U.nTb.value;if(run&&cnt>0){c.copy(RED7);tb7=1}else{tb7=Math.max(0,tb7-dt*1.4);c.copy(NT8.TUBE).multiplyScalar(1+tb7*tb7*1.3)}}
+let jolt=0,lastH=null;const WHX=[.475,.475,-.475,-.475],WY=[.43,-.43,.42,-.42];
+function ride(){const v=Math.hypot(K.vx,K.vy),c=Math.cos(K.yaw),s=Math.sin(K.yaw),h=WHX.map((a,i)=>kerbAt(K.x+c*a-s*WY[i],K.y+s*a+c*WY[i],hint));let m=0,tw=0;if(lastH)for(let i=0;i<4;i++){const e=(h[i]-lastH[i])/(6*H);if(Math.abs(e)>Math.abs(m))m=e;tw+=e*(WY[i]>0?1:-1)}lastH=h;if(v<1.5){jolt*=.9;return}
   const q=Math.min(1.6,Math.abs(m));jolt+=(q-jolt)*(q>jolt?.5:.045);if(q>.42){K.bd+=clamp(-tw*.05,-.11,.11);shake=Math.max(shake,Math.min(.15,.025+q*.055));if(m>.42&&hop<=0){hopV=Math.min(.34,.07+m*.14);hop=.001}if(q>.62)snd.cue('bump',q)}}
 function sim(dt){
   acc+=Math.min(dt,.15);let n=0;
@@ -256,21 +257,22 @@ const MK=900,mkG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),marks=new THRE
 const o3=new THREE.Object3D();o3.rotation.order='YZX';const c3=new THREE.Color();let mi=0;const lastM=[null,null,null,null];
 function mark(w,x,y,on,col,wd){const p=lastM[w];if(!on){lastM[w]=null;return}if(!p){lastM[w]={x,y};return}const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy);if(l<.3)return;if(l>1.6){lastM[w]={x,y};return}
   {const a=gz(p.x,p.y),b=gz(x,y);o3.position.set((x+p.x)/2,(a+b)/2+.021,-(y+p.y)/2);o3.rotation.set(0,Math.atan2(dy,dx),Math.atan2(b-a,l))}o3.scale.set(l*1.01,1,wd);o3.updateMatrix();marks.setMatrixAt(mi,o3.matrix);marks.setColorAt(mi,c3.set(col));mi=(mi+1)%MK;marks.count=Math.max(marks.count,mi||MK);marks.instanceMatrix.needsUpdate=true;marks.instanceColor.needsUpdate=true;lastM[w]={x,y}}
-{const L=[];for(let i=0;i<N;i++){const a=D.lineV[i],b=D.lineV[(i+9)%N],h0=T.heading(i),h1=T.heading(i+6),tn=Math.abs(wrapA(h1-h0));if(a-b<.35&&tn<.17)continue;for(const o of[-.47,.47]){if(Math.sin(i*1.7+o*9)<-.35)continue;const w=Math.sin(i*.31)*.22+Math.sin(i*.11)*.25;L.push([i,D.line[i]+o+w])}}
+{const L=[],[dl,dv]=D.dry||[D.line,D.lineV];for(let i=0;i<N;i++){const a=dv[i],b=dv[(i+9)%N],h0=T.heading(i),h1=T.heading(i+6),tn=Math.abs(wrapA(h1-h0));if(a-b<.35&&tn<.17)continue;for(const o of[-.47,.47]){if(Math.sin(i*1.7+o*9)<-.35)continue;const w=Math.sin(i*.31)*.22+Math.sin(i*.11)*.25;L.push([i,dl[i]+o+w])}}
  const I=new THREE.InstancedMesh(mkG,new THREE.MeshBasicMaterial({color:'#23212c',transparent:true,opacity:.30,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),L.length);I.renderOrder=2;I.visible=!ARTON;I.frustumCulled=false;L.forEach(([i,o],j)=>{const p=T.pos(i,o),q=T.pos(i+1.25,o);{const a=gz(p.x,p.y),b=gz(q.x,q.y);o3.position.set((p.x+q.x)/2,(a+b)/2+.019,-(p.y+q.y)/2);o3.rotation.set(0,Math.atan2(q.y-p.y,q.x-p.x),Math.atan2(b-a,Math.hypot(q.x-p.x,q.y-p.y)))}o3.scale.set(Math.hypot(q.x-p.x,q.y-p.y)*1.02,1,.13+.05*Math.sin(i));o3.updateMatrix();I.setMatrixAt(j,o3.matrix)});scene.add(I)}
-const PF=touch?80:130,puffG=new THREE.IcosahedronGeometry(1,1);{const P=puffG.attributes.position,q=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const l=Math.hypot(P.getX(i),P.getY(i),P.getZ(i));q[i*3]=P.getX(i)/l;q[i*3+1]=P.getY(i)/l;q[i*3+2]=P.getZ(i)/l}puffG.setAttribute('normal',new THREE.BufferAttribute(q,3))}
+const PF=(touch?80:130),puffG=new THREE.IcosahedronGeometry(1,1);{const P=puffG.attributes.position,q=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const l=Math.hypot(P.getX(i),P.getY(i),P.getZ(i));q[i*3]=P.getX(i)/l;q[i*3+1]=P.getY(i)/l;q[i*3+2]=P.getZ(i)/l}puffG.setAttribute('normal',new THREE.BufferAttribute(q,3))}
 const puffs=new THREE.InstancedMesh(puffG,new THREE.MeshLambertMaterial({color:'#ffffff'}),PF),pf=[...Array(PF)].map(()=>({t:9,L:1}));puffs.frustumCulled=false;scene.add(puffs);for(let i=0;i<PF;i++){o3.position.set(0,-99,0);o3.scale.setScalar(.001);o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);puffs.setColorAt(i,c3.set('#fff'))}
 let pi_=0,pT=0;const puff=(x,y,h,vx,vy,vh,size,L,col,grow=1)=>{pf[pi_]={t:0,L,x,y,h,vx,vy,vh,size,grow,r:Math.random()*6};puffs.setColorAt(pi_,c3.set(col));puffs.instanceColor.needsUpdate=true;pi_=(pi_+1)%PF};
 const rnd=a=>(Math.random()-.5)*a;
 function effects(dt,run){ctx=hint;
   if(run&&mode==='run'&&cnt<=0){const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw),X=[.475,.475,-.475,-.475],Y=[.43,-.43,.42,-.42],v=Math.hypot(K.vx,K.vy),wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;pT+=dt;const go=pT>.026;if(go)pT=0;
     for(let i=0;i<4;i++){const x=K.x+cs*X[i]-sn*Y[i],y=K.y+sn*X[i]+cs*Y[i],g=K.surf[i]==='grass',rear=i>1,sl=rear?Math.max(K.slide*clamp(Math.abs(K.beta)*5-.3,0,1),K.lock>.10&&K.brk>.3?K.lock*3.5:0):clamp((K.slip[i]-1.5)*.5,0,.6);
-      mark(i,x,y,v>2&&(g||sl>.22)&&K.surf[i]!=='dirt',g?'#5b5a2c':sl>.6?'#26242e':'#3a3844',rear?.19:.12);
+      mark(i,x,y,v>2&&(g||sl>.22)&&K.surf[i]!=='dirt',g?'#5b5a2c':WET?'#15141c':sl>.6?'#26242e':'#3a3844',rear?.19:.12);
       if(!go||v<3)continue;
       if(g){if(Math.random()<.75)puff(x,y,.06,wx*.25+rnd(2),wy*.25+rnd(2),1.2+Math.random()*1.6,.05+Math.random()*.05,.5,Math.random()<.5?'#7a6238':'#5f9a34',.2);if(Math.random()<.3)puff(x,y,.12,wx*.15+rnd(1),wy*.15+rnd(1),.5,.06,.5,'#cbb98a',1.7)}
+      else if(WET)mist.wheel(x-cs*.10,gz(x,y),-(y-sn*.10),wx,-wy,clamp((v-3)/14,0,1),rear,K.surf[i]==='pud');
       else if(false)puff(x-cs*.12,y-sn*.12,.09,wx*.18+rnd(1.3),wy*.18+rnd(1.3),.45+Math.random()*.5,.036+sl*.028+Math.random()*.028,.35+sl*.35,sl>.65?'#ffffff':'#e4e6ef',1.9);
-      else if(K.surf[i]==='dirt'&&v>5&&Math.random()<.55)puff(x,y,.06,wx*.22+rnd(1.4),wy*.22+rnd(1.4),.5+Math.random()*.5,.055,.55,Math.random()<.5?'#c2a883':'#a98d68',1.9);
-      else if(K.surf[i]==='conc'&&v>9&&Math.random()<.12)puff(x,y,.05,wx*.3+rnd(1),wy*.3+rnd(1),.4,.06,.4,'#d8cdb9',2)}}
+      else if(!WET&&K.surf[i]==='dirt'&&v>5&&Math.random()<.55)puff(x,y,.06,wx*.22+rnd(1.4),wy*.22+rnd(1.4),.5+Math.random()*.5,.055,.55,Math.random()<.5?'#c2a883':'#a98d68',1.9);
+      else if(!WET&&K.surf[i]==='conc'&&v>9&&Math.random()<.12)puff(x,y,.05,wx*.3+rnd(1),wy*.3+rnd(1),.4,.06,.4,'#d8cdb9',2)}}
   let any=false;for(let i=0;i<PF;i++){const p=pf[i];if(p.t>p.L*.86){if(p.t<9){p.t=9;o3.position.set(0,-99,0);o3.scale.setScalar(.001);o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);any=true}continue}p.t+=dt;const k=p.t/p.L;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h=Math.max(.03,p.h+p.vh*dt);if(p.grow<.5)p.vh-=7*dt;else{p.vx*=1-2*dt;p.vy*=1-2*dt}
     const sc=p.size*(1+p.grow*Math.sqrt(Math.min(k,1)))*(k>.55?Math.max(.02,1-(k-.55)/.45):1);o3.position.set(p.x,p.h+gz(p.x,p.y),-p.y);o3.rotation.set(p.r,p.r*2,0);o3.scale.setScalar(sc*clamp((o3.position.distanceTo(cam.position)-.9)/1.3,.02,1));o3.updateMatrix();puffs.setMatrixAt(i,o3.matrix);any=true}
   if(any)puffs.instanceMatrix.needsUpdate=true}
@@ -319,17 +321,18 @@ function frame(now){
   if(mode==='run')hints.step(dt);
   if(ft>0){ft-=dt;if(ft<=0)$('big').className='num'}
   if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent=''}
-  if(mode==='menu')ART.artU.shine.value=0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
+  if(mode==='menu')ART.artU.shine.value=WET?1:0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=opt.view==='onboard'&&run;
   const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,run&&v>1?(K.surf[2]==='ply'?.025:.035+.17*hl.bare(K.x,K.y))+Math.min(.28,jolt*.21):0,.3);
   if(run){pose(me,K.x,K.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.123*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
-  ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);
+  ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);side.step(dt,cam,run?K:null);if(drops){drops.step(dt,cam,SH*pr);mist.step(dt)}
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
-  if(NIGHT){const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}tubeLight(dt,run);ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
-  snd.set(K.U/K.P.circ*60*K.P.gear,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
+  {const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}tubeLight(dt,run);ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
+  snd.set(K.U/K.P.circ*60*K.P.gear,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,pud:K.surf.filter(s=>s==='pud').length/2,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);
 }
 // [until, stands at, side, metres back from the edge, height, how wide]
 let tvc=-1,tvx=0,tvy=0,tvz=0,tvf=0;const TV=[[51,29,1,0.5,1.35,1.9],[120,87,1,0.6,1.5,2.0],[186,159,1,0.6,1.5,1.9],[242,214,1,0.5,1.25,1.8],[300,272,1,0.5,1.3,1.9],[362,354,1,0.5,1.7,2.0],[416,394,-1,0.5,1.6,2.0],[494,458,1,0.5,1.1,1.9],[557,545,-1,0.5,1.6,2.0],[622,601,1,0.5,1.3,1.8],[677,641,-1,0.5,1.2,1.8],[736,704,1,0.5,1.5,1.9],[801,772,1,0.5,1.7,2.0]];
+const drops=WET?WX.rain(scene,touch):null,mist=WET?WX.spray(scene,touch):null;
 function camera(dt,G,run,ob){ctx=run?hint:G.s;
   const port=SH>SW;
   if(!run){ // trackside, following his lap
@@ -361,12 +364,12 @@ function hud(G,v){
 }
 let air=null,pano=null;
 function layout(){const m=opt.pedal==='man',T_=tilting();$('steer').hidden=!touch||T_;$('brake').hidden=!touch;$('hud').classList.toggle('tilt',T_);$('go').hidden=!touch||!m;$('hud').classList.toggle('man',m);$('hud').classList.toggle('tch',touch)}
-let RT=null;const vpV=new THREE.Vector3(),vp2=new THREE.Vector2();const inkS=new THREE.Scene(),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1),inkM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{c:{value:null},d:{value:null},px:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2()},w:{value:1},sp:{value:0},tm:{value:0},vp:{value:new THREE.Vector2(.5,.5)},fe:{value:new THREE.Vector2(touch?28:60,touch?130:330)},iv:{value:new THREE.Matrix4()},cp:{value:new THREE.Vector3()},art:{value:ARTON?1:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+let RT=null;const vpV=new THREE.Vector3(),vp2=new THREE.Vector2();const inkS=new THREE.Scene(),inkC=new THREE.OrthographicCamera(-1,1,1,-1,0,1),inkM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{c:{value:null},d:{value:null},px:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2()},w:{value:1},sp:{value:0},tm:{value:0},vp:{value:new THREE.Vector2(.5,.5)},fe:{value:new THREE.Vector2(touch?28:60,touch?130:330)},iv:{value:new THREE.Matrix4()},cp:{value:new THREE.Vector3()},art:{value:ARTON?1:0},...(WET?WX.uniforms():{})},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
 fragmentShader:`varying vec2 u;uniform sampler2D c,d;uniform vec2 px,nf,vp,fe;uniform float w,sp,tm,art;uniform mat4 iv;uniform vec3 cp;\nfloat hs(float x){return fract(sin(x*91.345)*47453.5453);}
-float iz(vec2 q){float z=texture2D(d,q).r;return 1./nf.x-z*(1./nf.x-1./nf.y);}
+float iz(vec2 q){float z=texture2D(d,q).r;return 1./nf.x-z*(1./nf.x-1./nf.y);}${WET?WX.GLSL(LT.glsl,touch):''}
 float edge(vec2 o,float m){return max(abs(iz(u+vec2(o.x,0.))+iz(u-vec2(o.x,0.))-2.*m),abs(iz(u+vec2(0.,o.y))+iz(u-vec2(0.,o.y))-2.*m))/m;}
 void main(){float asp=px.y/px.x;vec2 rd=(u-vp)*vec2(asp,1.);float R=length(rd),far=smoothstep(.40,1.08,R);vec3 k=texture2D(c,u).rgb;float m=iz(u),z=1./m;
-float bl=sp*far*smoothstep(3.6,7.,z);if(bl>.05){vec2 st=(vp-u)*bl*.024;vec3 q=k;${touch?'for(int i=1;i<5;i++)q+=texture2D(c,u+st*float(i)).rgb;k=mix(k,q*.2,.8);':'float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<7;i++)q+=texture2D(c,u+st*4.*(float(i)+jt)/7.).rgb;k=mix(k,q/8.,.8);'}}float t=mix(1.25,.75,smoothstep(5.,40.,z))*w;
+float bl=sp*far*smoothstep(3.6,7.,z);if(bl>.05){vec2 st=(vp-u)*bl*.024;vec3 q=k;${touch?'for(int i=1;i<5;i++)q+=texture2D(c,u+st*float(i)).rgb;k=mix(k,q*.2,.8);':'float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));for(int i=0;i<7;i++)q+=texture2D(c,u+st*4.*(float(i)+jt)/7.).rgb;k=mix(k,q/8.,.8);'}}${WET?'k=wetLook(k,z,texture2D(c,u).a);':''}float t=mix(1.25,.75,smoothstep(5.,40.,z))*w;
 if(art>.5){vec4 fp=iv*vec4(u*2.-1.,1.,1.);vec3 dr=fp.xyz/fp.w-cp,P=cp+dr/nf.y*z;P/=mix(.9,5.,smoothstep(4.,60.,z));float q=sin(P.x*2.1+sin(P.z*1.7))+sin(P.y*3.3+P.z*2.3)+sin(P.x*4.7-P.z*3.9)*.5;t*=1.12+.30*q;}float th=mix(.022,.11,smoothstep(3.,30.,z));float e=z<330.?smoothstep(th,th*2.1,edge(px*t,m)):0.;if(e>.02){vec2 oa=px*t;e*=min(min(texture2D(c,u+vec2(oa.x,0.)).a,texture2D(c,u-vec2(oa.x,0.)).a),min(texture2D(c,u+vec2(0.,oa.y)).a,texture2D(c,u-vec2(0.,oa.y)).a));}e*=1.-smoothstep(fe.x,fe.y,z);
 ${touch?'':`if(art>.5&&z<260.){vec2 h=px*w*mix(3.4,1.5,smoothstep(4.,60.,z));float n0=max(max(iz(u+vec2(h.x,0.)),iz(u-vec2(h.x,0.))),max(iz(u+vec2(0.,h.y)),iz(u-vec2(0.,h.y)))),j=(n0-m)/m;float o=smoothstep(.16,.24,j);if(o>.02)o*=min(min(texture2D(c,u+vec2(h.x,0.)).a,texture2D(c,u-vec2(h.x,0.)).a),min(texture2D(c,u+vec2(0.,h.y)).a,texture2D(c,u-vec2(0.,h.y)).a));e=max(e,o*(1.-smoothstep(90.,260.,z)));}`}
 k=mix(k,k*vec3(.10,.075,.14)+vec3(.006,.004,.012),e*.94*(1.-bl*.45));
@@ -376,15 +379,15 @@ float s0=mix(.90,.60,smoothstep(.4,1.05,sp))+.30*hs(id*5.3+fr),len=(l==0?.30:.20
 k=mix(k,vec3(1.),cover*.5*smoothstep(3.,5.,z)*smoothstep(-.62,-.30,rd.y+abs(rd.x)*.35));}
 gl_FragColor=vec4(k,1.);
 #include <colorspace_fragment>
-}`});inkS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),inkM));inkS.children[0].frustumCulled=false;
-function ink(){window.CAMF?.(cam);R.setRenderTarget(RT);R.render(scene,cam);R.setRenderTarget(null);inkM.uniforms.nf.value.set(cam.near,cam.far);inkM.uniforms.iv.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);inkM.uniforms.cp.value.setFromMatrixPosition(cam.matrixWorld);{const run=mode==='run',v=Math.hypot(K.vx,K.vy),U=inkM.uniforms;U.sp.value=lerp(U.sp.value,run&&opt.fx&&!lite?clamp((v-8)/14.5,0,.45):0,.12);U.tm.value=clock2%97;const h=K.yaw+K.beta;vpV.set(K.x+Math.cos(h)*20,gA+.6,-(K.y+Math.sin(h)*20)).project(cam);if(vpV.z<1)U.vp.value.lerp(vp2.set(clamp(vpV.x*.5+.5,.15,.85),clamp(vpV.y*.5+.5,.25,.8)),.3)}R.render(inkS,inkC)}
+}`});inkS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),inkM));inkS.children[0].frustumCulled=false;if(WET){const U=inkM.uniforms;U.wm.value=water.map;U.wb.value.copy(water.box);U.lnd.value=LT.t;U.wk.value.set('#9aa6b0')}
+function ink(){window.CAMF?.(cam);R.setRenderTarget(RT);R.render(scene,cam);R.setRenderTarget(null);inkM.uniforms.nf.value.set(cam.near,cam.far);inkM.uniforms.iv.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);inkM.uniforms.cp.value.setFromMatrixPosition(cam.matrixWorld);if(WET){inkM.uniforms.pv.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);inkM.uniforms.wl.value=lite?1:0}{const run=mode==='run',v=Math.hypot(K.vx,K.vy),U=inkM.uniforms;U.sp.value=lerp(U.sp.value,run&&opt.fx&&!lite?clamp((v-8)/14.5,0,.45):0,.12);U.tm.value=clock2%97;const h=K.yaw+K.beta;vpV.set(K.x+Math.cos(h)*20,gA+.6,-(K.y+Math.sin(h)*20)).project(cam);if(vpV.z<1)U.vp.value.lerp(vp2.set(clamp(vpV.x*.5+.5,.15,.85),clamp(vpV.y*.5+.5,.25,.8)),.3)}R.render(inkS,inkC)}
 function sizeInk(){const w=Math.round(SW*pr),h=Math.round(SH*pr);RT?.dispose();RT=new THREE.WebGLRenderTarget(w,h,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,samples:msaa,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType)});inkM.uniforms.c.value=RT.texture;inkM.uniforms.d.value=RT.depthTexture;ART.artU.px.value.set(1/w,1/h);ART.artU.w.value=Math.max(.8,h/900);inkM.uniforms.px.value.set(1/w,1/h);inkM.uniforms.w.value=Math.max(1,h/620)}
 // if this phone couldn't keep up last time, start where it ended up
 // Drop detail only when it buys speed. A phone in Low Power Mode is held at 30 frames a second whatever we draw,
 // so if a step down makes no difference the picture goes back to how it was and stays there.
 // apply the level in force: everything that can change without loading the game again
 function retune(){const q=quality.preset(devicePixelRatio||1),n=q.shadow;pr=q.pr;lite=q.low;msaa=Math.min(q.msaa,R.capabilities.maxSamples??4);
-  sun.castShadow=n>0;if(n&&sun.shadow.mapSize.x!==n){const s=Math.min(n,R.capabilities.maxTextureSize);sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}
+  sun.castShadow=n>0&&!WET;if(n&&sun.shadow.mapSize.x!==n){const s=Math.min(n,R.capabilities.maxTextureSize);sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null}
   {const c=sun.shadow.camera,e=q.ext;c.left=c.bottom=-e;c.right=c.top=e;c.updateProjectionMatrix()}
   scene.traverse(o=>{if(o.userData.hi)o.castShadow=q.cast});side.reach=q.reach;side.shade=q.ext;side.extras(q.extras);size()}
 const adapt=f=>quality.measure(f);
@@ -405,11 +408,13 @@ const row=(i,name,ms,me,x)=>{const l=document.createElement('li'),b=document.cre
 function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,10).map((x,i)=>row(i+1,x.n||'No name',x.t,(x.n||'').toLowerCase()===nick.toLowerCase())));$('bpos').textContent=L.length?`These are the laps driven on this device.`:'No clean laps yet. Finish one and it goes here.'}
 // ---------- who's driving: asked before the first lap, changeable from the menu
 // ---------- the two tracks. Each has its own page of code and its own times, so picking the other one loads the game again there. The last one picked is where it opens next time
-const TRK={cp:'clay.best',bm:'bm3.best',sc:'sc.best'},ASK={cp:'clay',bm:'bournemouth',sc:'southcoast'};
-function cards(){$('trk').hidden=false;$('tod').hidden=HERE==='cp';for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):b.dataset.g}}
+const TRK={cp:WX.wanted()?'cpw.best':'clay.best',bm:'bm3.best',sc:WX.wanted()?'scw.best':'sc.best'},ASK={cp:'clay',bm:'bournemouth',sc:'southcoast'};
+function cards(){$('trk').hidden=false;$('tod').hidden=HERE==='cp';$('wx').hidden=HERE==='bm';for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):WX.wanted()&&b.dataset.w||b.dataset.g}}
 function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q='?c='+ASK[k];let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
 // day or night, for the two tracks that have it. The light is part of how everything is painted, so changing it loads the track again
 const DARK=(()=>{try{return JSON.parse(localStorage.getItem('clay.time'))==='night'}catch(e){return false}})();for(const b of $('tod').children){b.setAttribute('aria-pressed',(b.dataset.v==='night')===DARK);b.onclick=()=>{if(wiping||(b.dataset.v==='night')===DARK)return;try{localStorage.setItem('clay.time',JSON.stringify(b.dataset.v));sessionStorage.setItem('clay.hop','1')}catch(e){return}b.lastChild.textContent=' Loading';wipe(()=>{tune.play(0);release(R);location.reload()})}}
+// dry or wet, for the two outdoor tracks
+for(const b of $('wx').children){const w=b.dataset.v==='wet',now=WX.wanted();b.setAttribute('aria-pressed',w===now);b.onclick=()=>{if(wiping||w===now)return;try{localStorage.setItem('clay.wx',JSON.stringify(b.dataset.v));sessionStorage.setItem('clay.hop','1')}catch(e){return}b.lastChild.textContent=' Loading';wipe(()=>{tune.play(0);release(R);location.reload()})}}
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b)toTrack(b.dataset.t)};
 const drvBtn=()=>{$('drv').hidden=!nick;$('drv').textContent=`Driving as ${nick}. Change`};
 const who=o=>{$('menu').classList.toggle('open',o);$('who').hidden=!o;$('front').hidden=o;$('wmsg').textContent='';if(o){$('wnick').value='';$('wgo').textContent=nick?'OK':'Drive';$('wold').replaceChildren(...store.get('drivers',[]).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>chosen(n);return b}));$('wnick').focus({preventScroll:true})}else $('play').focus({preventScroll:true})};
@@ -417,7 +422,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=db24f574');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key||WET)return;const{Board}=await import('./board.js?v=6c4ece21');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -447,7 +452,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent={cp:'Clay Pigeon',bm:'Bournemouth',sc:'South Coast'}[HERE]+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=db24f574'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=6c4ece21'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};
@@ -456,7 +461,7 @@ $('menu').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(
 $('play').onclick=go;$('restart').onclick=()=>{restartOnly=false;wipe(()=>start())};$('pause').onclick=pause;$('again').onclick=()=>{$('again').blur();if(mode==='run'){restartOnly=false;wipe(()=>start())}};$('rback').onclick=unwatch;$('recs').onclick=()=>{pause();bopen(true);backTo=true};$('home').onclick=home;
 
 await Promise.race([livery.ready,new Promise(r=>setTimeout(r,20000))]);
-const FIRST=$('say').innerHTML;cards();sets();gfx();mode='menu';if(best)$('say').innerHTML=sayBest();record();$('hud').hidden=true;$('bar').firstElementChild.style.width='100%';$('lmsg').textContent='Ready';
+if(WET)for(const p of document.querySelectorAll('#who p.fine'))if(p.textContent.startsWith('This name goes'))p.textContent='Your best laps in the rain are kept on this device under this name.';const FIRST=$('say').innerHTML;cards();sets();gfx();mode='menu';if(best)$('say').innerHTML=sayBest();record();$('hud').hidden=true;$('bar').firstElementChild.style.width='100%';$('lmsg').textContent='Ready';
 // the loading picture lifts to show the same view, live, with the title and "press start" over it, like an arcade machine waiting for somebody.
 // That first press is also what lets a phone play music
 // back to the opening screen: the same view from the air, with the title, the ticker and "tap to start"

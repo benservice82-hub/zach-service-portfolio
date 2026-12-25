@@ -1,6 +1,7 @@
 // Drawn like a poster: hard-edged tones, reflections cut into shapes, a heavy line round the outside and fine tapering lines within.
 import * as THREE from 'three';
 export const dark={on:false,hue:false};   // set before anything is painted: the kart then takes its light from the lamps round it
+export const wets={on:false};   // wet tyres: blocks and grooves cut in the tread
 export const artU={px:{value:new THREE.Vector2(1/1600,1/900)},w:{value:1},shine:{value:0}};
 // everything in the world is painted in three flat tones: sunlit, turned away, and a deep blue-violet shadow with a cut edge
 export function flatTones(){const C=THREE.ShaderChunk;C.lights_fragment_end+=`
@@ -26,7 +27,7 @@ c=mix(B*mix(vec3(.56,.48,.66),vec3(.70,.69,.80),wh),B*.96,a)+vec3(.010,.009,.013
 float top=CUT(.30,Nw.y+wob*.6);c=mix(vec3(.0135,.012,.017),vec3(.030,.028,.036),top*mix(.35,1.,a));c=mix(c,vec3(.0065,.005,.009),1.-CUT(-.35,Nw.y));if(lum>.05)c=mix(lo,mix(md,B*1.04,b),a);
 if(shine>.003&&lum<.05){float an=atan(vArt.y,vArt.x),st=sin(vArt.z*310.+sin(an*2.)*.9)*.5+.5,s2=sin(vArt.z*127.+an*1.+1.7)*.5+.5,br=sin(an*5.+vArt.z*60.)*.5+.5,wr=st*.45+s2*.33+br*.22,sm=smoothstep(wr-.05,wr+.05,shine*1.12-.05);
 vec3 g0=mix(vec3(.003,.0025,.006),vec3(.016,.015,.028),CUT(.25,ry));g0=mix(g0,vec3(.085,.09,.15),CUT(.50,ry)*(1.-CUT(.80,ry)));g0=mix(g0,vec3(.92,.94,1.),CUT(.600,ry)*(1.-CUT(.655,ry)));g0=mix(g0,vec3(.20,.21,.32),CUT(.08,ry)*(1.-CUT(.115,ry)));
-float h4=dot(Nw,normalize(vec3(.55,.95,.42)+Vw));g0=mix(g0,vec3(1.),CUT(.975,h4));float f4=1.-abs(dot(Nw,Vw));g0=mix(g0,vec3(.12,.11,.20),CUT(.78,f4)*(1.-CUT(.90,f4))*step(-.2,Nw.y));c=mix(c,g0,sm);}`:g>0?`float sky=CUT(.62,ry)*a,band=CUT(.10,ry)*(1.-CUT(.23,ry)),under=1.-CUT(-.18,ry);
+float h4=dot(Nw,normalize(vec3(.55,.95,.42)+Vw));g0=mix(g0,vec3(1.),CUT(.975,h4));float f4=1.-abs(dot(Nw,Vw));g0=mix(g0,vec3(.12,.11,.20),CUT(.78,f4)*(1.-CUT(.90,f4))*step(-.2,Nw.y));c=mix(c,g0,sm);}${wets.on?`if(lum<.05){float an=atan(vArt.y,vArt.x)*3.8197,rr=length(vArt.xy),zz=vArt.z*29.,fz=fwidth(zz)*.8,fa=min(fwidth(an),.4)*.8,rw=floor(zz),cg=abs(fract(zz)-.5)*2.,ag=abs(fract(an+(zz-rw)*.55*(mod(rw,2.)<.5?1.:-1.)+rw*.37)-.5)*2.;float gr=max(smoothstep(.80-fz,.80+fz,cg),smoothstep(.76-fa,.76+fa,ag));gr*=smoothstep(.105,.112,rr);c=mix(c*1.35+vec3(.010,.010,.013),vec3(.0015,.0012,.003),gr*(1.-smoothstep(.45,.9,fz+fa)));}`:''}`:g>0?`float sky=CUT(.62,ry)*a,band=CUT(.10,ry)*(1.-CUT(.23,ry)),under=1.-CUT(-.18,ry);
 c=mix(c,c*vec3(.56,.48,.70),under*.85*(1.-smoothstep(.10,.32,lum)));
 c=mix(c,mix(B*1.45+vec3(.05,.04,.08),vec3(.80,.82,1.),mix(.10,.16,dk)),sky*.72*(1.-wh));
 c=mix(c,mix(B*1.6+vec3(.07,.06,.10),vec3(.92,.90,1.),mix(.34,.30,dk)),band*mix(.45,1.,a));

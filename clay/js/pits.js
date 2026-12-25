@@ -53,8 +53,8 @@ export function dress({scene,X,Z,P,k,H,D,rnd,touch,box,beam,face,wall,segs,inLan
   // ---- the grey sheet slung under the roof over the pits
   {const n=8,m=5,f=(i,j)=>{const a=i/n,b=j/m;return[X(700-a*118),5.35-1.05*Math.sin(Math.PI*Math.min(1,a*1.05))*(.55+.45*Math.sin(Math.PI*b))-.25*b,Z(650+b*86)]};for(let i=0;i<n;i++)for(let j=0;j<m;j++)face([f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1)],(i+j)%2?'#7f8583':'#868c8a',0)}
   // ---- café side: the purple recess, red-framed panels, a string of lights
-  {const x=X(1022)-.06,q=(v0,v1,y0,y1,c,kd=0,o=0)=>face([[x-o,y0,Z(v0)],[x-o,y0,Z(v1)],[x-o,y1,Z(v1)],[x-o,y1,Z(v0)]],c,kd);q(646,668,0,2.9,'#3b1fd6',6);q(646,650,0,2.9,'#6a4dff',6,.01);for(const[a,b,c]of[[596,628,'#a9835a'],[548,580,'#8f9a86']]){q(a,b,.95,2.5,c,0,.02);for(const v of[a,b])beam([x-.05,.95,Z(v)],[x-.05,2.5,Z(v)],.06,.06,'#b9302c');for(const y of[.95,2.5])beam([x-.05,y,Z(a)],[x-.05,y,Z(b)],.06,.06,'#b9302c')}
-    for(let i=0;i<(touch?26:46);i++){const v=110+i*(touch?20:11.4),y=2.72-.10*Math.abs(Math.sin(i*.55));if(v<640)box(x-.10,Z(v),0,.045,.045,y,y+.045,i%3?'#fff2c8':'#bfe0ff',6)}}
+  {const x=X(1022)-.06,q=(v0,v1,y0,y1,c,kd=0,o=0)=>face([[x-o,y0,Z(v0)],[x-o,y0,Z(v1)],[x-o,y1,Z(v1)],[x-o,y1,Z(v0)]],c,kd);q(646,668,0,2.9,'#3b1fd6',6);q(646,650,0,2.9,'#6a4dff',6,.01)}
+
   // ---- stores under the deck: cardboard, wrapped pallets, a wall of old tyres
   for(let i=0;i<(touch?16:30);i++){const v=112+rnd()*78,y=rnd()<.45?.42:0;box(X(73+rnd()*7),Z(v),(rnd()-.5)*.3,.42+rnd()*.25,.40+rnd()*.3,y,y+.36+rnd()*.12,['#a98153','#96714a','#b48d60','#7f6040'][i%4])}
   for(const v of[262,288,392])box(...P(76,v),(rnd()-.5)*.2,.95,.95,0,1.25+rnd()*.4,'#262a2c',8);

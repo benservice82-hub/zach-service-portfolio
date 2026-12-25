@@ -18,20 +18,23 @@ vec3 nMapAt(vec3 W){vec2 u=(W.xz-nBox[0].xy)/nBox[0].zw;if(u.x<0.||u.y<0.||u.x>1
 // how much light falls on this spot, for a surface that faces along N
 float nLight(vec3 W,vec3 N,float up){vec3 s=nMapAt(W);float E=s.r*s.r*nPar[0].x;vec2 g=(s.gb-.5)*2.;vec3 d=vec3(g.x,sqrt(max(.05,1.-dot(g,g))),-g.y);
  float L=E*mix(.20,1.,clamp(dot(N,d)/max(d.y,.4),0.,1.25));return L*(1.-smoothstep(5.,12.,up));}
-float nShade(vec3 W,float L){vec3 q=W-nK[0].xyz;if(dot(q.xz,q.xz)>64.||abs(q.y)>2.2)return L;float k=0.;for(int i=0;i<${SH};i++){vec3 l;float e=nFall(i,W,l);if(e>.004)k+=e*nHit(W+vec3(0.,.012,0.),l);}return max(L-k,L*.10);}
+float nShade(vec3 W,float L){vec3 q=W-nK[0].xyz;if(dot(q.xz,q.xz)>64.||abs(q.y)>2.2)return L;float k=0.;for(int i=0;i<${SH};i++){vec3 l;float e=nFall(i,W,l);if(e>.004)k+=e*nHit(W+vec3(0.,.012,0.),l);}return max(L-k*(nPar[0].y>1.5?1.5:1.),L*(nPar[0].y>1.5?.42:.10));}
 // light laid down in flat steps with a soft-cut edge, cool white over a deep blue dark
-vec3 nTone(float L){float x=L/(L+(nPar[0].y>.5?.8:.72))*1.28,f=x*9.,w=clamp(fwidth(f)*1.2,.06,.5),q=(floor(f)+smoothstep(.5-w,.5+w,fract(f)))/9.;x=mix(x,q,.55);vec3 c=mix(vec3(.0085,.0095,.027),vec3(.17,.175,.27),smoothstep(0.,.30,x));c=mix(c,vec3(.74,.71,.70),smoothstep(.22,.62,x));return mix(c,vec3(1.72,1.62,1.40),smoothstep(.58,1.18,x));}
+vec3 nTone(float L){
+// indoors by day: soft light from the roof, grey gloom where it cannot reach
+if(nPar[0].y>1.5){float x=pow(L/(L+1.10),1.45)*1.50,f=x*8.,w=clamp(fwidth(f)*1.2,.10,.5),q=(floor(f)+smoothstep(.5-w,.5+w,fract(f)))/8.;x=mix(x,q,.35);vec3 c=mix(vec3(.040,.043,.064),vec3(.215,.220,.268),smoothstep(0.,.26,x));c=mix(c,vec3(.60,.60,.62),smoothstep(.20,.62,x));return mix(c,vec3(1.10,1.10,1.08),smoothstep(.55,1.12,x));}
+float x=L/(L+(nPar[0].y>.5?.8:.72))*1.28,f=x*9.,w=clamp(fwidth(f)*1.2,.06,.5),q=(floor(f)+smoothstep(.5-w,.5+w,fract(f)))/9.;x=mix(x,q,.55);vec3 c=mix(vec3(.0085,.0095,.027),vec3(.17,.175,.27),smoothstep(0.,.30,x));c=mix(c,vec3(.74,.71,.70),smoothstep(.22,.62,x));return mix(c,vec3(1.72,1.62,1.40),smoothstep(.58,1.18,x));}
 // lamps seen in a shiny floor: drawn out towards you
 float nSpec(vec3 W,vec3 N,vec3 V,float p){float s=0.;for(int i=0;i<${NL};i++){vec3 l;float e=nFall(i,W,l);if(e<.001)continue;vec3 e0=nL[i].xyz-W;s+=pow(max(dot(N,normalize(l+V)),0.),p)*nL[i].w*(1.-smoothstep(14.,46.,length(e0)));}return s;}
 `;
 // a second picture, indoors only: the colour that the hall's own light tubes, windows and screens throw about. The tubes are kept apart from the rest, because they change colour
 export const TUBE=new THREE.Color(.08,1,.27);
-Object.assign(U,{nGl:{value:null},nGm:{value:new THREE.Vector2(1,1)},nTb:{value:TUBE.clone()}});
+Object.assign(U,{nGl:{value:null},nGm:{value:new THREE.Vector3(1,1,1)},nSm:{value:new THREE.Color(1,.05,.02)},nTb:{value:TUBE.clone()}});
 export const HUE=`
-uniform sampler2D nGl;uniform vec2 nGm;uniform vec3 nTb;
-vec3 nHue(vec3 W){vec2 u=(W.xz-nBox[0].xy)/nBox[0].zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.);u=clamp(u,.004,.996);float f=step(nPar[0].z,W.y),h=max(0.,W.y-f*2.7*step(W.x,-14.55)-2.1);u.y=u.y*.5+f*.5;vec3 a=texture2D(nGl,vec2(u.x*.5,u.y)).rgb;float t=texture2D(nGl,vec2(u.x*.5+.5,u.y)).r;vec3 q=(a*a*nGm.x+nTb*(t*t*nGm.y))*exp(-h*.40);return q/(1.+.55*max(q.r,max(q.g,q.b)));}
+uniform sampler2D nGl;uniform vec3 nGm;uniform vec3 nTb,nSm;
+vec3 nHue(vec3 W){vec2 u=(W.xz-nBox[0].xy)/nBox[0].zw;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(0.);u=clamp(u,.004,.996);float f=step(nPar[0].z,W.y),h=max(0.,W.y-f*2.7*step(W.x,-14.55)-2.1);u.y=u.y*.5+f*.5;vec3 a=texture2D(nGl,vec2(u.x*.5,u.y)).rgb;vec2 t=texture2D(nGl,vec2(u.x*.5+.5,u.y)).rg;vec3 q=(a*a*nGm.x+nTb*(t.r*t.r*nGm.y)+nSm*(t.g*t.g*nGm.z))*exp(-h*.40);return q/(1.+.55*max(q.r,max(q.g,q.b)));}
 // brighter where the light is, and cooler in the dark than in it
-vec3 nMood(vec3 c,float L){float x=L/(L+.8);return c*mix(vec3(.74,.90,1.34),vec3(1.06,1.0,.91),smoothstep(.10,.62,x));}
+vec3 nMood(vec3 c,float L){if(nPar[0].y>1.5)return c;float x=L/(L+.8);return c*mix(vec3(.74,.90,1.34),vec3(1.06,1.0,.91),smoothstep(.10,.62,x));}
 `;
 // every ordinary material in the scene takes its light from the picture instead of the sun
 export function install(o={}){const C=THREE.ShaderChunk;Object.assign(THREE.ShaderLib.lambert.uniforms,U);
@@ -52,7 +55,15 @@ artL=(t+.10*E*(.5+.5*Nw.y))/max(u+.10*E,.02)*.92;nKL=E+.06;
 #else
 float up=W.y-${(o.y0??0).toFixed(2)},L=nShade(W,nLight(W,Nw,up));reflectedLight.directDiffuse=B*${o.hue?'nMood(nTone(L),L)+(B*1.5+.012)*nHue(W)*(.55+.45*abs(Nw.y))':'nTone(L)'};reflectedLight.indirectDiffuse=vec3(0.);
 #ifdef NROAD
-{vec3 Vv=normalize(cameraPosition-W);float n0=fract(sin(dot(floor(W.xz*34.),vec2(127.1,311.7)))*43758.5453)-.5,vz=vViewPosition.z,fn=1.-smoothstep(5.,16.,vz);float s=nSpec(W,normalize(Nw+vec3(n0*.10*fn,0.,n0*.07*fn)),Vv,24.);reflectedLight.directDiffuse+=vec3(.46,.50,.62)*(.34*smoothstep(.04,1.,s)+.26*smoothstep(.50,.60,s)+.34*smoothstep(.92,1.02,s))*(L/(L+.10));}
+{vec3 Vv=normalize(cameraPosition-W);float n0=fract(sin(dot(floor(W.xz*34.),vec2(127.1,311.7)))*43758.5453)-.5,vz=vViewPosition.z,fn=1.-smoothstep(5.,16.,vz);
+#ifdef NWET
+// a soaked road: every lamp is drawn out into a long bright streak towards you
+vec2 h8=normalize(-Vv.xz),p8=vec2(-h8.y,h8.x);float up8=Vv.y/max(length(Vv.xz),.03),w1=sin(W.x*7.1+sin(W.z*5.3)*1.7)+sin(W.z*9.7+sin(W.x*6.1)*1.3),w2=n0;vec3 s8=vec3(0.);for(int i=0;i<${NL};i++){vec3 e8=nL[i].xyz-W;float l8=length(e8.xz),al=dot(e8.xz,h8);if(al<.2||l8>60.||nL[i].y<-50.)continue;float ac=dot(e8.xz,p8),y8=up8*al/max(e8.y,.5),wd=.16+.030*l8;ac+=w1*(.035+.012*l8)+w2*(.05+.022*l8);float a8=exp(-ac*ac/(wd*wd)),b8=exp(-ac*ac/(wd*wd*9.)),v8=smoothstep(.22,.85,y8+w1*.05)*(1.-smoothstep(1.4,4.2,y8+w1*.10));s8+=(vec3(1.15,1.12,1.04)*smoothstep(.35,.60,a8)+vec3(.24,.27,.36)*b8)*v8*(1.-smoothstep(30.,60.,l8));}
+reflectedLight.directDiffuse+=s8*.62;
+#else
+float s=nSpec(W,normalize(Nw+vec3(n0*.10*fn,0.,n0*.07*fn)),Vv,24.);reflectedLight.directDiffuse+=vec3(.46,.50,.62)*(.34*smoothstep(.04,1.,s)+.26*smoothstep(.50,.60,s)+.34*smoothstep(.92,1.02,s))*(L/(L+.10));
+#endif
+}
 #endif
 #endif
 }
@@ -68,18 +79,18 @@ export function glows(scene,L,{far=900}={}){const n=L.length,g=new THREE.Instanc
     fragmentShader:'varying vec2 q;varying vec4 k;void main(){float r=length(q)*4.,w=fwidth(r)+.02;if(r>4.)discard;float a=1.-smoothstep(1.-w,1.+w,r),e=max(0.,1.-(r-1.)/3.),b=e*e*e*1.6,d=e*e*.8;vec3 c=mix(k.rgb,vec3(1.),a*.75);gl_FragColor=vec4(c,clamp(a+b*.16*k.a+d*.07*k.a,0.,1.));\n#include <colorspace_fragment>\n}'});
   const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6;scene.add(o);return o}
 // the light tubes' own glow: a strip that always faces you, bright in the middle and gone by the edge
-export function tubes(scene,T,w=.42){const P=[],Q=[],I=[];T.forEach((t,i)=>{for(const[y,s]of[[t.a-w,-1],[t.a-w,1],[t.b+w,1],[t.b+w,-1]]){P.push(t.x,y,t.z);Q.push(s,(y-(t.a+t.b)/2),(t.b-t.a)/2)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
+export function tubes(scene,T,w=.42,col=U.nTb){const P=[],Q=[],I=[];T.forEach((t,i)=>{for(const[y,s]of[[t.a-w,-1],[t.a-w,1],[t.b+w,1],[t.b+w,-1]]){P.push(t.x,y,t.z);Q.push(s,(y-(t.a+t.b)/2),(t.b-t.a)/2)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('q',new THREE.Float32BufferAttribute(Q,3));g.setIndex(I);
-  const m=new THREE.ShaderMaterial({uniforms:{nTb:U.nTb},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+  const m=new THREE.ShaderMaterial({uniforms:{nTb:col},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
     vertexShader:`attribute vec3 q;varying vec3 v;void main(){vec3 d=normalize(vec3(cameraPosition.x-position.x,0.,cameraPosition.z-position.z));vec3 p=position+vec3(d.z,0.,-d.x)*q.x*${w.toFixed(2)}+d*.06;v=vec3(q.x*${w.toFixed(2)},q.y,q.z);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader:`varying vec3 v;uniform vec3 nTb;void main(){float r=length(vec2(v.x,max(abs(v.y)-v.z,0.)));float e=max(0.,1.-r/${w.toFixed(2)});gl_FragColor=vec4(nTb*(.30*e*e*e+.55*pow(e,9.)),1.);\n#include <colorspace_fragment>\n}`});
   const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6;scene.add(o);return o}
 // night sky: deep blue, stars, a few thin dark clouds with a pale edge, a moon, and the glow of the town low down on one side
-export function sky(s,{glow=[.8,0,.6],moon=[-.55,.42,-.72]}={}){s.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 q,float w){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);float x0=mod(i.x,w),x1=mod(i.x+1.,w);return mix(mix(h(vec2(x0,i.y)),h(vec2(x1,i.y)),f.x),mix(h(vec2(x0,i.y+1.)),h(vec2(x1,i.y+1.)),f.x),f.y);}
+export function sky(s,{glow=[.8,0,.6],moon=[-.55,.42,-.72],wet=false}={}){s.material=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 q,float w){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);float x0=mod(i.x,w),x1=mod(i.x+1.,w);return mix(mix(h(vec2(x0,i.y)),h(vec2(x1,i.y)),f.x),mix(h(vec2(x0,i.y+1.)),h(vec2(x1,i.y+1.)),f.x),f.y);}
 void main(){vec3 d=normalize(p);float y=max(d.y,0.);vec3 g=normalize(vec3(${glow.join(',')}));float gl=max(dot(normalize(vec3(d.x,0.,d.z)),g),0.);vec3 c=mix(vec3(.105,.105,.215),vec3(.045,.050,.135),smoothstep(0.,.26,y));c=mix(c,vec3(.020,.024,.080),smoothstep(.22,.85,y));c+=vec3(.15,.085,.07)*smoothstep(.15,0.,y)*(.25+.75*gl*gl);
 float a=atan(d.z,d.x);vec2 q=vec2(a*3.1830989,y*9.);
-{vec2 u=vec2(a*22.,asin(clamp(d.y,-1.,1.))*22./max(.35,1.)),i=floor(u);float r=h(i+3.);vec2 o=u-i-vec2(.2+.6*h(i+9.),.2+.6*h(i+17.));o.x*=max(.2,cos(asin(clamp(d.y,-1.,1.))));float z=r>.80?.030+.045*h(i+31.):0.;float w=fwidth(u.y);c=mix(c,vec3(.80,.86,1.),(1.-smoothstep(z,z+w,length(o)))*step(.80,r)*smoothstep(.05,.22,y));}
-vec3 m=normalize(vec3(${moon.join(',')}));float md=acos(clamp(dot(d,m),-1.,1.)),mw=fwidth(md);c+=vec3(.05,.06,.11)*(1.-smoothstep(.115-mw,.115+mw,md));c+=vec3(.05,.06,.10)*(1.-smoothstep(.07-mw,.07+mw,md));float mo=1.-smoothstep(.034-mw,.034+mw,md);vec3 m2=normalize(m+vec3(.016,.012,.0));float sh=1.-smoothstep(.030-mw,.030+mw,acos(clamp(dot(d,m2),-1.,1.)));c=mix(c,mix(vec3(.95,.94,.86),vec3(.84,.83,.80),sh*.0),mo);
-float k=n(q,20.)*.6+n(q*2.4+4.,48.)*.28+n(q*5.5,110.)*.12,hg=smoothstep(.02,.10,y)*smoothstep(.52,.22,y),v=k*hg,e=fwidth(v),cl=smoothstep(.53-e,.53+e,v);c=mix(c,mix(vec3(.125,.132,.25),vec3(.072,.078,.17),smoothstep(.56-e,.56+e,v)),cl*.85);c=pow(c,vec3(2.2));gl_FragColor=vec4(c,1.);
+${wet?'if(false)':''}{vec2 u=vec2(a*22.,asin(clamp(d.y,-1.,1.))*22./max(.35,1.)),i=floor(u);float r=h(i+3.);vec2 o=u-i-vec2(.2+.6*h(i+9.),.2+.6*h(i+17.));o.x*=max(.2,cos(asin(clamp(d.y,-1.,1.))));float z=r>.80?.030+.045*h(i+31.):0.;float w=fwidth(u.y);c=mix(c,vec3(.80,.86,1.),(1.-smoothstep(z,z+w,length(o)))*step(.80,r)*smoothstep(.05,.22,y));}
+vec3 m=normalize(vec3(${wet?'0.,-1.,0.':moon.join(',')}));float md=acos(clamp(dot(d,m),-1.,1.)),mw=fwidth(md);c+=vec3(.05,.06,.11)*(1.-smoothstep(.115-mw,.115+mw,md));c+=vec3(.05,.06,.10)*(1.-smoothstep(.07-mw,.07+mw,md));float mo=1.-smoothstep(.034-mw,.034+mw,md);vec3 m2=normalize(m+vec3(.016,.012,.0));float sh=1.-smoothstep(.030-mw,.030+mw,acos(clamp(dot(d,m2),-1.,1.)));c=mix(c,mix(vec3(.95,.94,.86),vec3(.84,.83,.80),sh*.0),mo);
+float k=n(q,20.)*.6+n(q*2.4+4.,48.)*.28+n(q*5.5,110.)*.12,hg=smoothstep(.02,.10,y)*smoothstep(.52,.22,y),v=k*hg,e=fwidth(v),cl=smoothstep(.53-e,.53+e,v);c=mix(c,mix(vec3(.125,.132,.25),vec3(.072,.078,.17),smoothstep(.56-e,.56+e,v)),cl*.85);${wet?'{float k9=n(vec2(q.x,sqrt(y)*9.),20.)*.6+n(vec2(q.x,sqrt(y)*9.)*2.4+4.,48.)*.4,e9=fwidth(k9)+.002;c=mix(vec3(.150,.150,.215),vec3(.060,.064,.120),smoothstep(0.,.40,y))+vec3(.16,.10,.07)*smoothstep(.20,0.,y)*(.3+.7*gl*gl);c=mix(c,c*.76,smoothstep(.50-e9,.50+e9,k9));c=mix(c,c*1.22,1.-smoothstep(.36-e9,.36+e9,k9));}':''}c=pow(c,vec3(2.2));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`})}

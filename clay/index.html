@@ -243,7 +243,7 @@ if(!off&&matchMedia('(pointer:coarse)').matches)lmsg.textContent='Loading the tr
 (()=>{const q=/[?&]c=(bournemouth|clay)\b/.exec(location.search)?.[1];let bm=q==='bournemouth';if(!q)try{bm=JSON.parse(localStorage.getItem('clay.track'))==='bm'}catch(e){}
 if(bm){document.getElementById('load').style.background='#17111f';const q=document.querySelector('#load picture');q.querySelector('source').srcset='data/bm-s.jpg';const i=q.querySelector('img');i.src='data/bm.jpg';i.alt='Inside TeamSport Bournemouth: the concrete floor, the barriers and the wooden upper deck';
 document.querySelector('#load h1 small').textContent='TeamSport Bournemouth';for(const b of trk.children)b.setAttribute('aria-pressed',b.dataset.t==='bm');say.innerHTML='Indoors in an electric hire kart. Turn and dab the brake to drift.'}
-const s=document.createElement('script');s.type='module';s.src=bm?'js/bm.js?v=e6c76c04':'js/main.js?v=e6c76c04';document.body.append(s)})();
+const s=document.createElement('script');s.type='module';s.src=bm?'js/bm.js?v=e9eb07ff':'js/main.js?v=e9eb07ff';document.body.append(s)})();
 </script>
 </body>
 </html>

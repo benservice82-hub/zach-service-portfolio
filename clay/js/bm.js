@@ -1,23 +1,24 @@
 // Made by mkbm.py from main.js. Do not edit by hand.
 import * as THREE from 'three';
-import * as ART from './art.js?v=e6c76c04';
+import * as ART from './art.js?v=e9eb07ff';
 const ARTON=!window.CLAY_PLAIN;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js?v=e6c76c04';
+import {Kart,GAME_KART,SURF} from './sim.js?v=e9eb07ff';
 // the hire kart: heavy, electric, on hard slicks. Polished concrete downstairs, where the back slides; bare plywood upstairs, where it grips hard
 const BIZ={...GAME_KART,m:182,L:.95,f:.434,h:.21,tf:.86,tr:.84,kf:30e3,kr:23e3,jk:.25,Iz:27,CdA:.45,mu:1.24,muF:1.10,muR:1.10,stR:.98,stF:1.25,C:1.24,rot:14,rotB:.12,hold:17,brakeMax:1250,circ:.88,gear:8,Iax:7,roll:.022,arc:{turn:8,hold:6,angle:.46,carry:.66},sc:{help:.36,cs:.28,lock:.25,free:.95,sl:.75,damp:.40},
   eng:[[0,610],[6,610],[8,585],[10,520],[11.5,440],[12.8,355],[13.8,220],[14.6,60],[15.2,0],[60,-60]]};
 SURF.floor={mu:.80,drag:0};SURF.ply={mu:1.03,drag:.002};
 [Kart.prototype,GAME_KART,BIZ,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
-import {Track} from './track.js?v=e6c76c04';
-import {Sound,Music} from './sound.js?v=e6c76c04';
-import {Stick,travelPx,Brake,keyBrake} from './control.js?v=e6c76c04';
-import {Tilt,RANGE} from './tilt.js?v=e6c76c04';
-import {Quality,gfxPref} from './quality.js?v=e6c76c04';
-import {hall} from './hall.js?v=e6c76c04';import {Arcade} from './arcade.js?v=e6c76c04';
-import {badName,cleanName,nameKey} from './board.js?v=e6c76c04';
-import {firstGo} from './hint.js?v=e6c76c04';
-import './scale.js?v=e6c76c04';
+import {Track} from './track.js?v=e9eb07ff';
+import {picture,release} from './pic.js?v=e9eb07ff';
+import {Sound,Music} from './sound.js?v=e9eb07ff';
+import {Stick,travelPx,Brake,keyBrake} from './control.js?v=e9eb07ff';
+import {Tilt,RANGE} from './tilt.js?v=e9eb07ff';
+import {Quality,gfxPref} from './quality.js?v=e9eb07ff';
+import {hall} from './hall.js?v=e9eb07ff';import {Arcade} from './arcade.js?v=e9eb07ff';
+import {badName,cleanName,nameKey} from './board.js?v=e9eb07ff';
+import {firstGo} from './hint.js?v=e9eb07ff';
+import './scale.js?v=e9eb07ff';
 import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -70,7 +71,7 @@ try{await document.fonts?.ready}catch{}
 hl=hall({scene,J,T,D,touch});for(const q of hl.segs)addSeg(q);
 const side={reach:1,shade:18,extras(){},step(dt,cam){hl.step(dt,cam,this.reach)}};
 // karts
-const livery=new THREE.TextureLoader().load('data/biz.jpg');livery.flipY=false;livery.colorSpace=THREE.SRGBColorSpace;livery.anisotropy=touch?8:16;
+const livery=picture('data/biz.jpg',touch?8:16);
 const inkPaint=s=>{const g=s.name==='k_decalv'?2:s.roughness<.5?1:0,q=s.color.clone(),h={};q.getHSL(h);if(!s.name.startsWith('k_decal'))q.setHSL(h.h,Math.min(1,h.s*1.15),h.l);const m=new THREE.MeshLambertMaterial({color:q,map:s.name.startsWith('k_decal')?livery:null,vertexColors:!!s.vertexColors,side:THREE.DoubleSide});
  m.onBeforeCompile=z=>{z.fragmentShader=z.fragmentShader.replace('#include <opaque_fragment>',`vec3 vd=normalize(vViewPosition),ld=directionalLights[0].direction;float hs=dot(normal,normalize(ld+vd)),rm=1.-abs(dot(normal,vd));outgoingLight+=vec3(1.,.97,.9)*${g===2?'.75*smoothstep(.955,.965,hs)':g?'.34*smoothstep(.972,.980,hs)':'0.'};outgoingLight+=vec3(.16,.17,.24)*smoothstep(.72,.76,rm)*step(.05,normal.y);\n#include <opaque_fragment>`)};m.customProgramCacheKey=()=>'ink'+g;return m};
 const slim=ghost=>{const g=kartSrc.clone(true);for(const n of['body','wheel_fl','wheel_fr','axle_r','steer','driver','head','arms']){const o=g.getObjectByName(n),L=[];o.traverse(m=>{if(m.isMesh)L.push(m)});const B=new Map();
@@ -401,7 +402,7 @@ function localLaps(){const L=bestEach();$('btop').replaceChildren(...L.slice(0,1
 // ---------- the two tracks. Each has its own page of code and its own times, so picking the other one loads the game again there. The last one picked is where it opens next time
 const TRK={cp:'clay.best',bm:'bm3.best'};
 function cards(){$('trk').hidden=false;for(const b of $('trk').children){const k=b.dataset.t,here=k===HERE;b.setAttribute('aria-pressed',here);let t=null;try{t=JSON.parse(localStorage.getItem(TRK[k]+(nick?'@'+nick.toLowerCase():'')))}catch(e){}b.querySelector('em').textContent=t?'Best '+fmt(t):b.dataset.g}}
-function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);const q=k==='bm'?'?c=bournemouth':'?c=clay';let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
+function toTrack(k){if(wiping)return;if(k===HERE){$('play').focus({preventScroll:true});return}try{localStorage.setItem('clay.track',JSON.stringify(k));sessionStorage.setItem('clay.hop','1')}catch(e){}const b=$('trk').querySelector(`[data-t=${k}]`);b.querySelector('em').textContent='Loading';b.classList.add('go');const f=()=>{tune.play(0);release(R);const q=k==='bm'?'?c=bournemouth':'?c=clay';let kept=false;try{kept=localStorage.getItem('clay.track')===JSON.stringify(k)}catch(e){}!kept?location.search=q:location.search?location.replace(location.pathname):location.reload()};wipe(f)}
 $('trk').onclick=e=>{const b=e.target.closest('button');if(b)toTrack(b.dataset.t)};
 const drvBtn=()=>{$('drv').hidden=!nick;$('drv').textContent=`Driving as ${nick}. Change`};
 const who=o=>{$('menu').classList.toggle('open',o);$('who').hidden=!o;$('front').hidden=o;$('wmsg').textContent='';if(o){$('wnick').value='';$('wgo').textContent=nick?'OK':'Drive';$('wold').replaceChildren(...store.get('drivers',[]).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>chosen(n);return b}));$('wnick').focus({preventScroll:true})}else $('play').focus({preventScroll:true})};
@@ -409,7 +410,7 @@ const chosen=n=>{const had=!!nick,sw=setNick(n);if(mode==='menu')cards();$('wnic
 $('wform').onsubmit=e=>{e.preventDefault();const n=cleanName($('wnick').value),bad=n?badName(n):nick?'':'Type a nickname to drive.';if(bad){$('wmsg').textContent=bad;$('wnick').focus({preventScroll:true});return}n?chosen(n):who(false)};
 $('drv').onclick=()=>who(true);drvBtn();
 if(/iPhone/.test(navigator.userAgent)&&!navigator.standalone&&self===top)for(const e of document.querySelectorAll('.fs'))e.hidden=false;
-fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=e6c76c04');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
+fetch('data/board.json').then(q=>q.json()).then(async c=>{if(!c.project||!c.key)return;const{Board}=await import('./board.js?v=e9eb07ff');board=new Board(store,{...c,px:'bm_'});board.who(nick);boardBtn();online=await board.top(12);record();sendBest();all=await board.sectors()}).catch(()=>{});
 // ---------- other drivers: while you are out on track, a tag drops in when somebody else beats their own best or gets into the top ten
 const toasts=[];let toastOn=false;
 function toast(){const x=toasts.shift(),e=$('toast');toastOn=!!x;if(!x){e.className='';return}
@@ -439,7 +440,7 @@ async function bload(){$('bpos').textContent='Loading';try{await sending;const r
   catch(e){$('btop').replaceChildren();$('bpos').textContent='Can’t reach the leaderboard right now. Check your connection, then open this again.'}}
 const bopen=o=>{$('menu').classList.toggle('open',o);$('menu').classList.toggle('full',o);$('board').hidden=!o;$('front').hidden=o;$('board').classList.toggle('local',!board);$('bh').textContent=(HERE==='cp'?'Clay Pigeon':'Bournemouth')+(board?' leaderboard':' laps');if(o&&!board){localLaps();$('bdone').focus({preventScroll:true})}else if(o){bsay('');$('binsta').value=board.me?.i||'';sendBest(true);bform();bload();$('bdone').focus({preventScroll:true})}else $('lead').focus({preventScroll:true})};
 $('lead').onclick=()=>bopen(true);let backTo=false;$('bdone').onclick=()=>{bopen(false);if(backTo){backTo=false;if(mode==='pause')resume()}};
-$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=e6c76c04'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
+$('bform').onsubmit=async e=>{e.preventDefault();const m=await import('./board.js?v=e9eb07ff'),i=m.cleanInsta($('binsta').value);if(i&&!/^[a-z0-9._]{1,30}$/.test(i)){bsay('That Instagram name doesn’t look right. Check it, or leave it empty.',true);return}
   if(i===(board.me?.i||'')){bsay('Saved.');return}$('bsend').disabled=true;bsay('Saving');const ok=await board.insta(i).then(()=>true,()=>false);bsay(ok?'Saved.':'That didn’t save. Check your connection and try again.',!ok);$('bsend').disabled=false};
 $('bdel').onclick=async()=>{const b=$('bdel');clearTimeout(b.tm);if(!b.sure){b.sure=1;b.textContent='Tap again to remove it';b.tm=setTimeout(()=>{b.sure=0;b.textContent='Remove my time'},7000);return}b.sure=0;b.textContent='Remove my time';try{await board.remove();bsay('Your time, nickname and Instagram name have been removed. A quicker lap will go back on.');online=await board.top(12).catch(()=>online);record();bform();bload()}catch(e){bsay('That didn’t work. Check your connection and try again.',true)}};
 let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('panel').hidden=!o;$('front').hidden=o;$('panel').classList.toggle('many',$('sets').children.length>8)};$('opts').onclick=()=>{panel(true);$('done').focus({preventScroll:true})};$('done').onclick=()=>{panel(false);$('opts').focus({preventScroll:true})};
@@ -447,6 +448,7 @@ let restartOnly=false;const panel=o=>{$('menu').classList.toggle('open',o);$('pa
 $('menu').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>snd.cue('tick'))},true);
 $('play').onclick=go;$('restart').onclick=()=>{restartOnly=false;wipe(()=>start())};$('pause').onclick=pause;$('again').onclick=()=>{$('again').blur();if(mode==='run'){restartOnly=false;wipe(()=>start())}};$('rback').onclick=unwatch;$('recs').onclick=()=>{pause();bopen(true);backTo=true};$('home').onclick=home;
 
+await Promise.race([livery.ready,new Promise(r=>setTimeout(r,20000))]);
 const FIRST=$('say').innerHTML;cards();sets();gfx();mode='menu';if(best)$('say').innerHTML=sayBest();record();$('hud').hidden=true;$('bar').firstElementChild.style.width='100%';$('lmsg').textContent='Ready';
 // the loading picture lifts to show the same view, live, with the title and "press start" over it, like an arcade machine waiting for somebody.
 // That first press is also what lets a phone play music

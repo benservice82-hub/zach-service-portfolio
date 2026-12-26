@@ -358,7 +358,7 @@ export const micFor=snd=>{const cx=snd?.cx;if(!cx||!snd.out)return null;try{
     return{cx,I,O,S:snd,w1:nz_(flt('lowpass',150,.9),sat),w2:nz_(flt('bandpass',420,.6),sat),hiss:nz_(flt('highpass',1800,.4),O),g:[.5,.5],t:[.5,.5],k:0}}catch(e){console.error('mic',e);return{dead:true}}};
 export const micSet=(mic,dt,{v,on:on_,kick,calm})=>{const t=mic.cx.currentTime,on=on_?1:0,q=clamp(v/13,0,1.15);
     for(const i of[0,1]){if(Math.random()<(i?.10:.05))mic.t[i]=Math.random();mic.g[i]+=(mic.t[i]-mic.g[i])*(i?.30:.12)}
-    mic.w1.g.gain.setTargetAtTime(on*1.7*q*q*(.25+1.1*mic.g[0]*mic.g[0]),t,.035);mic.w1.f.frequency.setTargetAtTime(95+110*q+60*mic.g[1],t,.06);mic.w2.g.gain.setTargetAtTime(on*.16*q*q*(.3+mic.g[1]),t,.05);mic.hiss.g.gain.setTargetAtTime(on*.0035,t,.1);if(mic.S?.ML<1)mic.O.gain.setTargetAtTime(.72/(1+(.26-.025*(clamp(v,6,12)-6))*(.45+.55*(mic.S.th??0))*(1-mic.S.ML)/.3),t,.12);
+    mic.w1.g.gain.setTargetAtTime(on*.45*q*q*(.25+1.1*mic.g[0]*mic.g[0]),t,.035);mic.w1.f.frequency.setTargetAtTime(95+110*q+60*mic.g[1],t,.06);mic.w2.g.gain.setTargetAtTime(on*.045*q*q*(.3+mic.g[1]),t,.05);mic.hiss.g.gain.setTargetAtTime(on*.0035,t,.1);if(mic.S?.ML<1)mic.O.gain.setTargetAtTime(.72/(1+(.26-.025*(clamp(v,6,12)-6))*(.45+.55*(mic.S.th??0))*(1-mic.S.ML)/.3),t,.12);
     // knocks: the housing taps against the shell
     mic.k-=dt;if(on&&kick>.5&&mic.k<=0&&!calm){mic.k=.09;const o=mic.cx.createOscillator(),g=mic.cx.createGain(),a=clamp(kick*.10,.03,.24);o.frequency.setValueAtTime(74+Math.random()*30,t);o.frequency.exponentialRampToValueAtTime(38,t+.08);g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+.10);o.connect(g);g.connect(mic.I);o.start(t);o.stop(t+.12)}};
 

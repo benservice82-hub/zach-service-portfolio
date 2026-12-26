@@ -337,7 +337,7 @@ const music=(()=>{
     bloom.connect(send);const tail=node('Gain',{gain:.62});conv.connect(tail);tail.connect(wet);wet.connect(out);
     inRoom=false;
   }
-  const VENUE=.20;   // how loud the hall's speakers are against the kart
+  const VENUE=.25;   // how loud the hall's speakers are against the kart
   function place(now){
     const r=room(),t=cx.currentTime,k=now?.01:.35;
     const ve=venue();if(ve&&!hall)hall=makeHall();if(hall)hall.end.gain.setTargetAtTime(ve?VENUE*(spotAt?.g??1):0,t,ve?.5:.15);

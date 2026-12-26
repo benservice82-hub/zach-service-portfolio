@@ -32,7 +32,7 @@
 #raw-ui video{object-fit:cover}
 /* only as dark as the words need: a corner on the title, more behind the pages of numbers */
 #raw-ui .shade{background:radial-gradient(120% 90% at 0% 100%,rgba(6,8,10,.88),rgba(6,8,10,.5) 36%,transparent 62%),radial-gradient(70% 60% at 100% 100%,rgba(6,8,10,.66),transparent 70%),linear-gradient(180deg,rgba(6,8,10,.42),transparent 16%)}
-#raw-ui[data-screen=tracks] .shade,#raw-ui[data-screen=settings] .shade{background:linear-gradient(90deg,rgba(9,11,14,.9),rgba(9,11,14,.8) 60%,rgba(9,11,14,.66))}
+#raw-ui[data-screen=tracks] .shade,#raw-ui[data-screen=settings] .shade,#raw-ui[data-screen=board] .shade{background:linear-gradient(90deg,rgba(9,11,14,.9),rgba(9,11,14,.8) 60%,rgba(9,11,14,.66))}
 #raw-ui[data-screen=results] .shade{background:linear-gradient(90deg,rgba(9,11,14,.9),rgba(9,11,14,.78) 65%,rgba(9,11,14,.56))}
 #raw-ui[data-screen=pause] .shade{background:linear-gradient(90deg,rgba(9,11,14,.93),rgba(9,11,14,.66) 46%,rgba(9,11,14,.4) 70%,rgba(9,11,14,.7))}
 /* the camera's own grain over the menus, stepping like film frames */
@@ -221,6 +221,25 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui aside .hero{padding-top:0;border-bottom:3px solid var(--best)}
 #raw-ui aside .hero dd{font-size:clamp(36px,4.4cqw,74px)}
 #raw-ui [data-screen=results] .menu{grid-column:1/-1}
+
+/* the leaderboard: the same sheet, with a name box beside it */
+#raw-ui [data-screen=board]{display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,27cqw,420px);grid-template-rows:auto minmax(0,1fr);column-gap:clamp(24px,4cqw,72px);row-gap:clamp(10px,2.4cqh,26px);padding-top:var(--st)}
+#raw-ui [data-screen=board] header{grid-column:1/-1}
+#raw-ui [data-screen=board] .b-kart{margin-left:auto;min-width:min(300px,40%)}
+#raw-ui [data-screen=board] thead th:nth-child(2),#raw-ui [data-screen=board] td:nth-child(2){text-align:left}
+#raw-ui [data-screen=board] td:nth-child(2){max-width:0;width:52%;overflow:hidden;text-overflow:ellipsis;color:var(--chalk)}
+#raw-ui [data-screen=board] td:nth-child(3){color:var(--chalk)}
+#raw-ui [data-screen=board] td:nth-child(4){color:var(--grey)}
+#raw-ui .b-form label{display:block;font:600 clamp(13px,1.05cqw,16px)/1 var(--label);color:var(--grey);margin-bottom:8px}
+#raw-ui .b-form div{display:flex;gap:8px}
+#raw-ui .b-form input{flex:1;min-width:0;-webkit-user-select:text;user-select:text;touch-action:auto;pointer-events:auto;background:rgba(255,255,255,.08);color:var(--chalk);border:0;border-bottom:2px solid var(--chalk);border-radius:0;padding:9px 10px;font:600 18px/1.2 var(--label);outline-offset:2px}
+#raw-ui .b-form .btn{width:auto;flex:none}
+#raw-ui .b-msg{min-height:1.3em;margin:8px 0 10px;color:var(--grey);font-size:clamp(13px,1.05cqw,16px);line-height:1.3}
+#raw-ui .b-msg.bad{color:#ffb14a}
+#raw-ui [data-screen=board] aside .hero dd{font-size:clamp(28px,3.4cqw,58px)}
+#raw-ui .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#raw-ui .onboard{display:contents}#raw-ui .onboard[hidden]{display:none}
+#raw-ui .r-board{margin-left:auto;font:600 clamp(16px,1.4cqw,22px)/1 var(--label);color:var(--chalk)}
 
 /* ---------- in the race ---------- */
 #raw-ui .hud,#raw-ui .touch{position:absolute;inset:0}

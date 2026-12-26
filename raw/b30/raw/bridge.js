@@ -106,7 +106,7 @@ addEventListener('resize',()=>{drawn=0});
 // ---------- the entrance behind the title: a live scene (entrance.js) drawn by the game's own renderer while the game's picture rests.
 // The still stays up until the first good frame, and for good if the module is missing, fails, or the device is short of memory.
 let scene=null,making=false,noScene=(navigator.deviceMemory||8)<=2||/[?&]noentrance\b/.test(location.search),kept=null,size='',was_=0,buzz=null,drawnScene=false;
-const stageFor=()=>{const s=U.screen;return s==='title'||s==='settings'&&root.dataset.under!=='race'};
+const stageFor=()=>{const s=U.screen;return s==='title'||s==='board'||s==='settings'&&root.dataset.under!=='race'};
 function keep(R){const s=R.getSize(new (window.CLAY.THREE.Vector2)());return{w:s.x,h:s.y,pr:R.getPixelRatio(),tm:R.toneMapping,ex:R.toneMappingExposure,cs:R.outputColorSpace,ac:R.autoClear,sh:R.shadowMap.enabled,col:R.getClearColor(new (window.CLAY.THREE.Color)()),a:R.getClearAlpha()}}
 function restore(R,k){R.setRenderTarget(null);R.setPixelRatio(k.pr);R.setSize(k.w,k.h,false);R.toneMapping=k.tm;R.toneMappingExposure=k.ex;R.outputColorSpace=k.cs;R.autoClear=k.ac;R.shadowMap.enabled=k.sh;R.setClearColor(k.col,k.a);R.setScissorTest(false);R.setViewport(0,0,k.w,k.h)}
 async function makeScene(){
@@ -128,6 +128,10 @@ function dropScene(){
   scene=null;buzz?.disconnect();buzz=null;U.setScene(false);
   if(kept){restore(R,kept);kept=null}drawn=0;
 }
+// ---------- the leaderboard (homeboard.js): a screen off the main menu, and best laps go up by themselves
+let HB=null;
+function homeBoard(){if(!G?.board)return;import('./homeboard.js').then(m=>m.homeBoard({U,G,cfg:window.RAW_BOARD})).then(b=>{HB=b;U.boardOn(true);setTimeout(()=>b.post(),4000)}).catch(e=>console.warn('board',e))}
+
 // ---------- after the entrance: a slow look round the circuit (tour.js), with the quickest lap on the leaderboard going by. Then the entrance again.
 const ENTRANCE=16,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let SPK=null;
@@ -186,7 +190,7 @@ function padMenus(){
 }
 
 function ready(){
-  booting=false;boot.hidden=true;root.inert=false;makeScene();
+  booting=false;boot.hidden=true;root.inert=false;makeScene();homeBoard();
   let auto=null;try{auto=sessionStorage.getItem('raw.autostart');sessionStorage.removeItem('raw.autostart')}catch(e){}
   if(auto===here){beginAlone();return}
   root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});
@@ -225,6 +229,7 @@ window.RAWBRIDGE={
     const sectors=secs.length>=3?[secs[0],secs[1]-secs[0],time-secs[1]]:[];
     laps.push({time,sectors,valid});
     if(U.screen!=='race')return;
+    if(valid)setTimeout(()=>HB?.post(),50);
     const isBest=valid&&(prev==null||time<prev);{const sp=laps.slice(0,-1).reduce((m,l)=>l.valid?Math.min(m,l.time):m,Infinity);if(valid&&time<sp)G.alert?.(isBest?'FASTEST\nLAP':'BEST\nLAP',isBest?'#a63ff0':'#3fdc6a',isBest?'#fff':'#10231a',2600)}
     U.show('lap',{lap:laps.length,time,valid,isBest,best:isBest?time:prev,delta:prev==null?null:time-prev,
       sectors:sectors.map((x,i)=>({time:x,state:!sb||x<sb[i]-1e-6?'best':ref&&x<ref[i]?'faster':'slower'}))});

@@ -44,12 +44,13 @@ const ROWS=[
   {k:'from',label:'Start from',o:[['grid','Dummy grid'],['fly','Rolling']]},
   {k:'sound',label:'Sound',o:[[true,'On'],[false,'Off']]},
   {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
+  {k:'hall',label:'Music on track',o:[['low','Low'],['normal','Normal'],['high','High'],['max','Max']]},
   {k:'fx',label:'Camera effects',o:[[true,'On'],[false,'Off']]},
   {k:'hud',label:'Lap times',o:[['wheel','On the wheel'],[true,'On screen too'],[false,'Hidden']]},
   {k:'mp',label:'Other drivers',o:[[true,'On'],[false,'Off']]},
   {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,fx:!calm.matches,hud:'wheel',mp:true,gfx:'auto',track:'cp'};
+const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,hall:'normal',fx:!calm.matches,hud:'wheel',mp:true,gfx:'auto',track:'cp'};
 const KEY='raw.ui.';
 const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 const opt={};for(const k in DEF)opt[k]=store.get(k);
@@ -83,7 +84,7 @@ const markup=()=>`
 
 <section class="screen" data-screen="title" aria-labelledby="ui-name" hidden>
   <h1 id="ui-name" class="brand"><span class="edition">${esc(NAME.name)}</span> <span class="series">${esc(NAME.sub)}</span></h1>
-  <nav class="menu list" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}<!-- the leaderboard button goes here --></nav>
+  <nav class="menu list" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}<span class="onboard" hidden>${btn('board','Leaderboard')}</span></nav>
   <div class="lastout"><p class="lo-name"></p><p class="lo-label">Best lap</p><p class="lo-best"></p></div>
 </section>
 
@@ -110,10 +111,17 @@ const markup=()=>`
 </section>
 
 <section class="screen" data-screen="results" aria-labelledby="h-res" hidden>
-  <header><h2 id="h-res">Your session</h2><p class="r-track"></p></header>
+  <header><h2 id="h-res">Your session</h2><p class="r-track"></p><p class="r-board" hidden></p></header>
   <div class="sheet" tabindex="0" role="region" aria-label="Lap times"><table><thead><tr><th scope="col">Lap</th><th scope="col">Time</th><th scope="col">Gap</th><th scope="col" class="s">S1</th><th scope="col" class="s">S2</th><th scope="col" class="s">S3</th></tr></thead><tbody></tbody></table><p class="empty" hidden>No full lap this time. Cross the line twice to set one.</p></div>
   <aside><!-- the leaderboard takes this column later --><dl><div class="hero"><dt>Best lap</dt><dd class="r-best"></dd></div><div><dt>Average</dt><dd class="r-avg"></dd></div><div><dt>Top speed</dt><dd class="r-top"></dd></div></dl></aside>
-  <nav class="menu row" aria-label="What next">${btn('start','Go out again','primary')}${window.RAW_ONLY?'':btn('tracks','Change track')}${btn('title','Main menu')}</nav>
+  <nav class="menu row" aria-label="What next">${btn('start','Go out again','primary')}${window.RAW_ONLY?'':btn('tracks','Change track')}<span class="onboard" hidden>${btn('board','Leaderboard')}</span>${btn('title','Main menu')}</nav>
+</section>
+
+<section class="screen" data-screen="board" aria-labelledby="h-board" hidden>
+  <header>${btn('unboard','Back','back')}<h2 id="h-board">Leaderboard</h2><div class="seg b-kart" role="radiogroup" aria-label="Kart" hidden><button type="button" role="radio" data-board="hire">TeamSport kart</button><button type="button" role="radio" data-board="honda">Zach’s Honda</button></div></header>
+  <div class="sheet" tabindex="0" role="region" aria-label="Quickest laps"><table><thead><tr><th scope="col"><span class="vh">Place</span></th><th scope="col">Driver</th><th scope="col">Lap</th><th scope="col">Gap</th></tr></thead><tbody></tbody></table><p class="empty" hidden></p></div>
+  <aside><form class="b-form" novalidate><label for="b-name">Your name</label><div><input id="b-name" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="submit" class="btn">Save</button></div></form><p class="b-msg" role="status"></p>
+    <dl><div class="hero"><dt>Your best lap</dt><dd class="b-best"></dd></div><div><dt>Your place</dt><dd class="b-pos"></dd></div></dl></aside>
 </section>
 
 <section class="screen" data-screen="camera" aria-label="Camera settings" hidden></section>
@@ -137,10 +145,10 @@ let learnT=0;
 function show(name,d){
   if(!root)mount();
   if(name==='lap'){if(screen!=='race')show('race');return lapCard(d||{})}
-  if(!['title','tracks','settings','pause','race','results','camera'].includes(name))throw new Error('RawUI: no screen called '+name);
+  if(!['title','tracks','settings','pause','race','results','camera','board'].includes(name))throw new Error('RawUI: no screen called '+name);
   if(d&&name in data)data[name]=Object.assign({},data[name],d);
   if(d?.selected&&name==='tracks')setOpt('track',d.selected,true);
-  if(name==='settings'&&screen&&screen!=='settings')from=screen;
+  if(name==='settings'&&screen&&screen!=='settings')from=screen;if(name==='board'&&screen!=='board')boardFrom=screen==='results'?'results':'title';
   const changed=screen!==name,prev=screen;screen=name;
   root.dataset.screen=name;
   root.dataset.under=name==='settings'&&from==='pause'?'race':'';
@@ -150,7 +158,7 @@ function show(name,d){
   if(name!=='race'){whoQ.length=0;clearTimeout(whoT);whoT=0;$('.who').hidden=true;clearTimeout(cardT);$('.startcard').hidden=true}
   if(name==='race'&&prev!=='race'){root.classList.add('learn');clearTimeout(learnT);learnT=setTimeout(()=>root.classList.remove('learn'),prev==='pause'?1500:7000)}
   if(name!=='race'){clearTimeout(lapTimer);$('.lapcard').hidden=true;releaseAll()}
-  if(name==='title')drawTitle();if(name==='tracks'){delete $('.trackmap').dataset.id;drawTracks()}if(name==='settings')drawSettings();if(name==='pause')drawPause();if(name==='results')drawResults();if(name==='race')layoutPads();
+  if(name==='title')drawTitle();if(name==='tracks'){delete $('.trackmap').dataset.id;drawTracks()}if(name==='settings')drawSettings();if(name==='pause')drawPause();if(name==='results')drawResults();if(name==='board')drawBoard();if(name==='race')layoutPads();
   if(changed&&prev&&!calm.matches){const c=$('.cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go')}
   footage();music.follow();
   if(changed){
@@ -174,8 +182,9 @@ function startCard(){
 function nextWho(){
   const e=$('.who');whoT=0;const d=screen==='race'?whoQ.shift():null;
   if(!d){e.hidden=true;return}
-  e.textContent=d.on?`${d.name} is on track`:`${d.name} has left`;e.hidden=true;void e.offsetWidth;e.hidden=false;whoT=setTimeout(nextWho,3200);
+  e.textContent=d.text||(d.on?`${d.name} is on track`:`${d.name} has left`);e.hidden=true;void e.offsetWidth;e.hidden=false;whoT=setTimeout(nextWho,3200);
 }
+function say(text){whoQ.push({text});if(!whoT)nextWho()}
 function driver(d){
   if(!root||!d?.name||screen!=='race')return;
   whoQ.push({name:String(d.name).slice(0,24),on:d.on!==false});if(whoQ.length>4)whoQ.shift();if(!whoT)nextWho();
@@ -199,6 +208,19 @@ function drawPause(){
   const p=data.pause;$('.p-track').textContent=track(p.track||opt.track).name;
   $('.p-lap').textContent=p.lap??'–';$('.p-time').textContent=fmt(p.time);$('.p-best').textContent=fmt(p.best);$('.p-void').hidden=!p.lapVoided;
 }
+/* the leaderboard: raw/homeboard.js fills it in through RawUI.board({...}) */
+let boardFrom='title',onBoard=false;const B_={kart:'hire',rows:[],state:'loading',msg:'',name:''};
+function setBoard(o){Object.assign(B_,{bad:false},o);if(root&&screen==='board')drawBoard()}
+function boardOn(v){onBoard=v;if(root)for(const e of root.querySelectorAll('.onboard'))e.hidden=!v}
+function boardNote(pos,all){if(screen==='race')say(`Leaderboard: ${nth(pos)} of ${all}`);const e=$('.r-board');if(e){e.textContent=`Leaderboard: ${nth(pos)} of ${all}`;e.hidden=false}}
+const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function drawBoard(){const s=root.querySelector('[data-screen=board]'),q=c=>s.querySelector(c),r=B_.rows||[],lead=r[0]?.t;
+  q('tbody').innerHTML=r.map((x,i)=>`<tr class="${x.me?'top':''}" style="--i:${Math.min(i,12)}"><th scope="row">${i+1}</th><td>${esc(x.n)}</td><td>${fmt(x.t/1000)}</td><td>${i?'+'+((x.t-lead)/1000).toFixed(3):'Fastest'}</td></tr>`).join('');
+  q('table').hidden=!r.length;const e=q('.empty');e.hidden=!!r.length;e.textContent=B_.state==='loading'?'Loading the times':B_.state==='off'?'':'No times yet. Set a clean lap and yours is the first.';
+  const m=q('.b-msg'),need=!B_.name&&B_.best;m.textContent=B_.msg||(need?'Add your name and your best lap goes on the board.':!B_.name?'This is the name that goes on the board.':'');m.classList.toggle('bad',!!B_.bad);
+  const f=q('#b-name');if(document.activeElement!==f)f.value=B_.name||'';
+  q('.b-best').textContent=B_.best?fmt(B_.best/1000):'No lap yet';q('.b-pos').textContent=B_.pos?`${nth(B_.pos)} of ${Math.max(B_.all||0,B_.pos)}`:B_.mine&&!B_.own?'That name has a quicker lap':'Not on it yet';
+  q('.b-kart').hidden=!B_.karts;for(const b of s.querySelectorAll('[data-board]')){b.setAttribute('aria-checked',String(b.dataset.board===B_.kart))}}
 function drawResults(){
   const r=data.results,laps=r.laps||[],good=laps.filter(l=>l.valid!==false),best=good.length?Math.min(...good.map(l=>l.time)):null;
   $('.r-track').textContent=track(r.track||opt.track).name;
@@ -345,11 +367,11 @@ const music=(()=>{
     bloom.connect(send);const tail=node('Gain',{gain:.62});conv.connect(tail);tail.connect(wet);wet.connect(out);
     inRoom=false;
   }
-  const VENUE=.25;   // how loud the hall's speakers are against the kart
+  const VENUE={low:.18,normal:.36,high:.55,max:.78},hallVol=()=>VENUE[opt.hall]??VENUE.normal;   // how loud the hall's speakers are against the kart (Settings, Music on track)
   function place(now){
     const r=room(),t=cx.currentTime,k=now?.01:.35;
-    const ve=venue();if(ve&&!hall)hall=makeHall();if(hall)hall.end.gain.setTargetAtTime(ve?VENUE*(spotAt?.g??1):0,t,ve?.5:.15);
-    direct.gain.setTargetAtTime(r||ve?0:1,t,k);wet.gain.setTargetAtTime(r?.52:0,t,k);   // as loud as the record, not louder
+    const ve=venue();if(ve&&!hall)hall=makeHall();if(hall)hall.end.gain.setTargetAtTime(ve?hallVol()*(spotAt?.g??1):0,t,ve?.5:.15);
+    direct.gain.setTargetAtTime(r||ve?0:cur==='radio'?Math.min(2,hallVol()/VENUE.normal):1,t,k);wet.gain.setTargetAtTime(r?.52:0,t,k);   // as loud as the record, not louder
     dry.frequency.setTargetAtTime(level()<.5?700:18000,t,.1);
     if(r===inRoom)return;inRoom=r;clearTimeout(offT);
     // one convolver, and only running while the room is heard
@@ -391,7 +413,7 @@ const music=(()=>{
       if(k===cur){if(src)gain.gain.setTargetAtTime(level(),cx.currentTime,.12);if(el)el.volume=level();return}
       stop();if(k)start(k)},
     /* where the kart is: open 0..1 (out in the main hall), up (on the upstairs deck). Under the deck the music is duller and quieter. near 0..1: how close to the speakers, which hang by the start and finish straight */
-    spot(open,up,near=1){const g=(up?.85:.58+.42*open)*near,f=(up?760:520+640*open)*(.72+.28*near);if(spotAt&&Math.abs(spotAt.g-g)<.02&&Math.abs(spotAt.f-f)<20)return;spotAt={g,f};if(hall&&venue()){const t=cx.currentTime;hall.low.frequency.setTargetAtTime(f,t,.35);hall.end.gain.setTargetAtTime(VENUE*g,t,.35)}},
+    spot(open,up,near=1){const g=(up?.85:.58+.42*open)*near,f=(up?760:520+640*open)*(.72+.28*near);if(spotAt&&Math.abs(spotAt.g-g)<.02&&Math.abs(spotAt.f-f)<20)return;spotAt={g,f};if(hall&&venue()){const t=cx.currentTime;hall.low.frequency.setTargetAtTime(f,t,.35);hall.end.gain.setTargetAtTime(hallVol()*g,t,.35)}},
     get current(){return cur},
     get song(){return cur==='radio'?song:null},
     get context(){return cx||null},
@@ -414,6 +436,8 @@ function act(a){
   if(a==='tracks')show('tracks');
   else if(a==='title')show('title');
   else if(a==='settings')show('settings');
+  else if(a==='board')show('board');
+  else if(a==='unboard')show(boardFrom);
   else if(a==='camera'){const was=screen;show('camera');emit('camera',{from:was})}
   else if(a==='back'){show(from==='settings'?'title':from);const b=root.querySelector(`.screen[data-screen="${screen}"] [data-act="settings"]`);b?.focus({preventScroll:true})}
   else if(a==='start'){emit('start',{track:screen==='results'?data.results.track||opt.track:opt.track,settings:{...opt}});for(const k in last)delete last[k];show('race')}
@@ -429,10 +453,11 @@ function onClick(e){
   if(b.dataset.track){const same=opt.track===b.dataset.track;setOpt('track',b.dataset.track,true);drawTracks();b.focus({preventScroll:true});if(!same)emit('track',{id:opt.track})}
   else if(b.dataset.k){const r=ROWS.find(r=>r.k===b.dataset.k);setOpt(r.k,r.o[+b.dataset.i][0])}
   else if(b.dataset.act){act(b.dataset.act)}
+  else if(b.dataset.board){B_.kart=b.dataset.board;emit('board',{kart:B_.kart})}
 }
 const visible=el=>!el.closest('[hidden]')&&el.getClientRects().length;
 function onKey(e){
-  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.matches?.('input'))return;
   const k=e.key;music.unlock();
   if(screen==='race'){   // the driving keys belong to the game
     if(e.repeat)return;
@@ -441,7 +466,7 @@ function onKey(e){
     else if(k==='r'||k==='R')act('restart');
     return}
   if(k==='Escape'||((k==='p'||k==='P')&&screen==='pause')){
-    const a={tracks:'title',settings:'back',pause:'resume',results:'title'}[screen];if(screen==='camera'){root.querySelector('[data-do=back]')?.click();e.preventDefault()}else if(a){act(a);e.preventDefault()}return}
+    const a={tracks:'title',settings:'back',pause:'resume',results:'title',board:'unboard'}[screen];if(screen==='camera'){root.querySelector('[data-do=back]')?.click();e.preventDefault()}else if(a){act(a);e.preventDefault()}return}
   if(!k.startsWith('Arrow')||screen==='camera')return;
   const sec=root.querySelector(`.screen[data-screen="${screen}"]`),f=document.activeElement,dir=k==='ArrowRight'||k==='ArrowDown'?1:-1,side=k==='ArrowLeft'||k==='ArrowRight';
   if(f?.matches?.('.sheet')&&!side)return;
@@ -478,12 +503,14 @@ function mount(el=document.body){
   addEventListener('pointerup',()=>music.unlock(),{capture:true});
   addEventListener('blur',releaseAll);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(screen==='race')act('pause')}footage();music.follow()});
-  for(const k of['selectstart','contextmenu'])root.addEventListener(k,e=>e.preventDefault());
+  for(const k of['selectstart','contextmenu'])root.addEventListener(k,e=>{if(!e.target.matches?.('input'))e.preventDefault()});
   navigator.getBattery?.().then(b=>{const f=()=>$('.batt').style.setProperty('--b',b.level);f();b.addEventListener('levelchange',f)},()=>{});
-  bindTouch();layoutPads();
+  // the name box: its keys are for typing, not driving
+  {const f=$('.b-form'),i=$('#b-name');for(const k of['keydown','keyup','keypress'])i.addEventListener(k,e=>e.stopPropagation());f.addEventListener('submit',e=>{e.preventDefault();i.blur();emit('boardname',{name:i.value})})}
+  boardOn(onBoard);bindTouch();layoutPads();
   return api;
 }
-const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,driver,setScene,
+const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,driver,setScene,board:setBoard,boardOn,boardNote,
   setTilt(ok){tiltOk=!!ok;if(root){layoutPads();if(screen==='settings')drawSettings()}},
   get screen(){return screen},
   setPointMap(f){pt=f},

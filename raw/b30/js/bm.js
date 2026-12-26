@@ -510,6 +510,8 @@ window.RAWGAME={track:HERE,start:g=>start(g),pause,resume,home,snd,tilt,pad,gp,f
  const put=s=>{const i=((s%N)+N)%N,p=T.pos(i,D.line[i]);K.reset(p.x,p.y,T.heading(i),D.lineV[i]*.95);hint=i;acc=0;snapCam=true},hold=f=>{window.CLAY.hold=f;if(HC)HC.still=f};let tm=0;
  window.RAWGAME.demo={on(s){was=snd.on;start(false);snd.on=false;cnt=0;auto=drv;hold(false);put(s)},off(){clearTimeout(tm);hold(false);auto=null;home();snd.on=was},freeze(f){clearTimeout(tm);hold(f)},still(f){if(HC)HC.still=f},
   jump(s,f){clearTimeout(tm);hold(false);put(s-14);if(f)tm=setTimeout(()=>hold(true),900)}}}
+RAWGAME.board={get nick(){return nick},setNick(n){setNick(n)},best(){const L=mine.B,t=L?Math.floor(L.T*1000+1e-6):0;if(!t)return null;
+  const a=Math.round(Gt(D.sect[0]*N,L)*1000),b=Math.round(Gt(D.sect[1]*N,L)*1000);return{t,s:[a,b-a,t-b],lap:JSON.stringify([2,...['t','o','v','y'].map((k,j)=>{const q=[];for(let i=0;i<N;i+=4)q.push(Math.round(L[k][i]*[1000,100,10,100][j]));return q})])}}};
 RAWGAME.lap={set(g){MLAP=g},at(i,lead){clock=(MLAP||Gh).t[Math.round(i)%N]-lead},st:MST};
 let MP=null;{let laps=0;const st=RAWGAME.start,bl=RAWBRIDGE.lap.bind(RAWBRIDGE);RAWGAME.start=g=>{laps=0;return st(g)};RAWBRIDGE.lap=q=>{laps++;return bl(q)};
  RAWGAME.mp={active:()=>(mode==='run'||mode==='pause')&&!auto?.demo&&!window.RAWCAM?.open&&(opt.mp??store.get('mp',true))!==false,

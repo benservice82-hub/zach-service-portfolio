@@ -358,16 +358,17 @@ const music=(()=>{
   }
   function playing(k){const n=$('.playing');n.hidden=!k||screen==='race';if(k)n.querySelector('span').textContent=(k==='radio'?song?.title:loops()[k].title)||''}
   // going into a race the tune is pulled down under the engine; between menus it changes quickly
-  function stop(){const slow=screen==='race';clearTimeout(gap);if(src){const s=src,g=gain;src=null;s.onended=null;g.gain.setTargetAtTime(0,cx.currentTime,slow?.3:.08);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect()}catch(e){}},slow?1600:500)}if(el){el.pause();el=null}cur=null;playing(null)}
+  function stop(){const slow=screen==='race';clearTimeout(gap);if(src){const s=src,g=gain;src=null;s.onended=null;g.gain.setTargetAtTime(0,cx.currentTime,slow?.3:.08);setTimeout(()=>{try{for(const n of s.run||[s])n.stop();s.disconnect();g.disconnect()}catch(e){}},slow?1600:500)}if(el){el.pause();el=null}cur=null;playing(null)}
   async function tune(){   // the next song on the radio
     const s=nextSong();cur='radio';if(!s){cur=null;music.follow();return}
     try{
       for(const o in bufs)delete bufs[o];
       const b=await fetch('raw/ui/'+s.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>cx.decodeAudioData(b,y,n)));
       if(cur!=='radio'||src)return;song=s;misses=0;
-      const n=cx.createBufferSource(),g=cx.createGain(),plays=s.plays||1;n.buffer=b;n.loop=plays>1;g.gain.value=0;n.connect(g);g.connect(bus);gain=g;src=n;
+      const g=cx.createGain(),t0=cx.currentTime+.05,run=[...Array(s.plays||1)].map((_,i)=>{const n=cx.createBufferSource();n.buffer=b;n.connect(g);n.start(t0+i*(s.join||b.duration));return n}),n=run.at(-1);   // a short song is played twice, the second coming in on the bar as the first dies away
+      g.gain.value=0;g.connect(bus);gain=g;src=n;n.run=run;
       n.onended=()=>{if(src!==n)return;src=null;n.disconnect();g.disconnect();if(cur==='radio')gap=setTimeout(()=>{if(cur==='radio'&&!src)tune()},900)};
-      n.start();if(plays>1)n.stop(cx.currentTime+b.duration*plays);g.gain.setTargetAtTime(level(),cx.currentTime,.12);playing('radio');
+      g.gain.setTargetAtTime(level(),cx.currentTime,.12);playing('radio');
     }catch(e){dead.add(s.file);if(cur!=='radio')return;if(++misses<40)tune();else{cur=null;music.follow()}}
   }
   async function start(k){

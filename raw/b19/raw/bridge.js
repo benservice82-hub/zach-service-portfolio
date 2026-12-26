@@ -252,3 +252,6 @@ const style=document.createElement('style');style.textContent=(/[?&]dials\b/.tes
 #bootname{font:600 clamp(20px,3cqw,30px)/1.2 "Oxanium","Barlow Semi Condensed",sans-serif!important}`;document.head.append(style);   // the camera's tuning panel (G, or three fingers) is not for players
 const script=document.createElement('script');script.type='module';script.src=FILES[here];script.onerror=fail;document.body.append(script);
 })();
+
+// the phone test: ?bench in the address (raw/bench.js)
+if(/[?&]bench\b/.test(location.search))import('./bench.js').then(m=>m.bench()).catch(e=>console.error('bench',e));

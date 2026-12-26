@@ -129,7 +129,11 @@ ${LAMPS_}
 uniform sampler2D th;
 float ln(float v,float p,float w){float f=fwidth(v);return (1.-smoothstep(w,w+f*1.3,abs(fract(v/p+.5)-.5)*p))*clamp(1.-f/(p*.4),0.,1.);}
 vec3 race(vec2 p,float sd){float hz=.56,d=hz-p.y;vec3 c=mix(vec3(.62,.80,.98),vec3(.16,.42,.88),smoothstep(hz,1.,p.y));if(d>0.){float z=.09/(d+.006),x=(p.x-.5-.1*sin(time*.5+sd)*d)/(d*1.35),b=step(.5,fract(z*1.3+time*3.6));c=mix(vec3(.10,.30,.08),vec3(.13,.36,.10),b);c=mix(c,mix(vec3(.75,.04,.05),vec3(.9),b),step(abs(x),1.16));c=mix(c,vec3(.13),step(abs(x),1.));}return c;}
-void main(){clipIt(vP);int K=int(vK+.5);if(K==13){vec2 g=abs(fract(vU/.115)-.5)*.115,f=fwidth(vU);float a=max(1.-smoothstep(.005,.005+f.x,.0575-g.x),1.-smoothstep(.005,.005+f.y,.0575-g.y));if(max(f.x,f.y)>.05){if(hsh(gl_FragCoord.xy)>.16)discard;}else if(a<.45)discard;}
+void main(){clipIt(vP);int K=int(vK+.5);
+#ifdef FENCE
+if(K==13){vec2 g=abs(fract(vU/.115)-.5)*.115,f=fwidth(vU);float a=max(1.-smoothstep(.005,.005+f.x,.0575-g.x),1.-smoothstep(.005,.005+f.y,.0575-g.y));if(max(f.x,f.y)>.05){if(hsh(gl_FragCoord.xy)>.16)discard;}else if(a<.45)discard;}
+#endif
+
 vec3 dx=dFdx(vP),dy=dFdy(vP),n=normalize(cross(dx,dy)),V=cameraPosition-vP;float d=length(V);V/=d;if(dot(n,V)<0.)n=-n;vec3 gn=n;
 vec3 T=normalize(vec3(-n.z,0.,n.x)+vec3(1e-4,0.,0.)),B=cross(n,T);
 float near=1.-smoothstep(4.,18.,d);vec3 a1=texture2D(nz,vU*.21).rgb,a2=texture2D(nz,vU*1.3+.37).rgb,a3=texture2D(nz,vU*vec2(.55,.09)+.2).rgb,a4=texture2D(nz,vec2(vU.x*1.7,vU.y*.13)).rgb;
@@ -166,10 +170,10 @@ else if(K==10){float e=abs(vU.x-.5)*2.;c=vec3(.02);E=simc*(.4+1.4*smoothstep(.2,
 else if(K==11){c=vec3(0.);E=race(vU,vC.r*9.)*1.3;ro=.1;}
 else if(K==12){        // the restaurant upstairs, looked into for real: the eye's line is followed to the tiled ceiling with its light tubes, or to the far wall
  vec3 dr=-V;float up=max(dr.y,1e-3),hh=1.66-vU.y,t0=dr.y>1e-3?hh/up:99.,t1=7.5/max(abs(dr.x),1e-3),tt=min(t0,t1);vec3 q=vP+dr*tt;float in_=abs(q.x-vP.x);
- if(t0<t1){vec2 g=vec2(in_,q.z),tl_=abs(fract(g/.6)-.5)*.6;float w_=max(fwidth(g.x),fwidth(g.y)),ln_=smoothstep(.284-w_,.292,max(tl_.x,tl_.y));vec2 c2=vec2(abs(fract((in_+.4)/1.8)-.5)*1.8,abs(fract(q.z/2.4)-.5)*2.4);
+ if(t0<t1){vec2 g=vec2(in_,q.z),tl_=abs(fract(g/.6)-.5)*.6;float w_=max(fwidth(g.x),fwidth(g.y)),ln_=smoothstep(.284-w_,.292,max(tl_.x,tl_.y));vec2 c2=vec2(abs(fract((in_+.9)/3.6)-.5)*3.6,abs(fract(q.z/4.8)-.5)*4.8);
   float tb=(1.-smoothstep(.045,.045+w_+.02,abs(c2.x)))*(1.-smoothstep(.60,.60+w_+.02,c2.y)),gl=exp(-c2.x*c2.x*7.)*(1.-smoothstep(.5,1.25,c2.y));
-  E=vec3(1.,.84,.62)*(.40+1.5*gl)*(1.-.42*ln_)*(1.+.10*(hsh(floor(g/.6))-.5))*mix(1.,.72,in_/7.5)+vec3(1.,.95,.86)*34.*tb;}
- else E=mix(vec3(1.,.62,.32)*.42,vec3(1.,.78,.52)*1.0,smoothstep(-.6,1.5,q.y-vP.y+vU.y));
+  E=vec3(1.,.90,.74)*(2.1+2.3*gl)*(1.-.20*ln_)*(1.+.06*(hsh(floor(g/.6))-.5))*mix(1.,.82,in_/7.5)+vec3(1.,.95,.86)*34.*tb;}
+ else E=mix(vec3(1.,.76,.50)*1.8,vec3(1.,.88,.68)*2.8,smoothstep(-.6,1.5,q.y-vP.y+vU.y));
  E+=vec3(1.,.78,.50)*.16;c=vec3(.02);ro=.08;}
 else if(K==13){c=vec3(.05);}
 else if(K==14){float s=fract(vU.y/.095);c=vec3(.13,.14,.155)*(1.+.4*(a1.b-.5));b.y=(s-.5)*1.1*near;c*=1.-.5*ln(vU.y,.095,.008);c=mix(c,vec3(.16,.12,.085),smoothstep(.6,.74,a4.b)*.6);ro=.42;f0=.2;}
@@ -378,9 +382,13 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const floorO=gone.find(o=>o.name==='floor'),plyO=gone.find(o=>o.name==='ply'),signs=gone.filter(o=>o.name==='sign'),wires=gone.filter(o=>o.name==='wire');for(const o of gone)scene.remove(o);
   const H=new THREE.Group();H.name='helmet';scene.add(H);
   const plane={rf:{value:null},px:{value:new THREE.Vector2()},pf:{value:new THREE.Vector2()},rw:{value:new THREE.Vector4(0,0,1,1)},pl:{value:v4()},polish:{value:1},rk:{value:1},rlf:{value:1}};
-  const fl=new THREE.Mesh(floorO.geometry,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:fa},tn:{value:fn},tl:{value:lF},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-29,67,59)}},{WOOD:0,WOODF:'13.'}));fl.position.copy(floorO.position);const pg=plyO.geometry,ply=new THREE.Mesh(pg,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:pa},tn:{value:pn},tl:{value:lP},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-27,36,46)}},{WOOD:1,WOODF:'11.'}));H.add(fl,ply);
-  {const h=J.hall,[p,u,c,l,ix]=await Promise.all([gun(h.p,Int16Array),gun(h.u,Int16Array),gun(h.c,Uint8Array),gun(h.l,Uint16Array),gun(h.i,Uint32Array)]),A={pk:new THREE.BufferAttribute(p,4,true),u2:new THREE.BufferAttribute(u,2,true),cl:new THREE.BufferAttribute(c,4,true),l2:new THREE.BufferAttribute(l,2,true)},M=mat(HALLV,HALLF,{tl:{value:lH},th:{value:hT},ga:{value:gA},gb:{value:gB},gc:{value:gC}});
-   for(const[a,n]of h.r){const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new THREE.BufferAttribute(ix.subarray(a,a+n),1));const b=new THREE.Box3(),q=new V3();for(let i=a;i<a+n;i++)b.expandByPoint(q.set(p[ix[i]*4],p[ix[i]*4+1],p[ix[i]*4+2]).multiplyScalar(40/32767));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());H.add(new THREE.Mesh(g,M))}}
+  const fl=new THREE.Mesh(floorO.geometry,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:fa},tn:{value:fn},tl:{value:lF},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-29,67,59)}},{WOOD:0,WOODF:'13.'}));fl.position.copy(floorO.position);fl.renderOrder=-1;const pg=plyO.geometry,ply=new THREE.Mesh(pg,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:pa},tn:{value:pn},tl:{value:lP},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-27,36,46)}},{WOOD:1,WOODF:'11.'}));ply.renderOrder=-1;H.add(fl,ply);
+  {const h=J.hall,[p,u,c,l,ix]=await Promise.all([gun(h.p,Int16Array),gun(h.u,Int16Array),gun(h.c,Uint8Array),gun(h.l,Uint16Array),gun(h.i,Uint32Array)]),A={pk:new THREE.BufferAttribute(p,4,true),u2:new THREE.BufferAttribute(u,2,true),cl:new THREE.BufferAttribute(c,4,true),l2:new THREE.BufferAttribute(l,2,true)},HU={tl:{value:lH},th:{value:hT},ga:{value:gA},gb:{value:gB},gc:{value:gC}},M=mat(HALLV,HALLF,HU),MF=mat(HALLV,HALLF,HU,{FENCE:1});
+   // the wire fence is the only thing here with holes in it. It is drawn by itself, after the solid hall: a phone's chip can then leave out everything that is hidden behind something solid
+   const isF=i=>p[ix[i]*4+3]===13||p[ix[i+1]*4+3]===13||p[ix[i+2]*4+3]===13,geo=(I,b)=>{const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());return g};
+   for(const[a,n]of h.r){const b=new THREE.Box3(),q=new V3();let nf=0;for(let i=a;i<a+n;i++)b.expandByPoint(q.set(p[ix[i]*4],p[ix[i]*4+1],p[ix[i]*4+2]).multiplyScalar(40/32767));for(let i=a;i<a+n;i+=3)if(isF(i))nf+=3;
+    let rest=ix.subarray(a,a+n),fen=null;if(nf){rest=new Uint32Array(n-nf);fen=new Uint32Array(nf);let x=0,y=0;for(let i=a;i<a+n;i+=3)if(isF(i)){fen[y++]=ix[i];fen[y++]=ix[i+1];fen[y++]=ix[i+2]}else{rest[x++]=ix[i];rest[x++]=ix[i+1];rest[x++]=ix[i+2]}}
+    if(rest.length){const m=new THREE.Mesh(geo(rest,b),M);m.renderOrder=-2;H.add(m)}if(fen){const m=new THREE.Mesh(geo(fen,b),MF);m.renderOrder=-.5;H.add(m)}}}
   let fineF=null;const NKT={value:new V3(0,0,0)},fineTyres=(s,v,a,base)=>{const S=low?2:3,MX=low?26:70,pos=[],nor=[],pr=[],I=[],nr=dec(s.nr,Float32Array),P=8,R=18,rows=R*S+1;
     for(let k=0;k<rows;k++){const f=k/S,A=Math.min(R-1,Math.floor(f)),w=f-A;for(let j=0;j<P;j++){const o=(A*P+j)*3,x=v[o],y=v[o+1],c=Math.cos(w*Math.PI*2/R),q=Math.sin(w*Math.PI*2/R);pos.push(x*c-y*q,x*q+y*c,v[o+2]);nor.push(nr[o]*c-nr[o+1]*q,nr[o]*q+nr[o+1]*c,nr[o+2]);pr.push(A*P+j,(A+1)*P+j,w);if(k<rows-1&&j<P-1){const e=k*P+j;I.push(e,e+P,e+1,e+1,e+P,e+P+1)}}}
     const g=new THREE.BufferGeometry(),F=(x,n)=>new THREE.BufferAttribute(new Float32Array(x),n),n=pos.length/3;g.setAttribute('position',F(pos,3));g.setAttribute('normal',F(nor,3));g.setAttribute('pr',F(pr,3));g.setAttribute('co',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setIndex(I);const id=new THREE.InstancedBufferAttribute(new Float32Array(MX),1),ic=new THREE.InstancedBufferAttribute(new Float32Array(MX*3).fill(1),3),src=dec(s.ic,Float32Array);g.setAttribute('iid',id);g.setAttribute('ic',ic);
@@ -467,7 +475,10 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const hal=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r-.5};let jn=0;const JO=new THREE.Vector2(),JI=new THREE.Vector2(),P0=new THREE.Matrix4();
   const shoot=(q,m,rw,mask)=>{cam.projectionMatrix.copy(m);cam.projectionMatrixInverse.copy(m).invert();plane.pf.value.set(1/q.viewport.z,1/q.viewport.w);plane.rw.value.copy(rw);R.setRenderTarget(q);R.clear();if(mask)R.render(MSK,FC);R.render(scene,cam)};
   const RWO=new THREE.Vector4(0,0,1,1),RWI=new THREE.Vector4();
-  const scene_=()=>{G.uPass.value=0;const bg=scene.background,ac=R.autoClear;R.getClearColor(oldC);const oa=R.getClearAlpha();scene.background=null;R.autoClear=false;R.setClearColor(BG,1);slim(true);const two=Hc.two;
+  let ordN=0;const ORD=(o,v)=>{const m=o.material;if(o.isMesh&&m&&!Array.isArray(m)&&!m.transparent&&m.depthWrite!==false&&m.depthTest!==false&&m.blending===THREE.NormalBlending&&o.renderOrder===0)o.renderOrder=v},
+   // what is drawn first: the kart and the driver (nearest, and they hide most), other karts, tyres and helmets, the hall, and the floor last. Nothing hidden then needs its light worked out
+   order=()=>{if(ordN++%90)return;me.traverse(o=>ORD(o,-5));for(const k of Hc.kit.movers)k.traverse(o=>ORD(o,-4));H.traverse(o=>{if(o.material&&o.material.defines&&'FINE' in o.material.defines)ORD(o,-3)})},
+   scene_=()=>{order();G.uPass.value=0;const bg=scene.background,ac=R.autoClear;R.getClearColor(oldC);const oa=R.getClearAlpha();scene.background=null;R.autoClear=false;R.setClearColor(BG,1);slim(true);const two=Hc.two;
     shoot(main,pj.copy(P0).premultiply(sub.set(1,0,0,JO.x*2,0,1,0,JO.y*2,0,0,1,0,0,0,0,1)),RWO,two);
     if(two){pj.copy(P0).premultiply(sub.set(1/INR.z,0,0,-INR.x/INR.z,0,1/INR.w,0,-INR.y/INR.w,0,0,1,0,0,0,0,1)).premultiply(sub.set(1,0,0,JI.x*2,0,1,0,JI.y*2,0,0,1,0,0,0,0,1));RWI.set((INR.x-INR.z)*.5+.5,(INR.y-INR.w)*.5+.5,INR.z,INR.w);shoot(inn,pj,RWI,false)}
     slim(false);cam.projectionMatrix.copy(P0);cam.projectionMatrixInverse.copy(P0).invert();scene.background=bg;R.autoClear=ac;R.setClearColor(oldC,oa);R.setRenderTarget(null)};
@@ -513,9 +524,12 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const pace={odd:false,dt:0,sum:0,n:0,cuts:0,t:0};let last=[0,0,1];
   // sixty a second comes first: how finely the scene is drawn follows the machine, a step at a time, down quickly and up carefully
   const pw={n:0,sum:0,good:0,ceil:9,wait:0,low:0};
-  const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>150||Hc.fixed||!S.run)return;pw.sum+=g;if(++pw.n<40)return;const a=pw.sum/pw.n;pw.sum=pw.n=0;pace.ms=a;if(pw.wait>0)pw.wait--;const LO=low?.30:.42;
-    if(a>(low?35.6:18.4)&&a<200){pw.good=0;if(Hc.scale>LO+.001){if(pw.up){pw.ceil=Hc.scale*.98;pw.wait=24}pw.up=false;Hc.scale=Math.max(LO,Hc.scale*(a>(low?44:24)?.82:.91));Hc.fit()}else if(++pw.low===4&&low&&(Hc.tall||1080)>720){Hc.tall=(Hc.tall||1080)-180;pw.low=0;Hc.size(...last)}}
+  const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>150||Hc.fixed||!S.run)return;pw.sum+=g;if(++pw.n<(low?24:40))return;const a=pw.sum/pw.n;pw.sum=pw.n=0;pace.ms=a;if(pw.wait>0)pw.wait--;const LO=low?.44:.42;
+    if(a>(low?35.6:18.4)&&a<200){pw.good=0;if(Hc.scale>LO+.001){if(pw.up){pw.ceil=Hc.scale*.98;pw.wait=24}pw.up=false;Hc.scale=Math.max(LO,Hc.scale*(a>(low?44:24)?.82:.91));Hc.fit()}else if(++pw.low>=2&&low&&(Hc.tall||1080)>760){const was=Hc.tall||1080;Hc.tall=was-165;pw.low=0;pw.wait=6;Hc.scale=Math.min(TOP,Hc.scale*was/Hc.tall*.96);Hc.size(...last)}}   // phones: the scene is never drawn coarser than this against the finished picture. If that is not enough the whole picture is made a size smaller, which lightens every step at once and keeps it crisp
     else{pw.low=0;if(++pw.good>=5&&!pw.wait&&Hc.scale<TOP&&Hc.scale*1.07<pw.ceil){pw.good=0;pw.up=true;Hc.scale=Math.min(TOP,Hc.scale*1.07);Hc.fit()}else if(pw.good>=5)pw.up=false}};Hc.pace=pace;
+  // for the phone test (raw/bench.js): which step a drawing target belongs to, and the sizes in use
+  Hc.tname=q=>q===null?'file':q===main?'main':q===inn?'middle':q===refl?'mirror':tj.includes(q)?'join':q===mbT?'blur':q===ldr?'lens':chain.includes(q)||ups.includes(q)?'glare':q===lumT||adT.includes(q)?'meter':q.width===q.height&&q.width<=128?'around':'shadow';
+  Hc.sizes=()=>({out:[w0,h0],scene:[W,Hh],middle:[IW,IH],mirror:[refl.width,refl.height],scale:+Hc.scale.toFixed(3),tall:Hc.tall||1080,low});
   Hc.draw=(dt,run)=>{hear(dt,run);pace.dt+=dt;if(low&&!Hc.fixed&&pace.dt<.0305)return;dt=pace.dt;pace.dt=0;keepUp();plane.polish.value=DIAL.polish[1];plane.rlf.value=DIAL.relief[1];cam.updateMatrixWorld();if(!Hc.follow){cam.near=.12;cam.far=90;cam.updateProjectionMatrix()}
     {LN.th.value=S.run?S.th:.8;if(!S.run){const a=w0/h0,H2=Math.tan(cam.fov/114.59);LN.th.value=Math.atan(H2*Math.hypot(a,1));LN.tn.value.set(H2*a,H2)}LN.uBar.value=Hc.shot?LOOKS[Hc.shot.kind].hall.bar:S.run?DIAL.lens[1]:0;Hc.two=LN.uBar.value>.5&&LN.th.value>.9}
     Hc.ldt=dt;Hc.light();Hc.streaks();if(!low||(pace.odd=!pace.odd)||first)Hc.around();P0.copy(cam.projectionMatrix);nPV.multiplyMatrices(P0,cam.matrixWorldInverse);jn=jn%24+1;{const a=hal(jn,2),b=hal(jn,3);JO.set(a/W,b/Hh);JI.set(a/IW,b/IH)}

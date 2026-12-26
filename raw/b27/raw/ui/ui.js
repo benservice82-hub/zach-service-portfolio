@@ -295,10 +295,18 @@ const music=(()=>{
   const loops=()=>window.RAW_LOOPS||{};
   const have=k=>loops()[k]&&!dead.has(k);
   const DNB=['liquid','jungle'];
+  /* the venue's own radio: music/radio.js sets window.RAW_RADIO=[{file,title,plays}]. Out on the track the songs come round in a shuffled order, one after another with a
+     breath between. Only one is ever held decoded. No list, or none of it loads: the drum and bass plays as before */
+  let order=[],song=null,gap=0,misses=0;
+  const radio=()=>(window.RAW_RADIO||[]).filter(s=>!dead.has(s.file));
+  const nextSong=()=>{const all=radio();if(!all.length)return null;order=order.filter(s=>all.includes(s));
+    if(!order.length){order=all.slice();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}if(order.length>1&&order[0]===song)order.push(order.shift())}
+    return order.shift()};
   // out on the TeamSport track the hall's own speakers are playing: the same tune, heard from a kart (venue)
   const venue=()=>screen==='race'&&opt.track==='bm';
   const wanted=()=>{if(screen==='race')raced=true;
     if(!opt.music||document.hidden||(screen==='race'&&!venue()))return null;
+    if((venue()||(cur==='radio'&&(screen==='pause'||(screen==='settings'&&from==='pause'))))&&radio().length)return'radio';   // it plays on, quietly, under the pause screen
     if(raced&&screen==='title'){turn^=1;raced=false}
     if(screen==='tracks'||screen==='results')return have('house')?'house':null;
     return[DNB[turn],DNB[turn^1],'house'].find(have)||null};
@@ -348,10 +356,22 @@ const music=(()=>{
     if(r){try{send.disconnect()}catch(e){}send.connect(conv);send.gain.setTargetAtTime(1,t,.05)}
     else{send.gain.setTargetAtTime(0,t,.4);offT=setTimeout(()=>{if(!inRoom)try{send.disconnect()}catch(e){}},2600)}
   }
-  function playing(k){const n=$('.playing');n.hidden=!k||screen==='race';if(k)n.querySelector('span').textContent=loops()[k].title||''}
+  function playing(k){const n=$('.playing');n.hidden=!k||screen==='race';if(k)n.querySelector('span').textContent=(k==='radio'?song?.title:loops()[k].title)||''}
   // going into a race the tune is pulled down under the engine; between menus it changes quickly
-  function stop(){const slow=screen==='race';if(src){const s=src,g=gain;src=null;g.gain.setTargetAtTime(0,cx.currentTime,slow?.3:.08);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect()}catch(e){}},slow?1600:500)}if(el){el.pause();el=null}cur=null;playing(null)}
+  function stop(){const slow=screen==='race';clearTimeout(gap);if(src){const s=src,g=gain;src=null;s.onended=null;g.gain.setTargetAtTime(0,cx.currentTime,slow?.3:.08);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect()}catch(e){}},slow?1600:500)}if(el){el.pause();el=null}cur=null;playing(null)}
+  async function tune(){   // the next song on the radio
+    const s=nextSong();cur='radio';if(!s){cur=null;music.follow();return}
+    try{
+      for(const o in bufs)delete bufs[o];
+      const b=await fetch('raw/ui/'+s.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>cx.decodeAudioData(b,y,n)));
+      if(cur!=='radio'||src)return;song=s;misses=0;
+      const n=cx.createBufferSource(),g=cx.createGain(),plays=s.plays||1;n.buffer=b;n.loop=plays>1;g.gain.value=0;n.connect(g);g.connect(bus);gain=g;src=n;
+      n.onended=()=>{if(src!==n)return;src=null;n.disconnect();g.disconnect();if(cur==='radio')gap=setTimeout(()=>{if(cur==='radio'&&!src)tune()},900)};
+      n.start();if(plays>1)n.stop(cx.currentTime+b.duration*plays);g.gain.setTargetAtTime(level(),cx.currentTime,.12);playing('radio');
+    }catch(e){dead.add(s.file);if(cur!=='radio')return;if(++misses<40)tune();else{cur=null;music.follow()}}
+  }
   async function start(k){
+    if(k==='radio')return tune();
     cur=k;const L=loops()[k];
     if(location.protocol==='file:'){el=new Audio('raw/ui/'+L.file);el.loop=true;el.volume=level();el.onerror=()=>{dead.add(k);if(cur===k)stop()};el.play().then(()=>playing(k),()=>{});return}
     try{
@@ -372,6 +392,7 @@ const music=(()=>{
     /* where the kart is: open 0..1 (out in the main hall), up (on the upstairs deck). Under the deck the music is duller and quieter. near 0..1: how close to the speakers, which hang by the start and finish straight */
     spot(open,up,near=1){const g=(up?.85:.58+.42*open)*near,f=(up?760:520+640*open)*(.72+.28*near);if(spotAt&&Math.abs(spotAt.g-g)<.02&&Math.abs(spotAt.f-f)<20)return;spotAt={g,f};if(hall&&venue()){const t=cx.currentTime;hall.low.frequency.setTargetAtTime(f,t,.35);hall.end.gain.setTargetAtTime(VENUE*g,t,.35)}},
     get current(){return cur},
+    get song(){return cur==='radio'?song:null},
     get context(){return cx||null},
     get room(){return inRoom}
   };

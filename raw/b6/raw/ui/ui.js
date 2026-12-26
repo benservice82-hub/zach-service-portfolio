@@ -43,10 +43,10 @@ const ROWS=[
   {k:'sound',label:'Sound',o:[[true,'On'],[false,'Off']]},
   {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
   {k:'fx',label:'Camera effects',o:[[true,'On'],[false,'Off']]},
-  {k:'hud',label:'Race display',o:[[true,'Shown'],[false,'Hidden']]},
+  {k:'hud',label:'Lap times',o:[['wheel','On the wheel'],[true,'On screen too'],[false,'Hidden']]},
   {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,fx:!calm.matches,hud:true,gfx:'auto',track:'cp'};
+const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,fx:!calm.matches,hud:'wheel',gfx:'auto',track:'cp'};
 const KEY='raw.ui.';
 const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 const opt={};for(const k in DEF)opt[k]=store.get(k);
@@ -96,7 +96,7 @@ const markup=()=>`
   <header>${btn('back','Back','back')}<h2 id="h-set">Settings</h2></header>
   <div class="rows">${ROWS.map(r=>`<div class="set${r.wide?' wide':''}" data-row="${r.k}"><span class="lab" id="l-${r.k}">${r.label}</span><div class="seg" role="radiogroup" aria-labelledby="l-${r.k}">${r.o.map(([v,t],i)=>`<button type="button" role="radio" data-k="${r.k}" data-i="${i}">${t}</button>`).join('')}</div></div>`).join('')}</div>
   <p class="note n-tilt" hidden>To steer by tilting, open the game in Safari or Chrome.</p>
-  <p class="note n-keys">Arrow keys or WASD drive. P pauses, R starts again, H hides the race display.</p>
+  <p class="note n-keys">Arrow keys or WASD drive. P pauses, R starts again, H hides the lap times.</p>
   <p class="note n-full">For full screen on an iPhone, tap Share, then Add to Home Screen, and open it from there.</p>
 </section>
 
@@ -223,7 +223,7 @@ function releaseAll(){const had=P.s!=null||P.b!=null||P.g!=null;P.s=P.b=P.g=null
 function layoutPads(){
   const tilt=opt.ctl==='tilt'&&tiltOk,man=opt.pedal==='man';
   root.classList.toggle('tilt',tilt);root.classList.toggle('manual',man);
-  root.classList.toggle('nohud',!opt.hud);
+  root.classList.toggle('nohud',!opt.hud);root.classList.toggle('onwheel',opt.hud==='wheel');
 }
 function inRect(el,x,y,m){const r=el.getBoundingClientRect(),a=pt({clientX:r.left,clientY:r.top}),b=pt({clientX:r.right,clientY:r.bottom});return r.width&&x>Math.min(a.x,b.x)-m&&x<Math.max(a.x,b.x)+m&&y>Math.min(a.y,b.y)-90}
 function bindTouch(){
@@ -305,7 +305,7 @@ function act(a){
   else if(a==='restart'){for(const k in last)delete last[k];show('race');emit('restart')}
   else if(a==='quit'){show('title');emit('quit')}
   else if(a==='pause'){if(screen==='race'){emit('pause');if(screen==='race')show('pause')}}
-  else if(a==='eye'){setOpt('hud',!opt.hud)}
+  else if(a==='eye'){setOpt('hud',opt.hud?false:'wheel')}
 }
 function onClick(e){
   const b=e.target.closest('button');if(!b||!root.contains(b))return;

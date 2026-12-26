@@ -50,8 +50,12 @@ export function dress({scene,X,Z,P,k,H,D,rnd,touch,box,beam,face,wall,segs,inLan
   // ---- north wall: steel between the windows, the big heater, cable run
   for(const u of[507,657,730]){beam([X(u),0,.12+Z(0)],[X(u),5.0,.12+Z(0)],.20,.20,'#222a48');beam([X(u),3.6,Z(0)+.1],[X(u),4.0,Z(0)+.75],.14,.16,'#222a48')}
   box(X(560),Z(0)+.55,0,1.35,.9,3.85,4.75,'#8aa597');box(X(560),Z(0)+1.01,0,1.1,.04,4.0,4.6,'#39443f');for(let i=0;i<5;i++)beam([X(560)-.52,4.08+i*.11,Z(0)+1.05],[X(560)+.52,4.08+i*.11,Z(0)+1.05],.03,.03,'#9db5a8');beam([X(395),3.62,Z(0)+.1],[X(780),3.62,Z(0)+.1],.07,.05,'#b7b9b6');
-  // ---- the grey sheet slung under the roof over the pits
-  {const n=8,m=5,f=(i,j)=>{const a=i/n,b=j/m;return[X(700-a*118),5.35-1.05*Math.sin(Math.PI*Math.min(1,a*1.05))*(.55+.45*Math.sin(Math.PI*b))-.25*b,Z(650+b*86)]};for(let i=0;i<n;i++)for(let j=0;j<m;j++)face([f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1)],(i+j)%2?'#a3a7aa':'#b1b5b8',0)}
+  // ---- the grey sheet slung under the roof, tied up between two frames by the foot of the down ramp
+  {const n=touch?12:20,m=touch?8:14,sn=Math.sin,f=(i,j)=>{const a=i/n,b=j/m,sb=Math.max(0,sn(Math.PI*b)),fold=.075*sn(b*31+sn(a*9)*1.3)*(1-Math.abs(2*a-1)*.4)+.05*sn(a*23+b*7)+.09*sn(a*6.3+b*4.1),
+    // tied up at both ends to the frames, along one side to the beam, and at two places along the open side, so that edge hangs in loops
+    hem=(1-a)**3*.34*Math.abs(sn(Math.PI*b*3)),y=5.04-1.42*Math.pow(sb,.75)*(.50+.50*sn(Math.PI*(.10+.72*a)))-hem+fold*Math.min(1,sb*2.2);
+    return[X(694-a*80+(1-a)*(4*sn(j*1.9)+7*sb)),y,Z(523+b*81+2.5*sn(i*1.3)*(b>.5?1:-1)*(1-sb))]};for(let i=0;i<n;i++)for(let j=0;j<m;j++)face([f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1)],'#8f9497',18,[[i/n*5,j/m*5],[(i+1)/n*5,j/m*5],[(i+1)/n*5,(j+1)/m*5],[i/n*5,(j+1)/m*5]]);
+    for(const[i,j]of[[0,0],[0,m],[0,Math.round(m/3)],[0,Math.round(m*2/3)],[n,0],[n,m]]){const q=f(i,j);beam(q,[q[0],i?5.0:5.9,q[2]],.02,.02,'#c9ccce')}}
   // ---- café side: the purple recess, red-framed panels, a string of lights
   {const x=X(1022)-.06,q=(v0,v1,y0,y1,c,kd=0,o=0)=>face([[x-o,y0,Z(v0)],[x-o,y0,Z(v1)],[x-o,y1,Z(v1)],[x-o,y1,Z(v0)]],c,kd);q(646,668,0,2.9,'#3b1fd6',6);q(646,650,0,2.9,'#6a4dff',6,.01)}
 
@@ -59,5 +63,5 @@ export function dress({scene,X,Z,P,k,H,D,rnd,touch,box,beam,face,wall,segs,inLan
   for(let i=0;i<(touch?16:30);i++){const v=112+rnd()*78,y=rnd()<.45?.42:0;box(X(73+rnd()*7),Z(v),(rnd()-.5)*.3,.42+rnd()*.25,.40+rnd()*.3,y,y+.36+rnd()*.12,['#a98153','#96714a','#b48d60','#7f6040'][i%4])}
   for(const v of[262,288,392])box(...P(76,v),(rnd()-.5)*.2,.95,.95,0,1.25+rnd()*.4,'#262a2c',8);
   // ---- steel frames holding the tyre walls up, seen from inside the islands
-  {const near=(x,z,s)=>{let m=9;for(const q of segs){if(q===s||q[4]!==1)continue;const dx=q[2]-q[0],dy=q[3]-q[1],t=Math.max(0,Math.min(1,((x-q[0])*dx+(-z-q[1])*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(x-q[0]-dx*t,-z-q[1]-dy*t))}return m};let run=0;for(const s of segs){if(s[4]!==1||s[5]==null)continue;const l=Math.hypot(s[2]-s[0],s[3]-s[1]);if(l<.6)continue;const at=(t,o,y)=>[s[0]+(s[2]-s[0])*t+s[5]*o,y,-(s[1]+(s[3]-s[1])*t+s[6]*o)],mid=at(.5,1.15,0);if(inLane(mid[0],mid[2],-.3)||near(mid[0],mid[2],s)<.75)continue;for(const y of[.20,.47])beam(at(0,.46,y),at(1,.46,y),.035,.035,'#4b4a4a');for(run+=0;run<l;run+=1.7){const t=run/l;beam(at(t,.46,0),at(t,.46,.5),.035,.035,'#4b4a4a');beam(at(t,.47,.47),at(t,.92,.03),.030,.030,'#565453');beam(at(t,.46,.02),at(t,.92,.02),.030,.030,'#4b4a4a')}run-=l}}
+  {const near=(x,z,s)=>{let m=9;for(const q of segs){if(q===s||q[4]!==1)continue;const dx=q[2]-q[0],dy=q[3]-q[1],t=Math.max(0,Math.min(1,((x-q[0])*dx+(-z-q[1])*dy)/(dx*dx+dy*dy||1)));m=Math.min(m,Math.hypot(x-q[0]-dx*t,-z-q[1]-dy*t))}return m};let run=0;for(const s of segs){if(s[4]!==1||s[5]==null)continue;const l=Math.hypot(s[2]-s[0],s[3]-s[1]);if(l<.6)continue;const at=(t,o,y)=>[s[0]+(s[2]-s[0])*t+s[5]*o,y,-(s[1]+(s[3]-s[1])*t+s[6]*o)],mid=at(.5,1.15,0);if(inLane(mid[0],mid[2],-.3)||near(mid[0],mid[2],s)<.75)continue;for(const y of[.20,.47])beam(at(0,.46,y),at(1,.46,y),.035,.035,'#26262a');for(run+=0;run<l;run+=1.7){const t=run/l;beam(at(t,.46,0),at(t,.46,.5),.035,.035,'#26262a');beam(at(t,.47,.47),at(t,.92,.03),.030,.030,'#2c2c30');beam(at(t,.46,.02),at(t,.92,.02),.030,.030,'#26262a')}run-=l}}
 }

@@ -208,13 +208,13 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui .hud,#raw-ui .touch{position:absolute;inset:0}
 #raw-ui .touch{touch-action:none}
 #raw-ui .timing,#raw-ui .pads,#raw-ui .lapcard{position:absolute;pointer-events:none}
-/* one slim line at the foot of the picture, over the kart itself: nothing is ever drawn over the road ahead */
-#raw-ui .timing{left:50%;bottom:calc(env(safe-area-inset-bottom,0px)*.5 + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:0;white-space:nowrap;background:rgba(14,16,18,.62);color:var(--chalk)}
+/* one slim line up in the roof: the lap itself is on the wheel's own screen, so this only adds the gap and any message */
+#raw-ui .timing{left:50%;top:calc(env(safe-area-inset-top,0px)*.5 + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:0;white-space:nowrap;background:rgba(14,16,18,.62);color:var(--chalk)}
 #raw-ui .timing>*{padding:5px 9px 4px;font:700 clamp(15px,1.25cqw,21px)/1 var(--label);font-variant-numeric:tabular-nums}
 #raw-ui .h-time{min-width:3.6em;text-align:center}
 #raw-ui .h-speed{min-width:2.9em;text-align:right;color:var(--grey)}
 #raw-ui .delta{min-width:3.4em;text-align:center}
-#raw-ui .h-msg{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);background:rgba(14,16,18,.72);font-weight:600}
+#raw-ui .h-msg{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);background:rgba(14,16,18,.72);font-weight:600}
 #raw-ui .h-msg:empty{display:none}
 #raw-ui .faster{background:var(--faster)}#raw-ui .slower{background:var(--slower)}
 #raw-ui .tools{position:absolute;right:calc(var(--sr) - 10px);top:0}
@@ -223,7 +223,7 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui .icon .bar{stroke-width:4}
 
 /* a finished lap takes the same line for a few seconds */
-#raw-ui .lapcard{left:50%;bottom:calc(env(safe-area-inset-bottom,0px)*.5 + 6px);transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;background:rgba(14,16,18,.86)}
+#raw-ui .lapcard{left:50%;top:calc(env(safe-area-inset-top,0px)*.5 + 8px);transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;background:rgba(14,16,18,.86)}
 #raw-ui .lapcard[hidden]{display:none}
 #raw-ui .lapcard>*{padding:7px 11px 6px;font:700 clamp(17px,1.4cqw,24px)/1 var(--label);font-variant-numeric:tabular-nums}
 #raw-ui .lapcard .ln{color:var(--grey);font-weight:600}
@@ -257,6 +257,8 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 
 /* display hidden: only the way to pause */
 #raw-ui.nohud .timing,#raw-ui.nohud .lapcard{display:none}
+#raw-ui.onwheel .h-time,#raw-ui.onwheel .h-speed{display:none}
+#raw-ui.onwheel .timing{background:none}#raw-ui.onwheel .h-msg{top:0}
 
 /* ---------- a camera cut between screens ---------- */
 #raw-ui .cut{position:absolute;inset:0;background:#0c0e10;opacity:0;pointer-events:none}

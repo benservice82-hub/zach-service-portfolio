@@ -98,6 +98,7 @@ U.on('setting',({key,value})=>{
   if(key==='ctl'&&value==='tilt'&&G.state.mode==='pause'&&wantTilt())askTilt();
 });
 U.on('screen',({name})=>{if(name!=='race')count.hidden=true});
+U.on('camera',({from})=>{if(G)window.RAWCAM?.enter(from)});
 addEventListener('resize',()=>{drawn=0});
 
 // ---------- gamepad in the menus: A presses what is in focus, Start pauses and carries on. Driving stays with the game ----------
@@ -124,7 +125,7 @@ window.RAWBRIDGE={
   attach(game){
     G=game;U.setPointMap(G.gp);
     if(touch)G.tilt.probe().then(q=>{if(q==='no'&&!G.tilt.on){tiltOk=false;U.setTilt(false)}});
-    import(here==='bm'?'../helmet/helmet.js':'./film.js').then(m=>{dial={D:m.DIAL,shake:m.DIAL.shake[1],neck:m.DIAL.neck[1]};effects()}).catch(()=>{});
+    import(here==='bm'?'../helmet/helmet.js':'./film.js').then(m=>{if(window.RAWCAM&&m.DIAL.vig){RAWCAM.dials(m.DIAL,k=>{if(k==='shake'||k==='neck')dial[k]=m.DIAL[k][1]});RAWCAM.attach(U,G)}dial={D:m.DIAL,shake:m.DIAL.shake[1],neck:m.DIAL.neck[1]};effects()}).catch(()=>{});
   },
   // once a frame
   tick(dt){
@@ -156,7 +157,7 @@ window.RAWBRIDGE={
   // on the pause screen the last frame stays, redrawn only after a change of size or setting
   draw(mode){
     if(mode!==drawMode){drawMode=mode;drawn=0}
-    if(mode==='run'||booting)return true;
+    if(mode==='run'||booting||window.RAWCAM?.open)return true;
     if(mode==='menu')return drawn++%10===0;
     return drawn++<3;
   }

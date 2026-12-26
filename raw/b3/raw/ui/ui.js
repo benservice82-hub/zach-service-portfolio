@@ -80,7 +80,7 @@ const markup=()=>`
 
 <section class="screen" data-screen="title" aria-labelledby="ui-name" hidden>
   <div class="lockup"><h1 id="ui-name"><span class="series">${esc(NAME.series)}</span> <span class="edition">${esc(NAME.edition)}</span></h1></div>
-  <nav class="menu row" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}<!-- the leaderboard button goes here --></nav>
+  <nav class="menu row" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}<!-- the leaderboard button goes here --></nav>
   <div class="lastout"><div class="lo-map"></div><p class="lo-name"></p><p class="lo-best"></p></div>
 </section>
 
@@ -102,7 +102,7 @@ const markup=()=>`
 
 <section class="screen" data-screen="pause" aria-labelledby="h-pause" hidden>
   <div class="col"><h2 id="h-pause">Paused</h2>
-    <nav class="menu col-menu" aria-label="Pause menu">${btn('resume','Carry on','primary')}${btn('restart','Start again')}${btn('settings','Settings')}${btn('quit','Leave the track')}</nav></div>
+    <nav class="menu col-menu" aria-label="Pause menu">${btn('resume','Carry on','primary')}${btn('restart','Start again')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}${btn('quit','Leave the track')}</nav></div>
   <div class="pinfo"><p class="p-track"></p><dl><div><dt>Lap</dt><dd class="p-lap"></dd></div><div><dt>This lap</dt><dd class="p-time"></dd></div><div><dt>Best</dt><dd class="p-best"></dd></div></dl><p class="p-void" hidden>This lap will not count. The next one will.</p></div>
 </section>
 
@@ -112,6 +112,8 @@ const markup=()=>`
   <aside><!-- the leaderboard takes this column later --><dl><div class="hero"><dt>Best lap</dt><dd class="r-best"></dd></div><div><dt>Average</dt><dd class="r-avg"></dd></div><div><dt>Top speed</dt><dd class="r-top"></dd></div></dl></aside>
   <nav class="menu row" aria-label="What next">${btn('start','Go out again','primary')}${window.RAW_ONLY?'':btn('tracks','Change track')}${btn('title','Main menu')}</nav>
 </section>
+
+<section class="screen" data-screen="camera" aria-label="Camera settings" hidden></section>
 
 <div class="hud" hidden>
   <div class="touch" aria-hidden="true"></div>
@@ -131,7 +133,7 @@ let learnT=0;
 function show(name,d){
   if(!root)mount();
   if(name==='lap'){if(screen!=='race')show('race');return lapCard(d||{})}
-  if(!['title','tracks','settings','pause','race','results'].includes(name))throw new Error('RawUI: no screen called '+name);
+  if(!['title','tracks','settings','pause','race','results','camera'].includes(name))throw new Error('RawUI: no screen called '+name);
   if(d&&name in data)data[name]=Object.assign({},data[name],d);
   if(d?.selected&&name==='tracks')setOpt('track',d.selected,true);
   if(name==='settings'&&screen&&screen!=='settings')from=screen;
@@ -148,7 +150,7 @@ function show(name,d){
   if(changed){
     const sec=root.querySelector(`.screen[data-screen="${name}"]`);
     const f=name==='tracks'?sec.querySelector(`[data-track="${opt.track}"]`):sec?.querySelector('.primary')||sec?.querySelector('button');
-    if(f)f.focus({preventScroll:true});else document.activeElement?.blur?.();
+    if(f&&name!=='camera')f.focus({preventScroll:true});else document.activeElement?.blur?.();
     emit('screen',{name});
   }
 }
@@ -209,7 +211,7 @@ function hud(v){
 const input={steer:0,brake:0,throttle:0};
 let pt=e=>({x:e.clientX,y:e.clientY});   // window to interface: the game sets this when the stage is turned
 const P={s:null,b:null,g:null};let sx=0,by=null,bv=0,bdn=88;
-const travel=()=>{const w=root.clientWidth,h=root.clientHeight;return clamp(h>w?w*.27:w*.15,86,170)*({gentle:1.3,normal:1.05,quick:.8}[opt.feel])};
+const travel=()=>{const w=root.clientWidth,h=root.clientHeight;return clamp(h>w?w*.34:w*.205,116,240)*({gentle:1.3,normal:1.05,quick:.8}[opt.feel])};
 function pads(){
   const s=$('.pad.steer'),b=$('.pad.brake'),g=$('.pad.gas');
   s.style.setProperty('--x',(-input.steer).toFixed(3));s.classList.toggle('on',P.s!=null);
@@ -296,6 +298,7 @@ function act(a){
   if(a==='tracks')show('tracks');
   else if(a==='title')show('title');
   else if(a==='settings')show('settings');
+  else if(a==='camera'){const was=screen;show('camera');emit('camera',{from:was})}
   else if(a==='back'){show(from==='settings'?'title':from);const b=root.querySelector(`.screen[data-screen="${screen}"] [data-act="settings"]`);b?.focus({preventScroll:true})}
   else if(a==='start'){emit('start',{track:screen==='results'?data.results.track||opt.track:opt.track,settings:{...opt}});for(const k in last)delete last[k];show('race')}
   else if(a==='resume'){show('race');emit('resume')}
@@ -322,8 +325,8 @@ function onKey(e){
     else if(k==='r'||k==='R')act('restart');
     return}
   if(k==='Escape'||((k==='p'||k==='P')&&screen==='pause')){
-    const a={tracks:'title',settings:'back',pause:'resume',results:'title'}[screen];if(a){act(a);e.preventDefault()}return}
-  if(!k.startsWith('Arrow'))return;
+    const a={tracks:'title',settings:'back',pause:'resume',results:'title'}[screen];if(screen==='camera'){root.querySelector('[data-do=back]')?.click();e.preventDefault()}else if(a){act(a);e.preventDefault()}return}
+  if(!k.startsWith('Arrow')||screen==='camera')return;
   const sec=root.querySelector(`.screen[data-screen="${screen}"]`),f=document.activeElement,dir=k==='ArrowRight'||k==='ArrowDown'?1:-1,side=k==='ArrowLeft'||k==='ArrowRight';
   if(f?.matches?.('.sheet')&&!side)return;
   e.preventDefault();
@@ -339,7 +342,7 @@ function onKey(e){
 const t0=performance.now();let tick=0;
 function timecode(){const t=(performance.now()-t0)/1000,p=n=>String(Math.floor(n)).padStart(2,'0');$('.tc').textContent=`${p(t/3600)}:${p(t/60%60)}:${p(t%60)}:${p(t*25%25)}`}
 function footage(){
-  const v=$('.backdrop video'),menu=screen!=='race'&&screen!=='pause'&&!(screen==='settings'&&from==='pause');
+  const v=$('.backdrop video'),menu=screen!=='race'&&screen!=='pause'&&screen!=='camera'&&!(screen==='settings'&&from==='pause');
   if(v.src){if(menu&&!calm.matches&&!document.hidden)v.play().then(()=>{v.hidden=false},()=>{});else v.pause()}
   clearInterval(tick);tick=0;
   if(screen!=='race'&&!document.hidden){timecode();if(!calm.matches)tick=setInterval(timecode,40)}

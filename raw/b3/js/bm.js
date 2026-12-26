@@ -49,7 +49,7 @@ const json=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()}).then(x
 // models travel as text so that they also load for visitors on a public link
 const glb=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new GLTFLoader().parseAsync(u.buffer,'').then(x=>(step(),x.scene))};
 let D,J,kartSrc;const SC={grid:[],barriers:{}};
-try{const hd=false;let hj;[J,hj]=await Promise.all([json('data/bm.json'),json(hd?'data/biz-hd.json':'data/biz.json')]);step();step();step();D=J.track;kartSrc=await glb(hj.kart)}
+try{const hd=true;let hj;[J,hj]=await Promise.all([json('data/bm.json'),json(hd?'data/biz-hd.json':'data/biz.json')]);step();step();step();D=J.track;kartSrc=await glb(hj.kart)}
 catch(e){$('lmsg').textContent='The track didn’t load. Check your connection and refresh.';throw e}
 const T=new Track(D),N=D.n,Gh=D.ghost;   // the line round the lap: it places a rolling start and drives the kart behind the menu
 
@@ -149,7 +149,7 @@ const K=new Arcade(BIZ),snd=new Sound(),// one of the menu tunes at random each 
   tune={on:false,told:true,play(){},fetch(){},stop(){}};snd.raining=WET;snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
-snd.electric=true;fetch('data/squeal.mp3').then(q=>q.arrayBuffer()).then(b=>snd.giveSqueal(b)).catch(()=>{});
+snd.electric=true;snd.ML=.7;fetch('data/squeal.mp3').then(q=>q.arrayBuffer()).then(b=>snd.giveSqueal(b)).catch(()=>{});
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
 const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
   if(k===KEEP+'laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
@@ -496,6 +496,10 @@ if(/*HELMET*/!HELM&&(/*END*/window.CLAY_AIR||!window.CLAY_QUICK/*HELMET*/)/*END*
 window.RAWGAME={track:HERE,start:g=>start(g),pause,resume,home,snd,tilt,pad,gp,full,release:()=>release(R),
  set(k,v){opt[k]=v;store.set(k,v);if(k==='sound')snd.on=v;if(k==='gfx')gfx();if(k==='ctl'||k==='pedal')layout()},
  get state(){return{mode,cnt,lapOn,lapT,valid,best,last,msg:MSG,mph:Math.hypot(K.vx,K.vy)*2.23694,delta:lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null}}};window.RAWBRIDGE.attach(window.RAWGAME);
+{let was=true,V=null,P=null;const drv=q=>{V??=D.lineV.map(v=>v*.97);P??=[...Array(N)].map((_,i)=>T.pos(i,D.line[i]));const s=hint+(1.6+K.vx*.16)/T.ds,i=Math.floor(s)%N,g=s-Math.floor(s),A=P[i],B=P[(i+1)%N],dx=A.x+(B.x-A.x)*g-K.x,dy=A.y+(B.y-A.y)*g-K.y,e=wrapA(Math.atan2(dy,dx)-K.yaw),k=2*Math.sin(e)/Math.hypot(dx,dy),d=k*K.P.L*1.35+.02*(k*K.vx-K.r),er=V[Math.floor(hint+K.vx*.05/T.ds)%N]-K.vx;q.steer=clamp(d/K.P.steerMax,-1,1);q.thr=er>0?1:er>-.25?.5:0;q.brk=er<-.35?Math.min(1,(-er-.35)*1.5):0;lapOn=false;valid=false;lapT=0};
+ const put=s=>{const i=((s%N)+N)%N,p=T.pos(i,D.line[i]);K.reset(p.x,p.y,T.heading(i),D.lineV[i]*.95);hint=i;acc=0;snapCam=true},hold=f=>{window.CLAY.hold=f;if(HC)HC.still=f};let tm=0;
+ window.RAWGAME.demo={on(s){was=snd.on;start(false);snd.on=false;cnt=0;auto=drv;hold(false);put(s)},off(){clearTimeout(tm);hold(false);auto=null;home();snd.on=was},freeze(f){clearTimeout(tm);hold(f)},still(f){if(HC)HC.still=f},
+  jump(s,f){clearTimeout(tm);hold(false);put(s-14);if(f)tm=setTimeout(()=>hold(true),900)}}}
 requestAnimationFrame(frame);{let n=0;const w=()=>++n<5?requestAnimationFrame(w):lift();w()}
 // for tests only: publish_web.py cuts everything between the two marks out of the public copy
 /*TEST*/window.CLAY={get air(){return air},set air(a){air=a},openAir,adapt,hl,NIGHT,LAMPS,gz(x,y,i){ctx=i;return gz(x,y)},snd,get segs(){return segs},me,lamps,THREE,hd,hintSet(i){hint=i},hold:false,K,T,D,tilt,gp,surfAt,side,mine,opt,start:()=>start(),stick,pad,get rub(){return rub},get s(){return{real,why,mode,prog,lapT,lapOn,valid,best,last,hint,pr}},get q(){return{pr,lite,level:quality.name}},set auto(f){auto=f},pause,get ghost(){return ghost},set clock(t){clock=t},tick(dt,fx){if(mode==='run'){if(cnt>0)cnt=0;real+=dt;sim(dt);if(fx)effects(dt,true)}},R,scene,cam};/*END*/

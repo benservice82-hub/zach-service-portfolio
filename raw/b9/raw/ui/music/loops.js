@@ -1,1 +1,0 @@
-window.RAW_LOOPS={};

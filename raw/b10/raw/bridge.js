@@ -5,7 +5,8 @@
 const U=window.RawUI,$=i=>document.getElementById(i),stage=$('stage');
 const FILES={cp:'js/main.js',bm:'js/bm.js',sc:'js/sc.js'},QUERY={clay:'cp',bournemouth:'bm',southcoast:'sc'};
 const NAMES={cp:'Clay Pigeon',bm:'TeamSport Bournemouth',sc:'South Coast Karting'};
-const SHARED=['ctl','feel','pedal','from','sound','music','fx','gfx'];
+const SHARED=['ctl','feel','pedal','from','sound','music','fx','gfx','mp'];
+const clampN=(x,a,b)=>x<a?a:x>b?b:x;
 const read=(k,d=null)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
@@ -74,7 +75,7 @@ function toTrack(k){
   leaving=true;$('bootname').textContent=NAMES[k];$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;count.hidden=true;
   setTimeout(()=>{G.release();location.search?location.replace(location.pathname):location.reload()},60);
 }
-U.on('start',({track})=>{if(!G)return;if(track!==here){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
+U.on('start',({track})=>{if(!G)return;dropScene();if(track!==here){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
 U.on('pause',()=>{
   if(!G)return;
   const s=G.state;
@@ -95,11 +96,54 @@ U.on('setting',({key,value})=>{
   if(!SHARED.includes(key))return;
   write('raw.clay.'+key,value);if(!G)return;
   G.set(key,value);effects();drawn=0;
+  if(key==='gfx'&&scene){dropScene();makeScene()}
   if(key==='ctl'&&value==='tilt'&&G.state.mode==='pause'&&wantTilt())askTilt();
 });
-U.on('screen',({name})=>{if(name!=='race')count.hidden=true});
-U.on('camera',({from})=>{if(G)window.RAWCAM?.enter(from)});
+U.on('screen',({name})=>{if(name!=='race')count.hidden=true;if(booting||!G)return;if(stageFor())makeScene();else dropScene()});
+U.on('camera',({from})=>{if(G){dropScene();window.RAWCAM?.enter(from)}});
 addEventListener('resize',()=>{drawn=0});
+
+// ---------- the entrance behind the title: a live scene (entrance.js) drawn by the game's own renderer while the game's picture rests.
+// The still stays up until the first good frame, and for good if the module is missing, fails, or the device is short of memory.
+let scene=null,making=false,noScene=(navigator.deviceMemory||8)<=2||/[?&]noentrance\b/.test(location.search),kept=null,size='',was_=0,buzz=null,drawnScene=false;
+const stageFor=()=>{const s=U.screen;return s==='title'||s==='settings'&&root.dataset.under!=='race'};
+function keep(R){const s=R.getSize(new (window.CLAY.THREE.Vector2)());return{w:s.x,h:s.y,pr:R.getPixelRatio(),tm:R.toneMapping,ex:R.toneMappingExposure,cs:R.outputColorSpace,ac:R.autoClear,sh:R.shadowMap.enabled,col:R.getClearColor(new (window.CLAY.THREE.Color)()),a:R.getClearAlpha()}}
+function restore(R,k){R.setRenderTarget(null);R.setPixelRatio(k.pr);R.setSize(k.w,k.h,false);R.toneMapping=k.tm;R.toneMappingExposure=k.ex;R.outputColorSpace=k.cs;R.autoClear=k.ac;R.shadowMap.enabled=k.sh;R.setClearColor(k.col,k.a);R.setScissorTest(false);R.setViewport(0,0,k.w,k.h)}
+async function makeScene(){
+  if(scene||making||noScene||!window.CLAY?.R||!stageFor())return;making=true;
+  const R=window.CLAY.R;
+  try{
+    const m=await import('./entrance.js');
+    if(!stageFor())return;
+    kept=keep(R);
+    scene=await m.makeEntrance({THREE:window.CLAY.THREE,R,low:touch,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,quality:U.settings.get('gfx')});
+    size='';was_=0;drawnScene=false;
+    if(!stageFor())dropScene();
+  }catch(e){console.warn('entrance',e);noScene=true;if(kept)restore(R,kept);kept=null}
+  finally{making=false}
+}
+function dropScene(){
+  if(!scene)return;const R=window.CLAY.R;
+  try{scene.dispose()}catch(e){console.warn('entrance',e)}
+  scene=null;buzz?.disconnect();buzz=null;U.setScene(false);
+  if(kept){restore(R,kept);kept=null}drawn=0;
+}
+function drawScene(){
+  const now=performance.now(),dt=was_?Math.min(.1,(now-was_)/1000):1/60;was_=now;
+  try{
+    const w=stage.clientWidth,h=stage.clientHeight,k=w+'x'+h+':'+window.CLAY.R.domElement.width;
+    if(k!==size){scene.resize(w,h);size=w+'x'+h+':'+window.CLAY.R.domElement.width}
+    scene.draw(now/1000,dt);
+    if(!drawnScene){drawnScene=true;U.setScene(true)}
+    // the neon's buzz: through our own gain, so the Sound setting rules it
+    const cx=U.music.context;
+    if(cx&&!buzz){buzz=cx.createGain();buzz.gain.value=0;buzz.connect(cx.destination);scene.sound?.(cx,buzz)}
+    if(buzz)buzz.gain.setTargetAtTime(U.settings.get('sound')&&!document.hidden?1:0,cx.currentTime,.05);
+  }catch(e){console.warn('entrance',e);noScene=true;dropScene()}
+}
+
+// a hidden page draws nothing, so nothing would quieten the buzz: do it here
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&buzz)buzz.gain.value=0});
 
 // ---------- gamepad in the menus: A presses what is in focus, Start pauses and carries on. Driving stays with the game ----------
 let was={};
@@ -113,7 +157,7 @@ function padMenus(){
 }
 
 function ready(){
-  booting=false;boot.hidden=true;root.inert=false;
+  booting=false;boot.hidden=true;root.inert=false;makeScene();
   let auto=null;try{auto=sessionStorage.getItem('raw.autostart');sessionStorage.removeItem('raw.autostart')}catch(e){}
   if(auto===here){beginAlone();return}
   root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});
@@ -123,7 +167,7 @@ addEventListener('unhandledrejection',fail);addEventListener('error',fail);
 
 window.RAWBRIDGE={
   attach(game){
-    G=game;U.setPointMap(G.gp);
+    G=game;U.setPointMap(G.gp);G.set('mp',U.settings.get('mp'));
     if(touch)G.tilt.probe().then(q=>{if(q==='no'&&!G.tilt.on){tiltOk=false;U.setTilt(false)}});
     import(here==='bm'?'../helmet/helmet.js':'./film.js').then(m=>{if(window.RAWCAM&&m.DIAL.vig){RAWCAM.dials(m.DIAL,k=>{if(k==='shake'||k==='neck')dial[k]=m.DIAL[k][1]});RAWCAM.attach(U,G)}dial={D:m.DIAL,shake:m.DIAL.shake[1],neck:m.DIAL.neck[1]};effects()}).catch(()=>{});
   },
@@ -136,11 +180,11 @@ window.RAWBRIDGE={
     const s=G.state,run=s.mode==='run';
     if(run&&s.cnt<=0)top=Math.max(top,s.mph);
     if(flashT>0)flashT-=dt;
-    let big='';
-    if(run&&s.cnt>0){big=String(Math.ceil(s.cnt/.7));counting=true}
-    else if(counting){counting=false;goT=.6}
-    if(goT>0){goT-=dt;big='Go'}
-    if(count.textContent!==big)count.textContent=big;count.hidden=!big;
+    let lamps=0;   // 3,2,1 red lamps lit one by one; 4 is green
+    if(run&&s.cnt>0){lamps=clampN(4-Math.ceil(s.cnt/.7),1,3);counting=true}
+    else if(counting){counting=false;goT=.7}
+    if(goT>0){goT-=dt;lamps=4}
+    if(count.dataset.n!==String(lamps)){count.dataset.n=lamps;count.innerHTML=lamps?'<i></i><i></i><i></i><span>'+(lamps===4?'Go':String(4-lamps))+'</span>':''}count.hidden=!lamps;
     if(!run)return;
     U.hud({time:s.lapOn?s.lapT:null,lap:s.lapOn?laps.length+1:null,last:s.last,best:s.best,delta:s.delta,speed:s.mph,message:flashT>0?flash:s.msg||null});
   },
@@ -157,6 +201,7 @@ window.RAWBRIDGE={
   // on the pause screen the last frame stays, redrawn only after a change of size or setting
   draw(mode){
     if(mode!==drawMode){drawMode=mode;drawn=0}
+    if(scene&&mode!=='run'&&!window.RAWCAM?.open&&stageFor()){drawScene();return false}
     if(mode==='run'||booting||window.RAWCAM?.open)return true;
     if(mode==='menu')return drawn++%10===0;
     return drawn++<3;
@@ -165,9 +210,13 @@ window.RAWBRIDGE={
 // the touch controls go straight into the game's pedals, read at every physics step
 U.on('input',v=>{if(!G)return;G.pad.steer=v.steer;G.pad.brake=v.brake;G.pad.go=v.throttle});
 
-// footage behind the menus, when it is there; the still picture otherwise
-fetch('raw/ui/film/menu.mp4',{method:'HEAD'}).then(r=>{if(r.ok&&!/html/.test(r.headers.get('content-type')||''))U.setVideo('raw/ui/film/menu.mp4')}).catch(()=>{});
-
-const style=document.createElement('style');style.textContent=/[?&]dials\b/.test(location.search)?'':'#hcd{display:none!important}';document.head.append(style);   // the camera's tuning panel (G, or three fingers) is not for players
+const style=document.createElement('style');style.textContent=(/[?&]dials\b/.test(location.search)?'':'#hcd{display:none!important}')+
+`#count{top:16%!important;display:flex;align-items:center;gap:clamp(8px,1.4cqw,16px);min-width:0;padding:10px 14px!important;background:rgba(10,12,15,.8)!important;font:800 clamp(30px,5cqw,56px)/1 "Oxanium","Barlow Semi Condensed",sans-serif!important}
+#count i{width:clamp(22px,4cqw,44px);aspect-ratio:1;border-radius:50%;background:#2a1213;box-shadow:inset 0 0 0 2px rgba(0,0,0,.6)}
+#count[data-n="1"] i:nth-child(-n+1),#count[data-n="2"] i:nth-child(-n+2),#count[data-n="3"] i{background:#ff3327;box-shadow:0 0 18px rgba(255,51,39,.75)}
+#count[data-n="4"] i{background:#2fe07a;box-shadow:0 0 20px rgba(47,224,122,.8)}
+#count span{min-width:1.5em;text-align:center}
+#boot{background:linear-gradient(0deg,rgba(6,8,10,.9),rgba(6,8,10,.45) 55%,rgba(6,8,10,.7)),url(raw/ui/img/back-boot.jpg) center/cover #000!important;justify-content:flex-end!important;padding-bottom:max(34px,9cqh)!important}
+#bootname{font:600 clamp(20px,3cqw,30px)/1.2 "Oxanium","Barlow Semi Condensed",sans-serif!important}`;document.head.append(style);   // the camera's tuning panel (G, or three fingers) is not for players
 const script=document.createElement('script');script.type='module';script.src=FILES[here];script.onerror=fail;document.body.append(script);
 })();

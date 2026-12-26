@@ -13,6 +13,8 @@
    RawUI.on(event, fn) -> remove   'start' {track, settings}  (fired inside the tap: ask for tilt and full screen here)
                                    'resume' 'restart' 'quit' 'pause' 'track' {id} 'setting' {key,value}
                                    'screen' {name}  'input' {steer,brake,throttle}
+   RawUI.driver({name,on})                               a quiet notice in the race: another driver has joined or left
+   RawUI.setScene(on)                                    the game is drawing a live scene behind the menus: the still steps aside
    RawUI.input                     {steer -1..1 (left is +), brake 0..1, throttle 0|1} from the touch controls
    RawUI.settings.get(key?) / .set(key, value)           kept in localStorage under raw.ui.*
    RawUI.setTilt(false)            tilting is not available here: hides the choice and says why
@@ -44,9 +46,10 @@ const ROWS=[
   {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
   {k:'fx',label:'Camera effects',o:[[true,'On'],[false,'Off']]},
   {k:'hud',label:'Lap times',o:[['wheel','On the wheel'],[true,'On screen too'],[false,'Hidden']]},
+  {k:'mp',label:'Other drivers',o:[[true,'On'],[false,'Off']]},
   {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,fx:!calm.matches,hud:'wheel',gfx:'auto',track:'cp'};
+const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,fx:!calm.matches,hud:'wheel',mp:true,gfx:'auto',track:'cp'};
 const KEY='raw.ui.';
 const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 const opt={};for(const k in DEF)opt[k]=store.get(k);
@@ -71,7 +74,7 @@ function outline(id,cls=''){const s=SHAPES[id],P=48;
   return`<svg class="outline ${cls}" viewBox="${-P} ${-P} ${s.w+2*P} ${s.h+2*P}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="road" d="${s.path}" pathLength="1000"/>${cls?'':s.sect.map(q=>tick(q,'sect',24)).join('')}${tick(s.start,'start',36)}</svg>`}
 const btn=(act,label,cls='')=>`<button type="button" class="btn ${cls}" data-act="${act}">${label}</button>`;
 const markup=()=>`
-<div class="backdrop"><div class="still"></div><video muted loop playsinline preload="none" hidden></video><div class="shade"></div></div>
+<div class="backdrop"><div class="still"></div><video muted loop playsinline preload="none" hidden></video><div class="shade"></div><div class="grain"></div></div>
 
 <div class="cam" aria-hidden="true">
   <div class="rec"><i></i><span>REC</span><b class="tc">00:00:00:00</b>${window.RAW_BUILD?`<span>${window.RAW_BUILD}</span>`:''}</div>
@@ -79,9 +82,9 @@ const markup=()=>`
 </div>
 
 <section class="screen" data-screen="title" aria-labelledby="ui-name" hidden>
-  <div class="lockup"><h1 id="ui-name"><span class="edition">${esc(NAME.name)}</span> <span class="series">${esc(NAME.sub)}</span></h1></div>
-  <nav class="menu row" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}<!-- the leaderboard button goes here --></nav>
-  <div class="lastout"><div class="lo-map"></div><p class="lo-name"></p><p class="lo-best"></p></div>
+  <h1 id="ui-name" class="brand"><span class="edition">${esc(NAME.name)}</span> <span class="series">${esc(NAME.sub)}</span></h1>
+  <nav class="menu list" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}<!-- the leaderboard button goes here --></nav>
+  <div class="lastout"><p class="lo-name"></p><p class="lo-label">Best lap</p><p class="lo-best"></p></div>
 </section>
 
 <section class="screen" data-screen="tracks" aria-labelledby="h-tracks" hidden>
@@ -125,6 +128,7 @@ const markup=()=>`
     <div class="pad gas"><i></i><span>Throttle</span></div>
   </div>
   <div class="lapcard" role="status" hidden></div>
+  <div class="notes"><div class="startcard" hidden><b></b><span></span></div><p class="who" role="status" hidden></p></div>
 </div>
 <div class="cut" aria-hidden="true"></div>`;
 
@@ -142,6 +146,8 @@ function show(name,d){
   root.dataset.under=name==='settings'&&from==='pause'?'race':'';
   for(const s of root.querySelectorAll('.screen'))s.hidden=s.dataset.screen!==name;
   $('.hud').hidden=name!=='race';
+  if(name==='race'&&prev!=='race'&&prev!=='pause')startCard();
+  if(name!=='race'){whoQ.length=0;clearTimeout(whoT);whoT=0;$('.who').hidden=true;clearTimeout(cardT);$('.startcard').hidden=true}
   if(name==='race'&&prev!=='race'){root.classList.add('learn');clearTimeout(learnT);learnT=setTimeout(()=>root.classList.remove('learn'),prev==='pause'?1500:7000)}
   if(name!=='race'){clearTimeout(lapTimer);$('.lapcard').hidden=true;releaseAll()}
   if(name==='title')drawTitle();if(name==='tracks'){delete $('.trackmap').dataset.id;drawTracks()}if(name==='settings')drawSettings();if(name==='pause')drawPause();if(name==='results')drawResults();if(name==='race')layoutPads();
@@ -155,8 +161,24 @@ function show(name,d){
   }
 }
 function drawTitle(){
-  const t=track(opt.track),best=data.tracks.best?.[t.id];
-  $('.lo-map').innerHTML=outline(t.id,'mini');$('.lo-name').textContent=t.name;$('.lo-best').textContent=best!=null?'Best lap '+fmt(best):'No lap yet';
+  const t=track(opt.track),best=data.tracks.best?.[t.id],e=$('.lo-best');
+  $('.lo-name').textContent=t.name;e.textContent=best!=null?fmt(best):'No lap yet';e.classList.toggle('none',best==null);
+}
+/* at the start of a run: where he is and the time to beat, then out of the way */
+let cardT=0,whoT=0;const whoQ=[];
+function startCard(){
+  const t=track(opt.track),best=data.tracks.best?.[t.id],c=$('.startcard');
+  c.querySelector('b').textContent=t.name;c.querySelector('span').textContent=best!=null?'Your best '+fmt(best):'Set your first lap';
+  c.hidden=true;void c.offsetWidth;c.hidden=false;clearTimeout(cardT);cardT=setTimeout(()=>c.hidden=true,3600);
+}
+function nextWho(){
+  const e=$('.who');whoT=0;const d=screen==='race'?whoQ.shift():null;
+  if(!d){e.hidden=true;return}
+  e.textContent=d.on?`${d.name} is on track`:`${d.name} has left`;e.hidden=true;void e.offsetWidth;e.hidden=false;whoT=setTimeout(nextWho,3200);
+}
+function driver(d){
+  if(!root||!d?.name||screen!=='race')return;
+  whoQ.push({name:String(d.name).slice(0,24),on:d.on!==false});if(whoQ.length>4)whoQ.shift();if(!whoT)nextWho();
 }
 function drawTracks(){
   const t=track(opt.track),s=SHAPES[t.id],best=data.tracks.best?.[t.id];
@@ -182,14 +204,15 @@ function drawResults(){
   $('.r-track').textContent=track(r.track||opt.track).name;
   const bs=[0,1,2].map(i=>{const v=good.map(l=>l.sectors?.[i]).filter(x=>x!=null);return v.length?Math.min(...v):null});
   $('.sheet tbody').innerHTML=laps.map((l,i)=>{const ok=l.valid!==false,top=i===laps.findIndex(x=>x.valid!==false&&x.time===best);
-    return`<tr class="${top?'top':ok?'':'void'}"><th scope="row">${i+1}</th><td>${fmt(l.time)}</td><td>${!ok?'Not counted':top?'Best':sgn(l.time-best,3)}</td>${[0,1,2].map(j=>{const v=l.sectors?.[j];return`<td class="s${ok&&v!=null&&v===bs[j]?' quick':''}">${fmt(v)}</td>`}).join('')}</tr>`}).join('');
+    return`<tr class="${top?'top':ok?'':'void'}" style="--i:${Math.min(i,12)}"><th scope="row">${i+1}</th><td>${fmt(l.time)}</td><td>${!ok?'Not counted':top?'Best':sgn(l.time-best,3)}</td>${[0,1,2].map(j=>{const v=l.sectors?.[j];return`<td class="s${ok&&v!=null&&v===bs[j]?' quick':''}">${fmt(v)}</td>`}).join('')}</tr>`}).join('');
   $('.sheet table').hidden=!laps.length;$('.sheet .empty').hidden=!!laps.length;
   $('.r-best').textContent=fmt(best);$('.r-avg').textContent=good.length?fmt(good.reduce((a,l)=>a+l.time,0)/good.length):'–';
   $('.r-top').textContent=r.topSpeed!=null?Math.round(r.topSpeed)+' mph':'–';
 }
 function lapCard(d){
-  const c=$('.lapcard'),ok=d.valid!==false;
-  c.innerHTML=`<span class="ln">${d.lap!=null?'Lap '+esc(d.lap):'Lap'}</span><b>${fmt(d.time)}</b>${!ok?'<span class="bad">Not counted</span>':d.delta!=null?`<span class="${d.delta<0?'faster':'slower'}">${sgn(d.delta,3)}</span>`:''}${ok&&d.isBest?'<span class="pb">Your best</span>':''}`;
+  const c=$('.lapcard'),ok=d.valid!==false,sec=(d.sectors||[]).slice(0,3);
+  c.innerHTML=`<div class="lc-top"><span class="ln">${d.lap!=null?'Lap '+esc(d.lap):'Lap'}</span><b>${fmt(d.time)}</b>${!ok?'<span class="bad">Not counted</span>':d.delta!=null?`<span class="${d.delta<0?'faster':'slower'}">${sgn(d.delta,3)}</span>`:''}${ok&&d.isBest?'<span class="pb">Your best</span>':''}</div>`+
+    (sec.length?`<div class="lc-sec">${sec.map((s,i)=>`<span class="${ok&&['best','faster','slower'].includes(s.state)?s.state:'void'}"><i>S${i+1}</i>${fmt(s.time)}</span>`).join('')}</div>`:'');
   c.hidden=false;root.classList.add('lapping');
   clearTimeout(lapTimer);
   if(d.seconds!==0)lapTimer=setTimeout(()=>{c.hidden=true;root.classList.remove('lapping')},(d.seconds||4)*1000);
@@ -251,35 +274,77 @@ function bindTouch(){
 }
 
 /* ---------- menu music ----------
-   music/loops.js (written by tools/make_loops.py) sets window.RAW_LOOPS={roller:{file,start,length},house:{...},dark:{...}} */
+   music/loops.js (written by make/out.py) sets window.RAW_LOOPS={liquid:{file,start,length,title},jungle:{...},house:{...}}
+   On the title screen it comes out of a PA in the hall: the same tune through a room. Elsewhere it is the record itself. */
 const music=(()=>{
-  let cx,gain,filt,cur=null,src=null,el=null,unlocked=false,pick=null;const bufs={},dead=new Set();
+  let cx,out,bus,dry,direct,wet,send,conv,cur=null,src=null,el=null,gain=null,unlocked=false,turn=0,inRoom=false,offT=0,raced=false;const bufs={},dead=new Set();
   const loops=()=>window.RAW_LOOPS||{};
   const have=k=>loops()[k]&&!dead.has(k);
-  const wanted=()=>{if(!opt.music||document.hidden||screen==='race')return null;
+  const DNB=['liquid','jungle'];
+  const wanted=()=>{if(screen==='race'){raced=true;return null}
+    if(!opt.music||document.hidden)return null;
+    if(raced&&screen==='title'){turn^=1;raced=false}
     if(screen==='tracks'||screen==='results')return have('house')?'house':null;
-    if(pick==null)pick=have('dark')&&Math.random()<.5?'dark':'roller';return have(pick)?pick:null};
-  const level=()=>screen==='pause'||(screen==='settings'&&from==='pause')?.25:.6;
+    return[DNB[turn],DNB[turn^1],'house'].find(have)||null};
+  const level=()=>screen==='pause'||(screen==='settings'&&from==='pause')?.22:.6;
+  const room=()=>screen==='title'||(screen==='settings'&&from==='title')||screen==null;
+  /* a dark concrete hall, about 1.2 s: a few hard reflections off the walls, then a tail that loses its top as it goes */
+  function impulse(){
+    const sr=cx.sampleRate,n=Math.round(sr*1.25),b=cx.createBuffer(2,n,sr);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
+    const early=[[.0071,.60],[.0113,.46],[.0174,.52],[.0231,.34],[.0293,.38],[.0377,.26],[.0459,.22]];
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0,e=0;
+      for(let i=Math.round(sr*.018);i<n;i++){const s=i/sr,a=Math.exp(-2*Math.PI*(5200*Math.exp(-s*2.4)+700)/sr);lp=a*lp+(1-a)*rnd();d[i]=lp*Math.exp(-6.9*s/1.2)*Math.min(1,(s-.018)/.02)}
+      for(let i=0;i<n;i++)e+=d[i]*d[i];const k=.9/Math.sqrt(e);for(let i=0;i<n;i++)d[i]*=k;
+      for(const[time,v]of early){const i=Math.round(sr*time*(c?1.13:1));d[i]+=v*.42*(((i>>3)&1)?-1:1)}}
+    return b;
+  }
+  const node=(type,o)=>{const x=cx['create'+type]();for(const k in o){if(x[k]?.value!==undefined)x[k].value=o[k];else x[k]=o[k]}return x};
+  function graph(){
+    cx=new(window.AudioContext||window.webkitAudioContext)();
+    out=node('Gain',{gain:1});out.connect(cx.destination);
+    bus=node('Gain',{gain:1});                                  // every tune plays into here
+    dry=node('BiquadFilter',{type:'lowpass',frequency:18000});direct=node('Gain',{gain:1});bus.connect(dry);dry.connect(direct);direct.connect(out);
+    // the room: a little of the speaker straight to the ear, most of it off the walls
+    const air=node('BiquadFilter',{type:'lowpass',frequency:4600,Q:.5}),bloom=node('BiquadFilter',{type:'lowshelf',frequency:160,gain:3.5}),lows=node('BiquadFilter',{type:'highpass',frequency:42});
+    send=node('Gain',{gain:0});wet=node('Gain',{gain:0});conv=cx.createConvolver();conv.normalize=false;conv.buffer=impulse();
+    bus.connect(lows);lows.connect(air);air.connect(bloom);
+    const near=node('Gain',{gain:.42});bloom.connect(near);near.connect(wet);
+    bloom.connect(send);const tail=node('Gain',{gain:.62});conv.connect(tail);tail.connect(wet);wet.connect(out);
+    inRoom=false;
+  }
+  function place(now){
+    const r=room(),t=cx.currentTime,k=now?.01:.35;
+    direct.gain.setTargetAtTime(r?0:1,t,k);wet.gain.setTargetAtTime(r?1:0,t,k);
+    dry.frequency.setTargetAtTime(level()<.5?700:18000,t,.1);
+    if(r===inRoom)return;inRoom=r;clearTimeout(offT);
+    // one convolver, and only running while the room is heard
+    if(r){try{send.disconnect()}catch(e){}send.connect(conv);send.gain.setTargetAtTime(1,t,.05)}
+    else{send.gain.setTargetAtTime(0,t,.4);offT=setTimeout(()=>{if(!inRoom)try{send.disconnect()}catch(e){}},2600)}
+  }
   function playing(k){const n=$('.playing');n.hidden=!k;if(k)n.querySelector('span').textContent=loops()[k].title||''}
-  function stop(){if(src){const s=src;src=null;gain.gain.setTargetAtTime(0,cx.currentTime,.08);setTimeout(()=>{try{s.stop()}catch(e){}},500)}if(el){el.pause();el=null}cur=null;playing(null)}
+  // going into a race the tune is pulled down under the engine; between menus it changes quickly
+  function stop(){const slow=screen==='race';if(src){const s=src,g=gain;src=null;g.gain.setTargetAtTime(0,cx.currentTime,slow?.3:.08);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect()}catch(e){}},slow?1600:500)}if(el){el.pause();el=null}cur=null;playing(null)}
   async function start(k){
     cur=k;const L=loops()[k];
     if(location.protocol==='file:'){el=new Audio('raw/ui/'+L.file);el.loop=true;el.volume=level();el.onerror=()=>{dead.add(k);if(cur===k)stop()};el.play().then(()=>playing(k),()=>{});return}
     try{
+      for(const o in bufs)if(o!==k)delete bufs[o];     // a decoded tune is some 25 MB: keep one
       bufs[k]??=fetch('raw/ui/'+L.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>cx.decodeAudioData(b,y,n)));
-      const b=await bufs[k];if(cur!==k)return;
+      const b=await bufs[k];if(cur!==k||src)return;
       const s=cx.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=L.start;s.loopEnd=L.start+L.length;
-      const g=cx.createGain();g.gain.value=0;s.connect(g);g.connect(filt);gain=g;src=s;s.start(0,L.start);g.gain.setTargetAtTime(level(),cx.currentTime,.12);playing(k);
-    }catch(e){dead.add(k);if(cur===k){cur=null;playing(null)}}
+      const g=cx.createGain();g.gain.value=0;s.connect(g);g.connect(bus);gain=g;src=s;s.start(0,L.start);g.gain.setTargetAtTime(level(),cx.currentTime,.12);playing(k);
+    }catch(e){delete bufs[k];dead.add(k);if(cur===k){cur=null;playing(null)}}
   }
   return{
-    unlock(){if(unlocked&&cx?.state==='running')return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-      if(!cx){cx=new A();filt=cx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=18000;filt.connect(cx.destination)}cx.resume?.();unlocked=true;this.follow()},
+    unlock(){if(unlocked&&cx?.state==='running')return;if(!(window.AudioContext||window.webkitAudioContext))return;
+      if(!cx){graph();place(true)}cx.resume?.();unlocked=true;this.follow()},
     follow(){if(!unlocked)return;const k=wanted();
-      filt.frequency.setTargetAtTime(level()<.5?700:18000,cx.currentTime,.1);
+      place();
       if(k===cur){if(src)gain.gain.setTargetAtTime(level(),cx.currentTime,.12);if(el)el.volume=level();return}
       stop();if(k)start(k)},
-    get current(){return cur}
+    get current(){return cur},
+    get context(){return cx||null},
+    get room(){return inRoom}
   };
 })();
 
@@ -302,7 +367,7 @@ function act(a){
   else if(a==='back'){show(from==='settings'?'title':from);const b=root.querySelector(`.screen[data-screen="${screen}"] [data-act="settings"]`);b?.focus({preventScroll:true})}
   else if(a==='start'){emit('start',{track:screen==='results'?data.results.track||opt.track:opt.track,settings:{...opt}});for(const k in last)delete last[k];show('race')}
   else if(a==='resume'){show('race');emit('resume')}
-  else if(a==='restart'){for(const k in last)delete last[k];show('race');emit('restart')}
+  else if(a==='restart'){for(const k in last)delete last[k];show('race');emit('restart');startCard()}
   else if(a==='quit'){show('title');emit('quit')}
   else if(a==='pause'){if(screen==='race'){emit('pause');if(screen==='race')show('pause')}}
   else if(a==='eye'){setOpt('hud',opt.hud?false:'wheel')}
@@ -345,8 +410,9 @@ function footage(){
   const v=$('.backdrop video'),menu=screen!=='race'&&screen!=='pause'&&screen!=='camera'&&!(screen==='settings'&&from==='pause');
   if(v.src){if(menu&&!calm.matches&&!document.hidden)v.play().then(()=>{v.hidden=false},()=>{});else v.pause()}
   clearInterval(tick);tick=0;
-  if(screen!=='race'&&!document.hidden){timecode();if(!calm.matches)tick=setInterval(timecode,40)}
+  if(screen&&screen!=='race'&&!document.hidden){timecode();if(!calm.matches)tick=setInterval(timecode,40)}
 }
+function setScene(on){if(root)root.dataset.scene=on?'live':''}
 function setVideo(url){if(!root)mount();const v=$('.backdrop video');v.hidden=true;if(url)v.src=url;else v.removeAttribute('src');footage()}
 
 function mount(el=document.body){
@@ -366,7 +432,7 @@ function mount(el=document.body){
   bindTouch();layoutPads();
   return api;
 }
-const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,
+const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,driver,setScene,
   setTilt(ok){tiltOk=!!ok;if(root){layoutPads();if(screen==='settings')drawSettings()}},
   get screen(){return screen},
   setPointMap(f){pt=f},

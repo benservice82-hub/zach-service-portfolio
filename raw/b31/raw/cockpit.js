@@ -38,44 +38,58 @@ function wheelWear(low){const W=low?768:1240,H=W*200/310,c=document.createElemen
   x.globalCompositeOperation='source-over';x.lineCap='round';
   for(let i=0;i<150;i++){const e=R()<.6,u=e?(R()<.5?-1:1)*rr(56,112):rr(-112,112),v=rr(-92,94),L=i<10?rr(28,62):rr(3,17),t=rr(0,6.3),b=rr(-.12,.12);x.beginPath();x.moveTo(X(u),Y(v));x.quadraticCurveTo(X(u+Math.cos(t+b)*L*.5),Y(v+Math.sin(t+b)*L*.5),X(u+Math.cos(t)*L),Y(v+Math.sin(t)*L));x.lineWidth=rr(.16,i<10?.42:.32)*mm;x.strokeStyle=`rgba(0,255,${Math.floor(R()*255)},${rr(.25,i<10?.95:.75)})`;x.stroke()}
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=low?4:12;return tx}
+const FLAT=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);FLAT.needsUpdate=true;
 const loader=new GLTFLoader(),load=u=>new Promise((ok,no)=>loader.load(u,ok,undefined,no));
+/* Zach's own Honda Cadet (Ben's model: nose +z, left +x, wheel turning about its own y) turned and moved so that it answers to the same names as the
+   hire kart: 'steer' at the wheel's hub in the wheel's own axes, 'dash_lcd' over the Alfano's glass, 'dash_leds' over its row of lights. */
+const ZIP={dx:.213,gx:.1415};
+function fitZip(gl,low){
+  const s=gl.scene,o=new THREE.Group(),n=k=>s.getObjectByName(k+'_LOD0');s.traverse(m=>{if(m.isMesh&&!m.material.roughnessMap)m.material.roughnessMap=m.material.metalnessMap});
+  for(const c of[...s.children])if(/LOD[1-9]$/.test(c.name))s.remove(c);
+  s.rotation.y=Math.PI/2;s.position.x=ZIP.dx;o.add(s);o.updateMatrixWorld(true);
+  const w=n('Steering_Wheel'),hub=w.getWorldPosition(new V3()),qw=w.getWorldQuaternion(new Q4()),X=new V3(-1,0,0).applyQuaternion(qw),Y=new V3(0,0,1).applyQuaternion(qw),Zz=new V3(0,1,0).applyQuaternion(qw);
+  const st=new THREE.Group();st.name='steer';st.position.copy(hub);st.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Zz));o.add(st);o.updateMatrixWorld(true);st.attach(w);
+  const face=(name,W,H,y,z)=>{const g=new THREE.PlaneGeometry(W,H);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x05070a,roughness:.2}));m.name=name;m.position.set(0,y,z);st.add(m);return m};
+  face('dash_lcd',.1040,.0380,.0600,.0304);face('dash_leds',.0520,.0062,.0853,.0312);
+  for(const k of['wheel_fl','wheel_fr']){const d=new THREE.Object3D();d.name=k;o.add(d)}
+  const fl=n('Steer_FL'),fr=n('Steer_FR'),wl=n('Wheel_FL'),wr=n('Wheel_FR'),ax=n('Rear_Axle'),a=new V3(),b=new V3(),rods=['L','R'].map(k=>[n('TieRod_'+k),n('TieInner_'+k),n('TieOuter_'+k)]).filter(r=>r.every(Boolean));let d=0;
+  o.userData.roll=(lock,go)=>{d+=go*.121;fl.rotation.y=fr.rotation.y=lock;wl.rotation.x=wr.rotation.x=d/.1275;ax.rotation.x=d/.1398;o.updateMatrixWorld(true);for(const[r,i,u]of rods){i.getWorldPosition(a);u.getWorldPosition(b);r.parent.worldToLocal(a);r.position.copy(a);r.lookAt(b)}};
+  return{scene:o};
+}
 export async function cockpit({kart,me,mat,low}){
-  const [K_,D_]=await Promise.all([load(M+kart+'.glb'),load(M+'driver.glb')]),root=new THREE.Group();root.name='cockpit';
+  const zip=kart==='zip',[K0,D_]=await Promise.all([load(M+kart+'.glb'),load(M+'driver.glb')]),K_=zip?fitZip(K0,low):K0,root=new THREE.Group();root.name='cockpit';
   const skin=(o,isCloth)=>{const m=o.material,t=m.map,f=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.anisotropy=low?4:12;x.needsUpdate=true}return x};
-    o.material=mat({tc:{value:f(t)},tn:{value:f(m.normalMap)},to:{value:f(m.roughnessMap||m.metalnessMap)},has:{value:t?1:0},cloth:{value:isCloth?1:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}});o.frustumCulled=false};
+    o.material=mat({tc:{value:f(t)},tn:{value:f(m.normalMap)||FLAT},to:{value:f(m.roughnessMap||m.metalnessMap)},has:{value:t?1:0},cloth:{value:isCloth?1:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}});o.frustumCulled=false};
   const all=(g,c)=>g.traverse(o=>{if(o.isMesh)skin(o,c)});all(K_.scene,false);all(D_.scene,true);root.add(K_.scene,D_.scene);
   const n=k=>root.getObjectByName(k),steer=n('steer'),fl=n('wheel_fl'),fr=n('wheel_fr'),q0=steer.quaternion.clone(),hub=steer.position.clone(),lcd=n('dash_lcd'),gl=n('glove_l'),gr=n('glove_r'),gq=gl.quaternion.clone(),old=gl.position.clone();
-  // His hands hold the two grips and turn with the wheel. The arms follow as real ones do: the wrist stays near straight (never past FLEX back
-  // and forward, DEV sideways), the elbow is put where that allows, lifting out as its hand goes up and tucking to the ribs as it goes down,
-  // the palm rolls a little round the grip to help, and the fore-arm's twist is shared from elbow to wrist (two twist bones).
-  const Z=new V3(0,0,1),Y=new V3(0,1,0),gx=kart==='race'?.140:.135,gi=gq.clone().invert(),qz=new Q4(),qt=new Q4(),qg=new Q4(),qw=new Q4(),qe=new Q4(),qs=new Q4(),qa=new Q4(),qb=new Q4(),qi=new Q4();
-  const FLEX=.56,DEV=.31,clamp=(x,a,b)=>x<a?a:x>b?b:x,soft=(x,m)=>{const a=Math.abs(x),k=.6*m;return a<=k?x:Math.sign(x)*(k+(m-k)*Math.tanh((a-k)/(m-k)))};
+  // His hands hold the two grips and turn with the wheel, and the arm follows as one piece, the way it does in real helmet footage: the shoulder
+  // stays put, the elbow hangs in the only ring it can reach, and of all the places on that ring he takes the one that leaves the wrist
+  // straight, with the elbow in by the ribs. The palm slides a little round the rim to help. The fore-arm's twist is shared from elbow to wrist.
+  const Z=new V3(0,0,1),Y=new V3(0,1,0),gx=zip?ZIP.gx:kart==='race'?.140:.135,gi=gq.clone().invert(),qz=new Q4(),qt=new Q4(),qg=new Q4(),qw=new Q4(),qe=new Q4(),qs=new Q4(),qa=new Q4(),qb=new Q4(),qi=new Q4();
+  const clamp=(x,a,b)=>x<a?a:x>b?b:x;
   const arms=['l','r'].map((s,k)=>{const side=k?1:-1,a={side,S:n('shoulder_'+s),E:n('elbow_'+s),F1:n('fore1_'+s),F2:n('fore2_'+s),W:n('wrist_'+s),g:k?gr:gl};
     a.S0=a.S.position.clone();a.E0=a.S0.clone().add(a.E.position);a.fo=a.F1.position.clone().add(a.F2.position).add(a.W.position);a.W0=a.E0.clone().add(a.fo);a.l1=a.E.position.length();a.l2=a.fo.length();
     a.fn=a.fo.clone().normalize();a.up=a.E0.clone().sub(a.S0).normalize();const x=a.W.userData;a.h=new V3(...x.h);a.n=new V3(...x.n);a.l=new V3(...x.l);
-    a.grip0=new V3(side*.135,0,0);a.grip=new V3(side*gx,0,0);a.wl=a.W0.clone().sub(old).applyQuaternion(gi);a.y0=a.W0.y;return a});
-  const W=new V3(),E_=new V3(),S_=new V3(),d=new V3(),h=new V3(),nn=new V3(),ll=new V3(),v=new V3(),u=new V3(),G=new V3(),A=new V3();
-  // where the wrist is, and the best fore-arm direction for it, with the palm rolled phi round the grip
-  const reach=(a,phi)=>{qg.copy(qt).multiply(qa.setFromAxisAngle(Y,phi));qw.copy(qg).multiply(gi);
+    a.grip0=new V3(side*.135,0,0);a.grip=new V3(side*gx,0,0);a.wl=a.W0.clone().sub(old).applyQuaternion(gi);a.p0=a.E0.clone().sub(a.S0);a.S0.add(hub).sub(old);a.Sx=new V3();return a});
+  const W=new V3(),E_=new V3(),S_=new V3(),d=new V3(),h=new V3(),nn=new V3(),ll=new V3(),v=new V3(),u=new V3(),G=new V3(),P0=new V3(),P1=new V3(),ax=new V3();let rA=0,rR=0;
+  // the hand on the rim with the palm slid phi round it: where the wrist is, and the ring that the elbow can sit on
+  const hold=(a,phi)=>{qg.copy(qt).multiply(qa.setFromAxisAngle(Y,phi*a.side));qw.copy(qg).multiply(gi);
     G.copy(a.grip).applyQuaternion(qt).add(hub);a.g.position.copy(G).sub(v.copy(a.grip0).applyQuaternion(qg));W.copy(a.wl).applyQuaternion(qg).add(a.g.position);
     h.copy(a.h).applyQuaternion(qw);nn.copy(a.n).applyQuaternion(qw);ll.copy(a.l).applyQuaternion(qw);
-    // where the elbow would like to be
-    const dy=W.y-a.y0;A.copy(a.E0);A.y-=.04;if(dy>0){A.y-=.1*dy;A.z+=a.side*.7*dy}else{A.y+=.2*dy;A.z+=(a.side*.215-A.z)*Math.min(1,-dy*11)}
-    d.copy(A).sub(W).normalize();
-    const f=Math.atan2(d.dot(nn),-d.dot(h)),s=Math.asin(clamp(d.dot(ll),-1,1)),f1=soft(f,FLEX),s1=soft(s,DEV);
-    d.set(0,0,0).addScaledVector(h,-Math.cos(f1)*Math.cos(s1)).addScaledVector(nn,Math.sin(f1)*Math.cos(s1)).addScaledVector(ll,Math.sin(s1));
-    a.flex=f1;a.dev=s1;return (f-f1)**2+1.5*(s-s1)**2+.35*Math.max(0,Math.abs(f)-.35)**2+.6*Math.max(0,Math.abs(s)-.2)**2+.05*phi*phi};
+    ax.copy(W).sub(a.Sx);const L=ax.length(),D=Math.min(L,.995*(a.l1+a.l2));ax.multiplyScalar(1/L);S_.copy(W).addScaledVector(ax,-D);   // out of reach: the shoulder comes with it
+    rA=(a.l1*a.l1-a.l2*a.l2+D*D)/(2*D);rR=Math.sqrt(Math.max(0,a.l1*a.l1-rA*rA));P0.copy(a.p0).addScaledVector(ax,-a.p0.dot(ax)).normalize();P1.crossVectors(ax,P0).multiplyScalar(a.side)};
+  // the elbow swung sw round that ring (out is minus): how good is it?
+  const elbow=(a,phi,sw)=>{E_.copy(S_).addScaledVector(ax,rA).addScaledVector(P0,rR*Math.cos(sw)).addScaledVector(P1,rR*Math.sin(sw));d.copy(E_).sub(W).normalize();
+    const f=Math.atan2(d.dot(nn),-d.dot(h)),s=Math.asin(clamp(d.dot(ll),-1,1)),rib=Math.max(0,.155-E_.z*a.side);a.flex=f;a.dev=s;return f*f+1.5*s*s+.3*sw*sw+.45*phi*phi+45*rib*rib};
   const spin={v:0};
   // turn: angle of the wheel, positive to the left. lock: angle of the front wheels
   root.userData.pose=(turn,lock,roll)=>{qz.setFromAxisAngle(Z,turn);qt.copy(q0).multiply(qz);steer.quaternion.copy(qt);
     for(const a of arms){
-      // the palm's roll: a smooth pick of the easiest, so that it never jumps
-      let sw=0,sp=0;for(let i=-6;i<=6;i++){const p=i*.1,w=Math.exp(-reach(a,p)*40);sw+=w;sp+=w*p}
-      reach(a,sw>1e-12?sp/sw:0);a.g.quaternion.copy(qg);
-      E_.copy(W).addScaledVector(d,a.l2);
-      // the shoulders turn a little with the wheel; they are behind the lens and give as the arm needs
-      S_.copy(a.S0);{const y=turn*.22,c=Math.cos(y),s=Math.sin(y),x=S_.x+.10,z=S_.z;S_.x=x*c+z*s-.10;S_.z=-x*s+z*c}
-      S_.sub(E_).normalize().multiplyScalar(a.l1).add(E_);
+      // the shoulders turn a little with the wheel
+      a.Sx.copy(a.S0);{const y=turn*.22,c=Math.cos(y),s=Math.sin(y),x=a.Sx.x+.10,z=a.Sx.z;a.Sx.x=x*c+z*s-.10;a.Sx.z=-x*s+z*c}
+      // a smooth pick of the easiest, so that nothing ever jumps
+      let n_=0,sp=0,ss=0;for(let i=-4;i<=4;i++){const p=i*.1;hold(a,p);for(let j=-5;j<=5;j++){const q=j*.16,w=Math.exp(-elbow(a,p,q)*70);n_+=w;sp+=w*p;ss+=w*q}}
+      const p=n_>1e-30?sp/n_:0,q=n_>1e-30?ss/n_:0;hold(a,p);elbow(a,p,q);a.g.quaternion.copy(qg);a.phi=p;a.sw=q;
       // fore-arm: swung onto its new line, then the hand's roll shared out along it
       qe.setFromUnitVectors(a.fn,v.copy(W).sub(E_).normalize());qi.copy(qe).invert().multiply(qw);
       let r=2*Math.atan2(qi.x*a.fn.x+qi.y*a.fn.y+qi.z*a.fn.z,qi.w);r=Math.atan2(Math.sin(r),Math.cos(r));a.twist=r;
@@ -83,12 +97,13 @@ export async function cockpit({kart,me,mat,low}){
       a.S.position.copy(S_);a.S.quaternion.copy(qs);a.E.quaternion.copy(qs).invert().multiply(qe);
       qa.setFromAxisAngle(a.fn,r/3);a.F1.quaternion.copy(qa);a.F2.quaternion.copy(qa);
       qb.copy(qe).multiply(qa).multiply(qa);a.W.quaternion.copy(qb).invert().multiply(qw)}
-    spin.v-=roll;for(const w of[fl,fr])w.rotation.set(0,lock,spin.v,'YXZ')};
+    spin.v-=roll;if(zip)K_.scene.userData.roll(lock,roll);else for(const w of[fl,fr])w.rotation.set(0,lock,spin.v,'YXZ')};
+  if(zip){const l=n('legs');if(l){l.position.y=hub.y-old.y;l.position.x=hub.x-old.x}}
   root.userData.arms=arms;
   // the wheel's black face is satin, not glossy: a lamp overhead must not grey it out
-  if(kart!=='race'){const wt=wheelWear(low);steer.traverse(o=>{const u=o.isMesh&&o.material.uniforms;if(!u?.rm)return;u.tw.value=wt;u.wear.value=o===lcd?.55:1;if(o!==lcd)u.rm.value.x*=1.3})}
+  if(kart!=='race'&&!zip){const wt=wheelWear(low);steer.traverse(o=>{const u=o.isMesh&&o.material.uniforms;if(!u?.rm)return;u.tw.value=wt;u.wear.value=o===lcd?.55:1;if(o!==lcd)u.rm.value.x*=1.3})}
   // the round light on the blue panel: a circle of green lights that shows the charge left
-  if(kart!=='race'){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=4;const N=16;let last=-1;
+  if(kart!=='race'&&!zip){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=4;const N=16;let last=-1;
     const g=new THREE.RingGeometry(.0118,.0170,48,1),m=new THREE.Mesh(g,mat({tc:{value:tx},tn:{value:null},to:{value:null},has:{value:0},cloth:{value:0},glow:{value:2.6},scr:{value:2},wear:{value:0},tw:{value:null},col:{value:new THREE.Color(1,1,1)},rm:{value:new THREE.Vector2(.4,0)}}));
     const nz=new V3(-.8211,.5708,0),up=new V3(.5708,.8211,0);m.matrixAutoUpdate=false;m.matrix.makeBasis(new V3(0,0,1),up,nz).setPosition(.648-.5708*.043-.8211*.0236,.556-.8211*.043+.5708*.0236,0);m.frustumCulled=false;root.add(m);
     root.userData.charge=f=>{const n=Math.max(1,Math.ceil(f*N-1e-6));if(n===last)return;last=n;x.fillStyle='#050807';x.fillRect(0,0,256,256);x.lineCap='round';

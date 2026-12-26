@@ -10,7 +10,7 @@ export async function homeBoard({U,G,kart=()=>'hire',cfg}){
   const made={};let sending=null,asked='',view=kart(),seen=0;
   const board=k=>{const b=made[k]??=new Board(store,{...c,px:PX[k]});if(b.nick_!==G.board.nick){b.nick_=G.board.nick;b.who(b.nick_)}return b};
   const off=e=>e.status===403||/40[13]/.test(e.message)?'The leaderboard isn’t switched on yet.':'No connection to the leaderboard. Your time is kept and goes up later.';
-  const show=(o)=>U.board({kart:view,name:G.board.nick,...o});
+  const show=(o)=>U.board({kart:view,karts:!!store.get('honda',0),name:G.board.nick,...o});
   // the list, and where this driver is on it
   async function look(k=view){view=k;const n=++seen,b=board(k),mine=G.board.best(k);show({state:'loading',best:mine?.t??null});
     try{const r=G.board.nick?await b.load():{top:await b.top(),all:await b.count(),pos:null};if(n!==seen)return;

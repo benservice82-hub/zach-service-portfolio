@@ -24,8 +24,9 @@ for(const k of SHARED){
 
 // ---------- best laps: each track keeps its own, under the driver's name if this browser ever had one ----------
 function bests(){const n=read('raw.clay.nick',''),s=n?'@'+String(n).toLowerCase():'';
-  return{cp:read('raw.clay.best'+s),bm:read('raw.bm3.best'+s),sc:read('raw.sc.best'+s)}}
+  return{cp:read('raw.clay.best'+s),bm:read((window.RAW_HONDA?'raw.bm3h.best':'raw.bm3.best')+s),sc:read('raw.sc.best'+s)}}
 
+window.RAW_HONDA=here==='bm'&&U.settings.get('kart')==='honda';if(window.RAW_HONDA)write('raw.honda',1);
 U.mount(stage);
 const root=$('raw-ui'),boot=$('boot'),count=$('count');
 U.settings.set('track',here);
@@ -92,6 +93,8 @@ U.on('quit',()=>{
   if(laps.length)U.show('results',{track:here,laps:laps.slice(),topSpeed:top});
   else root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});   // going home took the focus away
 });
+// a change of kart is a fresh start: the page loads again with the other one
+U.on('setting',({key})=>{if(key!=='kart'||leaving)return;leaving=true;const h=U.settings.get('kart')==='honda';$('bootname').textContent=h?'Zach’s Honda Cadet':'The TeamSport kart';$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;setTimeout(()=>location.reload(),350)});
 U.on('setting',({key,value})=>{
   if(!SHARED.includes(key))return;
   write('raw.clay.'+key,value);if(!G)return;
@@ -130,7 +133,7 @@ function dropScene(){
 }
 // ---------- the leaderboard (homeboard.js): a screen off the main menu, and best laps go up by themselves
 let HB=null;
-function homeBoard(){if(!G?.board)return;import('./homeboard.js').then(m=>m.homeBoard({U,G,cfg:window.RAW_BOARD})).then(b=>{HB=b;U.boardOn(true);setTimeout(()=>b.post(),4000)}).catch(e=>console.warn('board',e))}
+function homeBoard(){if(!G?.board)return;import('./homeboard.js').then(m=>m.homeBoard({U,G,cfg:window.RAW_BOARD,kart:()=>window.RAW_HONDA?'honda':'hire'})).then(b=>{HB=b;U.boardOn(true);setTimeout(()=>b.post(),4000)}).catch(e=>console.warn('board',e))}
 
 // ---------- after the entrance: a slow look round the circuit (tour.js), with the quickest lap on the leaderboard going by. Then the entrance again.
 const ENTRANCE=16,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;

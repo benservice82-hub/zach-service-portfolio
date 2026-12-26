@@ -62,7 +62,7 @@ export class Arcade extends Kart{
       if(this.aim!=null&&au<.5&&v>3){let q=this.aim-(this.yaw-B);q=Math.atan2(Math.sin(q),Math.cos(q));if(Math.abs(q)<.7)w+=q*1.7*(1-au*2)*(1-S*.5)}} // hands nearly straight: it settles along the lane by itself
     else w=v*Math.tan(clamp(this.steer*1.15,-.5,.5))/p.L;
     // ---- how far the back hangs out
-    const p0=this.yaw-B,T=v>0?go*lerp(u*au*f(A.nat)*(.55+.45*this.thr),this.side*f(A.deep)*clamp(.62+.40*in_,.12,1.02),S)+sg(Math.abs(B)>.05?B:u)*(ws*lerp(.17,.12,this.pl)*clamp(au*2.2,0,1)+(1-mu)*.62*clamp(au*1.6,0,1)):0,k=lerp(95,62,S),z=lerp(16.5,12.5,S);
+    const p0=this.yaw-B,T=v>0?go*lerp(u*au*f(A.nat)*(.55+.45*this.thr),this.side*f(A.deep)*clamp(.62+.40*in_,.12,1.02),S)+sg(Math.abs(B)>.05?B:u)*(ws*lerp(.17,.12,this.pl)*clamp(au*2.2,0,1)+(1-mu)*.62*clamp(au*1.6,0,1)):0,k=lerp(95,62,S)*(A.quick||1),z=lerp(16.5,12.5,S)*Math.sqrt(A.quick||1);   // quick: how lively it is, for a lighter kart
     this.bd+=dt*((T-B)*k-this.bd*z+hopk*ws*3.2);this.bd=clamp(this.bd,-6,6);B=clamp(B+dt*this.bd,-1.25,1.25);
     // ---- how fast
     const old=v,hang=Math.abs(B),[gx,gy]=this.grade,ps=p0,hill=9.81*(gx*Math.cos(ps)+gy*Math.sin(ps))*.6;

@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import {LOOKS,outside,shots} from '../raw/rig.js';
 import {cockpit,COCKV,cockF} from '../raw/cockpit.js';
+import {alfano} from '../raw/honda.js';
+const HONDA=!!window.RAW_HONDA;   // Zach's own kart, chosen in Settings: it sits lower, so the camera does too
 import {tsScreen} from '../raw/tsscreen.js';
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
 const D='helmet/',V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
@@ -470,14 +472,14 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     cam.updateMatrixWorld();mcam.projectionMatrix.copy(cam.projectionMatrix);mcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mcam.matrixWorld.multiplyMatrices(RM,cam.matrixWorld);mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();mcam.near=cam.near;mcam.far=cam.far;
     G.uPass.value=1;const f=fl.visible,pv=ply.visible;fl.visible=false;ply.visible=by<1.8;const mk=marks?.visible;if(marks)marks.visible=false;lite(true);R.setRenderTarget(refl);R.render(scene,mcam);lite(false);fl.visible=f;ply.visible=pv;if(marks)marks.visible=mk;G.uPass.value=0};
   // the old kart still throws the shadow; what he sees is the new one
-  const oldk=me.children.slice(),ck=Hc.oldkart?null:await cockpit({kart:low?'bmkart_lo':'bmkart',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(ck)ck.visible=false;Hc.ck=ck;
+  const oldk=me.children.slice(),ck=Hc.oldkart?null:await cockpit({kart:HONDA?'zip':low?'bmkart_lo':'bmkart',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(ck)ck.visible=false;Hc.ck=ck;
   // the wheel's own screen, fed by the timing
-  const ts=ck?.userData.lcd?tsScreen(ck.userData.lcd,low):null;document.fonts?.load('700 30px Oxanium').catch(()=>{});Hc.ts=ts;const TSNO={on:true,t:17.42,sec:['pur','grn'],i:2,pos:1,laps:[{n:1,t:33.21,ok:true},{n:2,t:31.88,ok:true}],valid:true},tsDraw=()=>{const s=window.RAWGAME?.dash?.()||TSNO;ts?.draw(s,performance.now());used=s.on?used+Math.hypot(K.vx,K.vy)*Hc.ldt:0;ck.userData.charge?.(Math.max(.13,1-used/9000))};let used=0;
+  const ts=!ck?.userData.lcd?null:HONDA?alfano(ck.userData.lcd,ck.userData.leds,low):tsScreen(ck.userData.lcd,low);document.fonts?.load('700 30px Oxanium').catch(()=>{});Hc.ts=ts;const TSNO={on:true,t:17.42,sec:['pur','grn'],i:2,pos:1,laps:[{n:1,t:33.21,ok:true},{n:2,t:31.88,ok:true}],valid:true},tsDraw=()=>{const s=window.RAWGAME?.dash?.()||TSNO;ts?.draw(s,performance.now());used=s.on?used+Math.hypot(K.vx,K.vy)*Hc.ldt:0;ck.userData.charge?.(Math.max(.13,1-used/9000))};let used=0;
   const NOI=new THREE.Vector4(9,9,.01,.01);
   // what throws the kart's shadow and shows in the polish: the light kart made for other drivers, a twentieth of the old one's corners. Until it has come, the old one
   const flatN=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);flatN.needsUpdate=true;
   let light_=null;const kartIn=on=>{for(const o of oldk)o.visible=on&&!light_;if(light_)light_.visible=on};
-  if(ck)(async()=>{try{const L=new GLTFLoader(),[a,b]=await Promise.all(['kart_far','driver_far'].map(n=>L.loadAsync(`raw/models/${n}.glb`))),g=new THREE.Group(),fx=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.needsUpdate=true}return x};
+  if(ck)(async()=>{try{const L=new GLTFLoader(),[a,b]=await Promise.all([HONDA?'zip_far':'kart_far','driver_far'].map(n=>L.loadAsync(`raw/models/${n}.glb`))),g=new THREE.Group(),fx=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.needsUpdate=true}return x};
     for(const s of[a.scene,b.scene]){s.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=mat(COCKV,cockF(LIGHT+SHADE),{tc:{value:fx(m.map)},tn:{value:fx(m.normalMap)||flatN},to:{value:fx(m.roughnessMap||m.metalnessMap)},has:{value:m.map?1:0},cloth:{value:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}},{FLIPY:'(-1.)'});o.frustumCulled=false});g.add(s)}
     me.add(g);light_=g;kartIn(true)}catch(e){console.warn('light kart',e)}})();
   Hc.scene=()=>{if(out?.on){kartIn(false);out.visible=true;{const M=S.run?null:window.RAWGAME?.lap?.st,s=M?M.st:K.steer,v=M?M.v:Math.hypot(K.vx,K.vy);out.userData.pose(clamp(s*2.6,-1.7,1.7),s,v*Hc.ldt/.121,clamp(s*.8,-.35,.35))}scene_();kartIn(true);out.visible=false}else if(ck&&Hc.follow){kartIn(false);ck.visible=true;tsDraw();ck.userData.pose(1.35*Math.tanh(K.steer*2.3/1.35),K.steer,S.run&&!Hc.still?Math.hypot(K.vx,K.vy)*Hc.ldt/.121:0);scene_();kartIn(true);ck.visible=false}else scene_()};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
@@ -508,9 +510,9 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     mS.uniforms.res.value.set(w0,h0);mF.uniforms.res.value.set(w0,h0)};
   // ---------- the helmet
   const S={y:0,p:0,r:0,x:0,py:0,vy:0,vp:0,vr:0,vx:0,vpy:0,look:0,t:0,j:0,dt:.016,run:false},q0=new THREE.Quaternion(),e0=new THREE.Euler(0,0,0,'YXZ'),pPV=new THREE.Matrix4(),nPV=new THREE.Matrix4(),mvT=new THREE.Matrix4(),box=new THREE.Box3();
-  const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:.075,y:1.06,box:box.clone()}})();   // moved forward and up on 26 December so that the true nose shows its number panel as in the onboard video Ben sent; from further back it is seen edge-on. Never tilt the model to suit the camera
+  const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:.075,y:HONDA?.927:1.06,box:box.clone()}})();   // moved forward and up on 26 December so that the true nose shows its number panel as in the onboard video Ben sent; from further back it is seen edge-on. Never tilt the model to suit the camera
  Hc.mount=mount;
-  Hc.pitch=-.645;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]];
+  Hc.pitch=-.645;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]].map(w=>HONDA?[w[0]*1.8,w[1]*1.8,w[2],w[3]]:w);   // a petrol engine bolted beside the seat shakes him more
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),spring=(k,to,f,z,dt)=>{const w=f*6.283,a=w*w*(to-S[k])-2*z*w*S['v'+k];S['v'+k]=clamp(S['v'+k]+a*dt,-9,9);S[k]+=S['v'+k]*dt};S.vlook=0;
   // a shot from anywhere else: Hc.shot is one of rig.js's, Hc.show(true) puts the whole kart in the picture
   const so={pos:new V3(),look:new V3(),fov:60,roll:0};Hc.shot=null;

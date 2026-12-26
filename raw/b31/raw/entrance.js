@@ -13,8 +13,8 @@ export const LOOK = {
   exposure: 1.0, bloom: 1.0, haze: 1.0, grain: 1.0, reflect: 1.0,
 };
 export const CAM = {
-  from: {pos: [.95, .74, -.35], look: [-.75, 1.20, -6.4]},   // low by the tyres on the right
-  to:   {pos: [-.95, .98, -1.55], look: [-2.30, 1.27, -6.7]},  // left and in towards the signs
+  from: {pos: [.50, .98, .55], look: [-.95, 1.42, -6.4]},      // back and wide: the sign, Zach's Honda and the blue kart beside it
+  to:   {pos: [-.70, 1.06, -1.05], look: [-1.42, 1.37, -6.6]},  // then slowly in, to the sign and the Honda
   seconds: 26, across: 62,   // one way, and the width of view in degrees
 };
 
@@ -105,13 +105,13 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     #endif
       L=L*L*uScale;
       vec3 c=alb*(L.r*cRoom+L.g*cTs+L.b*cRed);
-      float gl=vC.a, nv=max(dot(N,Vd),0.), fr=.05+.95*pow(1.-nv,4.);
+      float gl=vC.a, nv=clamp(dot(N,Vd),0.,1.), fr=.05+.95*pow(1.-nv,4.);
       if(gl>.06){
         vec3 r=reflect(-Vd,N); float sh=6.+gl*gl*gl*260., k=gl*gl*(.25+fr*1.4)*(1.+gl*2.);
         vec3 s=cRed*tubeSpec(uA[0],uB[0],vP,r,sh)*min(1.,L.b*9.+.12)*.9
              + cTs*(tubeSpec(uA[1],uB[1],vP,r,sh*1.5)+tubeSpec(uA[2],uB[2],vP,r,sh*1.5))*min(1.,L.g*9.+.08)*.7
              + cRoom*(lampSpec(vec3(-2.4,3.3,-4.5),vP,r,sh)+lampSpec(vec3(.55,3.3,-4.6),vP,r,sh)+lampSpec(vec3(1.9,3.2,-2.4),vP,r,sh)*.8+lampSpec(vec3(0.,2.6,1.5),vP,r,sh*.3)*.35)*min(1.,L.r*5.+.05);
-        c+=s*k*.55;
+        c+=min(s*k*.55,vec3(.55));
         float edge=pow(1.-nv,1.6)*gl*gl;
         c+=edge*(cRed*max(dot(N,normalize(uRedAt-vP)),0.)*min(1.,L.b*12.+.25)*.11+cTs*max(dot(N,normalize(uTsAt-vP)),0.)*min(1.,L.g*12.+.2)*.09)*(.4+6.*dot(alb,vec3(.33)))*(gl<.55&&gl>.45?3.2:1.);   // tread most of all
         // what the rest of the room lends a shiny edge
@@ -129,7 +129,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
       c+=rf*uReflect*(.07+.75*pow(1.-nv,3.))*(.6+1.6*det.g);
     #endif
       c+=haze(eye,vP);
-      gl_FragColor=vec4(c,1.);
+      gl_FragColor=vec4(max(c,vec3(0.)),1.);
     }`;
 
   // ---------------------------------------------------------- the room
@@ -211,7 +211,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     vertexShader: `attribute float sec,run; uniform float uSec[${SEC}],uMirror; varying vec3 vP,vN; varying float vOn,vRun;
       void main(){vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vP.y*=uMirror; vN=mat3(modelMatrix)*normal; vN.y*=uMirror; vOn=uSec[int(sec+.5)]; vRun=run; gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform vec3 uColour,uHot; uniform float uCore,uPower,uUneven,uMirror; varying vec3 vP,vN; varying float vOn,vRun; ${COMMON}
-      void main(){vec3 eye=cameraPosition; eye.y*=uMirror; float nv=abs(dot(normalize(vN),normalize(eye-vP)));
+      void main(){vec3 eye=cameraPosition; eye.y*=uMirror; float nv=min(1.,abs(dot(normalize(vN),normalize(eye-vP))));
         float u=1.-uUneven*(.5+.32*sin(vRun*5.3)+.2*sin(vRun*13.7+2.)+.1*sin(vRun*41.));
         vec3 c=mix(uColour*.36,uHot,pow(nv,uCore))*uPower*u*vOn;
         c+=(cRed*.10+cRoom*.05)*(.25+pow(1.-nv,2.))+vec3(.012,.010,.010);    // dull glass when it is off
@@ -225,7 +225,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
   const moteG = keep(new THREE.BufferGeometry()); moteG.setAttribute('position', new THREE.Float32BufferAttribute([-2.4, 1.7, -5.2, -3.6, 1.1, -5.6], 3));
   const motes = new THREE.Points(moteG, keep(new THREE.ShaderMaterial({uniforms: {...U, uPx: {value: 400}}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'uniform float uTime,uPx;void main(){vec3 p=position+vec3(sin(uTime*.11+position.x*9.)*.35,sin(uTime*.07+position.z)*.22,cos(uTime*.09+position.x)*.2);vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=max(1.5,.011*uPx/-mv.z);}',
-    fragmentShader: 'uniform vec3 cRed,cRoom;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4((cRed*.18+cRoom*.12)*smoothstep(.5,.1,d),1.);}'})));
+    fragmentShader: 'uniform vec3 cRed,cRoom;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4((cRed*.035+cRoom*.05)*smoothstep(.5,.1,d),1.);}'})));
   motes.frustumCulled = false; scene.add(motes);
 
   // ---------------------------------------------------------- the picture: HDR, glow, film

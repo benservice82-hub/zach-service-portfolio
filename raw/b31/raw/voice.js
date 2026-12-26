@@ -12,7 +12,9 @@ const BED=/*BED*/{"cp":[-25.5,-26.9,-31.9,-26.3,-26.8,-28.6,-28.6,-29.8,-30.5,-3
 const TRACK={
   // map: game rpm -> firing rate heard in the clips (Hz). vmax: the game's top speed there. thumps: knocks a second at speed
   cp:{map:[[1900,17],[2900,27],[3800,32],[5100,43],[6350,54],[7000,57]],vmax:25,thumps:1.2,knock:.085,trim:1,fl:[2.6,3],eng:.66,scrub:.19},
-  sc:{map:[[1900,16],[2600,22],[3800,29],[4600,33.5],[4950,35.5],[6000,39]],vmax:14,thumps:2.6,knock:.095,trim:1.2,fl:[1.2,.6],eng:.71,scrub:.28}};
+  sc:{map:[[1900,16],[2600,22],[3800,29],[4600,33.5],[4950,35.5],[6000,39]],vmax:14,thumps:2.6,knock:.095,trim:1.2,fl:[1.2,.6],eng:.71,scrub:.28},
+  // Zach's Honda inside TeamSport: the same engine shut in a concrete hall, so it is louder and the building throws it back for two seconds. The tyres and the floor stay with the game's own sound
+  bm:{map:[[1900,17],[2900,27],[3800,32],[5100,43],[6350,54],[7000,57]],vmax:17,thumps:.9,knock:.05,trim:1.0,fl:[1.6,1.2],eng:.42,scrub:0,hall:.95}};
 
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j|=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
   for(let L=2;L<=n;L<<=1){const a=-TAU/L,wr=Math.cos(a),wi=Math.sin(a),h=L>>1;for(let i=0;i<n;i+=L){let cr=1,ci=0;for(let k=i;k<i+h;k++){const q=k+h,xr=re[q]*cr-im[q]*ci,xi=re[q]*ci+im[q]*cr;re[q]=re[k]-xr;im[q]=im[k]-xi;re[k]+=xr;im[k]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
@@ -53,7 +55,7 @@ function ribBuf(){const step=Math.round(SR/30),n=step*24,o=new Float32Array(n);f
 function scrubBuf(){const n=1<<16,lv=BANDS.map(f=>f<400?-60:f<500?-34:f<=1600?-27:f<=2500?-33:-45),o=shaped(n,lv,350,3500);let e=1,t=1,c=0;for(let i=0;i<n;i++){if(--c<=0){c=250+rnd()*900|0;t=.25+rnd()*1.5}e+=(t-e)*.012;const w=Math.min(1,i/2000,(n-i)/2000);o[i]*=lerp(1,e,w)}return o}
 
 export function voice(snd,{track='cp',engine=1,bed=BED}={}){
-  const P=TRACK[track]||TRACK.cp,Hm=HARM[track]||HARM.cp,Bd=bed[track]||bed.cp;snd.voiced=true;
+  const P=TRACK[track]||TRACK.cp,Hm=HARM[track]||HARM.cp,Bd=bed[track]||(P.hall?bed.cp.map(x=>x-11):bed.cp);snd.voiced=true;
   let cx=null,N=null,last=null,told=false,T=0,gust=0,gt=0,next=0,wallS=0,flut=0,shade=0,st=0,sn=0;
   function build(){cx=snd.cx;const buf=d=>{const b=cx.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b};
     const gain=(to,v=0)=>{const g=cx.createGain();g.gain.value=v;g.connect(to);return g};
@@ -67,6 +69,10 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     // the open air gives a little of the engine back
     const L=Math.round(cx.sampleRate*.35),ir=cx.createBuffer(1,L,cx.sampleRate),d=ir.getChannelData(0);for(const[t,g]of[[.019,.5],[.033,-.36],[.061,.3],[.097,-.2],[.171,.14],[.262,-.09]]){const i0=t*cx.sampleRate|0;for(let i=0;i<40&&i0+i<L;i++)d[i0+i]+=g*Math.exp(-i/9)/9.5}
     const cv=cx.createConvolver();cv.normalize=false;cv.buffer=ir;cv.connect(gain(bus,.5));
+    if(P.hall){const sr=cx.sampleRate,L=Math.round(sr*2.1),ir=cx.createBuffer(2,L,sr);
+      for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0,e=0;for(let i=Math.round(sr*.016);i<L;i++){const t=i/sr,k=.05+.42*Math.exp(-t*2.6);lp+=k*(gauss()*.5-lp);d[i]=lp*Math.exp(-t*2.9)*Math.min(1,(t-.016)/.05);e+=d[i]*d[i]}const g=.8/Math.sqrt(e);for(let i=0;i<L;i++)d[i]*=g;
+        for(const[t,a]of[[.018,.42],[.031,-.30],[.047,.34],[.069,.25],[.098,-.22],[.137,.18],[.19,.12]]){const i0=Math.round((t+(c?.0037:0))*sr);for(let i=0;i<30;i++)if(i0+i<L)d[i0+i]+=a*Math.exp(-i/9)*.22}}
+      cv.buffer=ir;cv.disconnect();const back=flt(gain(bus,P.hall),'lowpass',3400,.5);cv.connect(back)}
     // engine
     const eg=gain(bus),elp=flt(eg,'lowpass',7000,.5);eg.connect(cv);
     const layers=[];for(const k of['on','off']){const g=gain(elp);layers.push({g,L:Hm.f.map((f,i)=>{const lg=gain(g);const s=loop(buf(engineLoop(Hm[k][i],f,k==='off')),lg);return{f,g:lg,s}})})}
@@ -82,7 +88,7 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     // a gain that only the knocks go through, shut with the rest
     const kn=[0,0,0,1,1].map(k=>buf(knockBuf(k)));
     N={bus,master,eg,elp,layers,low,mid,high,gb,sg,sf,sc,qg,qf,kg,ks,wet,kn,pre};
-    try{snd.out?.disconnect()}catch(e){}   // the old engine and wind stay shut; event sounds go their own way and are still heard
+    if(!P.hall)try{snd.out?.disconnect()}catch(e){}   // the old engine and wind stay shut; event sounds go their own way and are still heard
   }
   const to=(p,v,t,k)=>{if(Number.isFinite(v))p.setTargetAtTime(v,t,k)};
   function knock(t,a){const s=cx.createBufferSource(),g=cx.createGain();s.buffer=N.kn[rnd()*N.kn.length|0];s.playbackRate.value=.8+rnd()*.5;g.gain.value=clamp(a,0,.3);s.connect(g);g.connect(N.bus);s.start(t)}

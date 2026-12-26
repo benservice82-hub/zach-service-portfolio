@@ -274,8 +274,13 @@ vec2 unbend(vec2 v){float f=length(v);if(f<1e-5)return v/th;float T=tan(th),r;if
 `;
 // 0. many frames make one: every frame is drawn a hair's breadth to one side of the last, and here they are laid over each other, already in the shape the lens gives.
 // The middle, which the lens stretches, is drawn on its own at twice the detail (ti). What moved is followed; what no longer agrees is let go
+// other karts move by themselves: a point inside one of their boxes is taken back to where that kart was in the last picture (rvI: into the kart's own space now; rvM: from where it is to where it was)
+const MOVED=`uniform int rvN;uniform mat4 rvI[4],rvM[4];
+vec3 moved(vec3 P){for(int i=0;i<4;i++){if(i>=rvN)break;vec3 l=(rvI[i]*vec4(P,1.)).xyz;if(l.x>-.85&&l.x<1.32&&l.y>.025&&l.y<1.2&&abs(l.z)<.8)return(rvM[i]*vec4(P,1.)).xyz;}return P;}
+`;
 const JOINF=`precision highp float;varying vec2 q;uniform sampler2D t,ti,h;uniform vec2 rs,ri,jo,ji,hr;uniform vec4 inr;uniform mat4 iv,pv,km;uniform vec3 cp;uniform float k,rst;
 ${LENSG}
+${MOVED}
 vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b))*.7);}vec3 it(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b))*.7,.004);}
 vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 cy(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 #define GATHER(T,R) for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 u=clamp(ivec2(c0)+ivec2(x,y),ivec2(0),ivec2(R)-1);vec4 e=texelFetch(T,u,0);if(!(e.r+e.g+e.b<4000.))e.rgb=vec3(.02);vec3 v=yc(tm(max(e.rgb,vec3(0.))));vec2 d=vec2(u)+.5-s;float d2=dot(d,d),w=exp(-sh*d2);A+=v*w;Wt+=w;m1+=v;m2+=v*v;mn=min(mn,v);mx=max(mx,v);if(abs(e.a)<abs(D))D=e.a;nd=min(nd,d2);}
@@ -283,7 +288,7 @@ void main(){vec2 p=(q*2.-1.)*as,n=bend(p,1.)/tn;vec3 A=vec3(0.),m1=vec3(0.),m2=v
  vec2 z=(n-inr.xy)/inr.zw,fn=vec2(length(dFdx(n)),length(dFdy(n)));float go=dot(fn*.25,rs),gi=dot(fn/inr.zw*.25,ri);if(max(abs(z.x),abs(z.y))<.985){vec2 s=(z*.5+.5+ji)*ri,c0=floor(s);g=clamp(gi,.25,1.3);sh=clamp(.95/(g*g),2.1,6.5);GATHER(ti,ri)}else{vec2 s=(n*.5+.5+jo)*rs,c0=floor(s);g=clamp(go,.25,1.3);sh=clamp(.95/(g*g),2.1,6.5);GATHER(t,rs)}
  // a point drawn right where this one is counts for a lot, one drawn beside it for little: that is what lets detail finer than the drawing build up
  float pk=exp(-1.5*nd/(g*g));
- vec3 cur=A/Wt;vec4 w=iv*vec4(n,1.,1.);vec3 P=cp+normalize(w.xyz/w.w-cp)*abs(D)*64.;if(D<0.)P=(km*vec4(P,1.)).xyz;vec4 b=pv*vec4(P,1.);vec2 o=unbend(b.xy/b.w*tn)/as*.5+.5;
+ vec3 cur=A/Wt;vec4 w=iv*vec4(n,1.,1.);vec3 P=cp+normalize(w.xyz/w.w-cp)*abs(D)*64.;if(D<0.)P=(km*vec4(P,1.)).xyz;else P=moved(P);vec4 b=pv*vec4(P,1.);vec2 o=unbend(b.xy/b.w*tn)/as*.5+.5;
  if(rst>.5||b.w<=0.||o.x<0.||o.y<0.||o.x>1.||o.y>1.){gl_FragColor=vec4(it(max(cy(cur),vec3(0.))),D);return;}
  // the last picture, read sharply
  vec2 sp=o*hr,t1=floor(sp-.5)+.5,f=sp-t1,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,o12=(t1+w2/w12)/hr,o0=(t1-1.)/hr,o3=(t1+2.)/hr;
@@ -295,7 +300,8 @@ void main(){vec2 p=(q*2.-1.)*as,n=bend(p,1.)/tn;vec3 A=vec3(0.),m1=vec3(0.),m2=v
 // 1. the shutter: everything but the kart smears by how far it moved while the shutter was open. Worked out in the lens picture
 const BLURF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform mat4 iv,pv;uniform vec3 cp;uniform float amt,uEd;
 ${LENSG}
-void main(){vec4 c=texture2D(t,q);if(!(c.r+c.g+c.b<4000.))c.rgb=vec3(.02);c.rgb=max(c.rgb,vec3(0.));if(amt<.01||c.a<0.||min(min(texture2D(t,q+vec2(px.x,0.)).a,texture2D(t,q-vec2(px.x,0.)).a),min(texture2D(t,q+vec2(0.,px.y)).a,texture2D(t,q-vec2(0.,px.y)).a))<0.){gl_FragColor=c;return;}vec4 w=iv*vec4(bend((q*2.-1.)*as,1.)/tn,1.,1.);vec3 r=normalize(w.xyz/w.w-cp);vec4 p=pv*vec4(cp+r*c.a*64.,1.);if(p.w<=0.){gl_FragColor=c;return;}float eg=1.+uEd*3.*smoothstep(.45,1.05,length((q*2.-1.)*as));vec2 v=(q-(unbend(p.xy/p.w*tn)/as*.5+.5))*amt*eg;float l=length(v),lm=.09*mix(1.,eg,.6);if(l>lm)v*=lm/l;if(l<.0007){gl_FragColor=c;return;}
+${MOVED}
+void main(){vec4 c=texture2D(t,q);if(!(c.r+c.g+c.b<4000.))c.rgb=vec3(.02);c.rgb=max(c.rgb,vec3(0.));if(amt<.01||c.a<0.||min(min(texture2D(t,q+vec2(px.x,0.)).a,texture2D(t,q-vec2(px.x,0.)).a),min(texture2D(t,q+vec2(0.,px.y)).a,texture2D(t,q-vec2(0.,px.y)).a))<0.){gl_FragColor=c;return;}vec4 w=iv*vec4(bend((q*2.-1.)*as,1.)/tn,1.,1.);vec3 r=normalize(w.xyz/w.w-cp);vec4 p=pv*vec4(moved(cp+r*c.a*64.),1.);if(p.w<=0.){gl_FragColor=c;return;}float eg=1.+uEd*3.*smoothstep(.45,1.05,length((q*2.-1.)*as));vec2 v=(q-(unbend(p.xy/p.w*tn)/as*.5+.5))*amt*eg;float l=length(v),lm=.09*mix(1.,eg,.6);if(l>lm)v*=lm/l;if(l<.0007){gl_FragColor=c;return;}
 float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 s=vec3(0.);float n=0.;const int N=BT;for(int i=0;i<N;i++){vec4 e=textureLod(t,q+v*((float(i)+.5+j)/float(N)-.5),0.);float k=e.a<0.?0.:1.;if(!(e.r+e.g+e.b<4000.)){e.rgb=vec3(0.);k=0.;}s+=min(e.rgb,vec3(120.))*k;n+=k;}gl_FragColor=vec4(n>0.?s/n:c.rgb,c.a);}`;
 // 2. light spilling about inside the lens
 const DOWNF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform float thr;vec3 g(vec2 o){vec3 c=texture2D(t,q+o*px).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(0.);c=clamp(c,vec3(0.),vec3(220.));if(thr>0.){float m=max(c.r,max(c.g,c.b));c*=max(0.,m-thr)/max(m,1e-4);}return c;}vec4 k(vec2 o,float w){vec3 c=g(o);w*=thr>0.?1./(1.+max(c.r,max(c.g,c.b))*.08):1.;return vec4(c*w,w);}void main(){if(thr>0.){vec4 s=k(vec2(0.),.25)+k(vec2(-1.,-1.),.125)+k(vec2(1.,-1.),.125)+k(vec2(-1.,1.),.125)+k(vec2(1.,1.),.125)+k(vec2(-2.,0.),.0625)+k(vec2(2.,0.),.0625)+k(vec2(0.,-2.),.0625)+k(vec2(0.,2.),.0625);gl_FragColor=vec4(s.rgb/s.w,1.);return;}gl_FragColor=vec4(g(vec2(0.))*.25+(g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.125+(g(vec2(-2.,0.))+g(vec2(2.,0.))+g(vec2(0.,-2.))+g(vec2(0.,2.)))*.0625,1.);}`;
@@ -403,6 +409,7 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const LN={as:{value:new THREE.Vector2(1,1)},tn:{value:new THREE.Vector2(0,0)},th:{value:1},uBar:{value:1}},INR=new THREE.Vector4(0,0,.4,.5);let w0=0,h0=0;
   let W=0,Hh=0,IW=0,IH=0,main=null,inn=null,refl=null;const mcam=new THREE.PerspectiveCamera(),vv=new V3(),bz=new THREE.Vector2(),sorted=[],PW={hall:170,deck:95,east:120,strip:42};mcam.matrixAutoUpdate=false;mcam.matrixWorldAutoUpdate=false;
   const Hc={ldt:.016,snap:true,DIAL,scale:low?.56:.80};   // how fine the scene is drawn, against the finished picture. The middle gets DENS times that
+  Hc.kit={mat,G,glsl:LIGHT,vs:COCKV,fs:cockF(LIGHT+SHADE),movers:[],inDeck:(x,z)=>Hc.inDeck(x,z)};   // for drawing other karts in this hall's light (raw/rivals.js)
   const DENS=low?2.2:1.8,TOP=low?.80:1.0;
   // two pictures of the scene: the whole view, and its middle again at more than twice the detail (the lens will stretch it). Both are made at their largest and drawn as small as the machine needs
   Hc.fit=()=>{const f=Hc.scale;W=Math.max(2,Math.round(w0*f));Hh=Math.max(2,Math.round(h0*f));IW=Math.round(W*INR.z*DENS);IH=Math.round(Hh*INR.w*DENS);for(let[q,a,b]of[[main,W,Hh],[inn,IW,IH]]){a=Math.min(a,q.width);b=Math.min(b,q.height);q.viewport.set(0,0,a,b);q.scissor.set(0,0,a,b)}W=main.viewport.z;Hh=main.viewport.w;IW=inn.viewport.z;IH=inn.viewport.w};
@@ -453,7 +460,10 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   // ---------- the picture
   const FS=new THREE.Scene(),FC=new THREE.OrthographicCamera(-1,1,1,-1,0,1),FQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2));FQ.frustumCulled=false;FS.add(FQ);
   const fm=(fragmentShader,uniforms,defines={})=>new THREE.ShaderMaterial({vertexShader:FSV,fragmentShader,uniforms,defines,depthTest:false,depthWrite:false}),u=v=>({value:v}),pass=(m,to)=>{FQ.material=m;R.setRenderTarget(to);R.render(FS,FC)};
-  const mB=fm(BLURF,{t:u(null),iv:u(new THREE.Matrix4()),pv:u(new THREE.Matrix4()),cp:u(new V3()),amt:u(0),uEd:u(0),px:u(new THREE.Vector2()),...LN},{BT:low?15:22}),mJ=fm(JOINF,{t:u(null),ti:u(null),h:u(null),rs:u(new THREE.Vector2()),ri:u(new THREE.Vector2()),jo:u(JO),ji:u(JI),hr:u(new THREE.Vector2()),inr:u(INR),iv:u(new THREE.Matrix4()),pv:u(new THREE.Matrix4()),km:u(new THREE.Matrix4()),cp:u(new V3()),k:u(.09),rst:u(1),...LN}),mD=fm(DOWNF,{t:u(null),px:u(new THREE.Vector2()),thr:u(0)}),mU=fm(UPF,{t:u(null),t2:u(null),px:u(new THREE.Vector2()),k:u(.5)}),mL=fm(LUMF,{t:u(null)}),mA=fm(ADAPTF,{t:u(null),t2:u(null),k:u(1)}),
+  const RV={rvN:{value:0},rvI:{value:[0,1,2,3].map(()=>new THREE.Matrix4())},rvM:{value:[0,1,2,3].map(()=>new THREE.Matrix4())}};
+  // where each other kart is now, and where it was when the last picture was made
+  const movers=()=>{const L=Hc.kit.movers,n=Math.min(4,L.length);RV.rvN.value=n;for(let i=0;i<n;i++){const o=L[i],u=o.userData;RV.rvI.value[i].copy(o.matrixWorld).invert();if(u.was&&!jFirst&&!Hc.cut)RV.rvM.value[i].multiplyMatrices(u.was,RV.rvI.value[i]);else RV.rvM.value[i].identity();(u.was??=new THREE.Matrix4()).copy(o.matrixWorld)}};
+  const mB=fm(BLURF,{...RV,t:u(null),iv:u(new THREE.Matrix4()),pv:u(new THREE.Matrix4()),cp:u(new V3()),amt:u(0),uEd:u(0),px:u(new THREE.Vector2()),...LN},{BT:low?15:22}),mJ=fm(JOINF,{...RV,t:u(null),ti:u(null),h:u(null),rs:u(new THREE.Vector2()),ri:u(new THREE.Vector2()),jo:u(JO),ji:u(JI),hr:u(new THREE.Vector2()),inr:u(INR),iv:u(new THREE.Matrix4()),pv:u(new THREE.Matrix4()),km:u(new THREE.Matrix4()),cp:u(new V3()),k:u(.09),rst:u(1),...LN}),mD=fm(DOWNF,{t:u(null),px:u(new THREE.Vector2()),thr:u(0)}),mU=fm(UPF,{t:u(null),t2:u(null),px:u(new THREE.Vector2()),k:u(.5)}),mL=fm(LUMF,{t:u(null)}),mA=fm(ADAPTF,{t:u(null),t2:u(null),k:u(1)}),
     mS=fm(LENSF,{t:u(null),gl:u(null),ex:u(null),nz:u(nz),sm:u(nz),res:u(new THREE.Vector2()),uFr:u(1),uGl:u(1),uSm:u(1),uAuto:u(1),uNo:u(1),uPu:u(1),ev:u(0),tm:u(0),uVi:u(0),uCe:u(.3),uSo:u(0),uSa:u(1),uWa:u(0),wob:u([v4(),v4(),v4()])},{LT:low?9:13}),mF=fm(FILEF,{t:u(null),res:u(new THREE.Vector2()),uSh:u(1),uCr:u(1),fast:u(0),uGr:u(0),uGs:u(.3),uCe:u(.3),uSo:u(0),tm:u(0)}),mP=fm(PLAINF,{t:u(null),ev:u(1.2)});
   let mbT=null,ldr=null,chain=[],ups=[],tj=[],jt=0,jFirst=true;const tPV=new THREE.Matrix4(),pMe=new THREE.Matrix4(),TS=low?1:1.15;const lumT=rt(64,64,{generateMipmaps:true,minFilter:THREE.LinearMipmapNearestFilter}),adT=[0,1].map(()=>rt(1,1));let ai=0,aFirst=true;
   Hc.size=(SW,SH,pr)=>{last=[SW,SH,pr];if(!Hc.fixed)pr=Math.max(pr,Math.min(window.devicePixelRatio||1,3));w0=Math.round(SW*pr);h0=Math.round(SH*pr);const cap=low?Hc.tall||1080:1440,s=Math.min(1,cap/h0);w0=Math.round(w0*s);h0=Math.round(h0*s);Hc.resize(w0,h0);R.setPixelRatio(pr*s);R.setSize(SW,SH);
@@ -496,6 +506,7 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     Hc.ldt=dt;Hc.light();Hc.streaks();if(!low||(pace.odd=!pace.odd)||first)Hc.around();P0.copy(cam.projectionMatrix);nPV.multiplyMatrices(P0,cam.matrixWorldInverse);jn=jn%24+1;{const a=hal(jn,2),b=hal(jn,3);JO.set(a/W,b/Hh);JI.set(a/IW,b/IH)}
     cam.projectionMatrix.premultiply(sub.set(1,0,0,JO.x*2,0,1,0,JO.y*2,0,0,1,0,0,0,0,1));cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();Hc.mirror();Hc.scene();
     // this frame laid over the ones before it
+    movers();
     {const Q=mJ.uniforms;Q.t.value=main.texture;Q.ti.value=inn.texture;Q.rs.value.set(W,Hh);Q.ri.value.set(IW,IH);if(!Hc.two)Q.inr.value=NOI;else Q.inr.value=INR;Q.h.value=tj[jt].texture;jt^=1;Q.iv.value.copy(nPV).invert();Q.cp.value.setFromMatrixPosition(cam.matrixWorld);if(jFirst||Hc.cut){tPV.copy(nPV);pMe.copy(me.matrixWorld)}Q.pv.value.copy(tPV);Q.km.value.copy(me.matrixWorld).invert().premultiply(pMe);Q.rst.value=jFirst||Hc.cut?1:0;pass(mJ,tj[jt]);tPV.copy(nPV);pMe.copy(me.matrixWorld);jFirst=false}const seen=tj[jt].texture;
     if(Hc.plain){mP.uniforms.t.value=Hc.dbg===1?refl.texture:Hc.dbg===2?main.texture:Hc.dbg===3?inn.texture:seen;mP.uniforms.ev.value=Hc.pev??1.2;pass(mP,null);return}
     const c=k=>DIAL[k][1],still=calm?0:1;let src=seen;

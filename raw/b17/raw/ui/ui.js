@@ -291,12 +291,14 @@ function bindTouch(){
    music/loops.js (written by make/out.py) sets window.RAW_LOOPS={liquid:{file,start,length,title},jungle:{...},house:{...}}
    On the title screen it comes out of a PA in the hall: the same tune through a room. Elsewhere it is the record itself. */
 const music=(()=>{
-  let cx,out,bus,dry,direct,wet,send,conv,cur=null,src=null,el=null,gain=null,unlocked=false,turn=0,inRoom=false,offT=0,raced=false;const bufs={},dead=new Set();
+  let hall=null,spotAt=null,cx,out,bus,dry,direct,wet,send,conv,cur=null,src=null,el=null,gain=null,unlocked=false,turn=0,inRoom=false,offT=0,raced=false;const bufs={},dead=new Set();
   const loops=()=>window.RAW_LOOPS||{};
   const have=k=>loops()[k]&&!dead.has(k);
   const DNB=['liquid','jungle'];
-  const wanted=()=>{if(screen==='race'){raced=true;return null}
-    if(!opt.music||document.hidden)return null;
+  // out on the TeamSport track the hall's own speakers are playing: the same tune, heard from a kart (venue)
+  const venue=()=>screen==='race'&&opt.track==='bm';
+  const wanted=()=>{if(screen==='race')raced=true;
+    if(!opt.music||document.hidden||(screen==='race'&&!venue()))return null;
     if(raced&&screen==='title'){turn^=1;raced=false}
     if(screen==='tracks'||screen==='results')return have('house')?'house':null;
     return[DNB[turn],DNB[turn^1],'house'].find(have)||null};
@@ -306,12 +308,21 @@ const music=(()=>{
   function impulse(){
     const sr=cx.sampleRate,n=Math.round(sr*1.25),b=cx.createBuffer(2,n,sr);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
     const early=[[.0071,.60],[.0113,.46],[.0174,.52],[.0231,.34],[.0293,.38],[.0377,.26],[.0459,.22]];
-    for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0,e=0;
+    const tail=[0,1].map(()=>{const d=new Float32Array(n);let lp=0;
       for(let i=Math.round(sr*.018);i<n;i++){const s=i/sr,a=Math.exp(-2*Math.PI*(5200*Math.exp(-s*2.4)+700)/sr);lp=a*lp+(1-a)*rnd();d[i]=lp*Math.exp(-6.9*s/1.2)*Math.min(1,(s-.018)/.02)}
-      for(let i=0;i<n;i++)e+=d[i]*d[i];const k=.9/Math.sqrt(e);for(let i=0;i<n;i++)d[i]*=k;
+      return d});
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);let e=0;
+      for(let i=0;i<n;i++){d[i]=tail[c][i]+.4*tail[c^1][i];e+=d[i]*d[i]}     // only slightly wider than one speaker
+      const k=.9/Math.sqrt(e);for(let i=0;i<n;i++)d[i]*=k;
       for(const[time,v]of early){const i=Math.round(sr*time*(c?1.13:1));d[i]+=v*.42*(((i>>3)&1)?-1:1)}}
     return b;
   }
+  /* the whole building, from down on the track: no edge to it at all, just a long dark bloom */
+  function hallImpulse(){const sr=cx.sampleRate,n=Math.round(sr*2.7),b=cx.createBuffer(2,n,sr);let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647*2-1;
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0,e=0;for(let i=0;i<n;i++){const s=i/sr,a=Math.exp(-2*Math.PI*(1700*Math.exp(-s*1.5)+240)/sr);lp=a*lp+(1-a)*rnd();d[i]=lp*Math.exp(-6.9*s/2.5)*Math.min(1,s/.045)}
+      for(let i=0;i<n;i++)e+=d[i]*d[i];const k=.95/Math.sqrt(e);for(let i=0;i<n;i++)d[i]*=k}return b}
+  function makeHall(){const low=node('BiquadFilter',{type:'lowpass',frequency:900,Q:.55}),low2=node('BiquadFilter',{type:'lowpass',frequency:2200,Q:.5}),bass=node('BiquadFilter',{type:'lowshelf',frequency:125,gain:5.5}),mud=node('BiquadFilter',{type:'peaking',frequency:340,Q:.8,gain:-3}),cut=node('BiquadFilter',{type:'highpass',frequency:38}),near=node('Gain',{gain:.34}),far=node('Gain',{gain:.80}),end=node('Gain',{gain:0}),c=cx.createConvolver();
+    c.normalize=false;c.buffer=hallImpulse();bus.connect(cut);cut.connect(low);low.connect(low2);low2.connect(mud);mud.connect(bass);bass.connect(near);near.connect(end);bass.connect(c);c.connect(far);far.connect(end);end.connect(out);return{low,end,in:cut}}
   const node=(type,o)=>{const x=cx['create'+type]();for(const k in o){if(x[k]?.value!==undefined)x[k].value=o[k];else x[k]=o[k]}return x};
   function graph(){
     cx=new(window.AudioContext||window.webkitAudioContext)();
@@ -326,16 +337,18 @@ const music=(()=>{
     bloom.connect(send);const tail=node('Gain',{gain:.62});conv.connect(tail);tail.connect(wet);wet.connect(out);
     inRoom=false;
   }
+  const VENUE=.20;   // how loud the hall's speakers are against the kart
   function place(now){
     const r=room(),t=cx.currentTime,k=now?.01:.35;
-    direct.gain.setTargetAtTime(r?0:1,t,k);wet.gain.setTargetAtTime(r?1:0,t,k);
+    const ve=venue();if(ve&&!hall)hall=makeHall();if(hall)hall.end.gain.setTargetAtTime(ve?VENUE*(spotAt?.g??1):0,t,ve?.5:.15);
+    direct.gain.setTargetAtTime(r||ve?0:1,t,k);wet.gain.setTargetAtTime(r?.52:0,t,k);   // as loud as the record, not louder
     dry.frequency.setTargetAtTime(level()<.5?700:18000,t,.1);
     if(r===inRoom)return;inRoom=r;clearTimeout(offT);
     // one convolver, and only running while the room is heard
     if(r){try{send.disconnect()}catch(e){}send.connect(conv);send.gain.setTargetAtTime(1,t,.05)}
     else{send.gain.setTargetAtTime(0,t,.4);offT=setTimeout(()=>{if(!inRoom)try{send.disconnect()}catch(e){}},2600)}
   }
-  function playing(k){const n=$('.playing');n.hidden=!k;if(k)n.querySelector('span').textContent=loops()[k].title||''}
+  function playing(k){const n=$('.playing');n.hidden=!k||screen==='race';if(k)n.querySelector('span').textContent=loops()[k].title||''}
   // going into a race the tune is pulled down under the engine; between menus it changes quickly
   function stop(){const slow=screen==='race';if(src){const s=src,g=gain;src=null;g.gain.setTargetAtTime(0,cx.currentTime,slow?.3:.08);setTimeout(()=>{try{s.stop();s.disconnect();g.disconnect()}catch(e){}},slow?1600:500)}if(el){el.pause();el=null}cur=null;playing(null)}
   async function start(k){
@@ -356,6 +369,8 @@ const music=(()=>{
       place();
       if(k===cur){if(src)gain.gain.setTargetAtTime(level(),cx.currentTime,.12);if(el)el.volume=level();return}
       stop();if(k)start(k)},
+    /* where the kart is: open 0..1 (out in the main hall), up (on the upstairs deck). Under the deck the music is duller and quieter */
+    spot(open,up){const g=up?.85:.58+.42*open,f=up?760:520+640*open;if(spotAt&&Math.abs(spotAt.g-g)<.02&&Math.abs(spotAt.f-f)<20)return;spotAt={g,f};if(hall&&venue()){const t=cx.currentTime;hall.low.frequency.setTargetAtTime(f,t,.35);hall.end.gain.setTargetAtTime(VENUE*g,t,.35)}},
     get current(){return cur},
     get context(){return cx||null},
     get room(){return inRoom}

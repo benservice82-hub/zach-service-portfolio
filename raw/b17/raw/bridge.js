@@ -216,6 +216,7 @@ window.RAWBRIDGE={
     if(goT>0){goT-=dt;lamps=4}
     if(count.dataset.n!==String(lamps)){count.dataset.n=lamps;count.innerHTML=lamps?'<i></i><i></i><i></i><span>'+(lamps===4?'Go':String(4-lamps))+'</span>':''}count.hidden=!lamps;
     if(!run)return;
+    {const q=window.CLAY?.me?.position;if(q&&here==='bm')U.music.spot(clampN((q.x+16)/3.6,0,1),q.y>2.2)}
     U.hud({time:s.lapOn?s.lapT:null,lap:s.lapOn?laps.length+1:null,last:s.last,best:s.best,delta:s.delta,speed:s.mph,message:flashT>0?flash:s.msg||null});
   },
   // a finished lap: keep it for the results and show its card

@@ -74,7 +74,7 @@ const markup=()=>`
 <div class="backdrop"><div class="still"></div><video muted loop playsinline preload="none" hidden></video><div class="shade"></div></div>
 
 <div class="cam" aria-hidden="true">
-  <div class="rec"><i></i><span>REC</span><b class="tc">00:00:00:00</b></div>
+  <div class="rec"><i></i><span>REC</span><b class="tc">00:00:00:00</b>${window.RAW_BUILD?`<span>${window.RAW_BUILD}</span>`:''}</div>
   <div class="camr"><div class="playing" hidden><i></i><i></i><i></i><span></span></div><div class="batt"><i></i></div></div>
 </div>
 

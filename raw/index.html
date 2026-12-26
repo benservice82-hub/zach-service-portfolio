@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title></title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A kart time trial seen from a helmet camera, on three tracks.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14171a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314171a'/%3E%3Crect x='6' y='21' width='20' height='4' fill='%23e9eae5'/%3E%3Ccircle cx='10' cy='11' r='4' fill='%23e5362c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="raw/ui/ui.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#14171a;color:#e9eae5;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden;container-type:size}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* the track module still writes to its old menus and display: they are never shown, focused or touched */
+#old{display:none!important}
+/* loading: black, the track's name, one thin line */
+#boot{position:absolute;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+#boot[hidden],#count[hidden],#hcd[hidden]{display:none!important}
+#bootname{margin:0;font:600 clamp(18px,3cqw,28px)/1.2 "Barlow Semi Condensed","Arial Narrow",sans-serif}
+#bar{width:min(320px,60cqw);height:2px;background:rgba(233,234,229,.18)}
+#bar i{display:block;height:100%;width:8%;background:#e9eae5;transition:width .3s}
+#lmsg{margin:0;min-height:1.4em;font:500 15px/1.4 "Barlow",system-ui,sans-serif;color:#a2a8ab}
+/* the start countdown */
+#count{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:11;pointer-events:none;min-width:1.6em;padding:.12em .2em .1em;text-align:center;background:rgba(20,23,26,.78);font:800 clamp(44px,9cqw,96px)/1 "Archivo","Arial Black",sans-serif;font-stretch:88%}
+@media (prefers-reduced-motion:reduce){#bar i{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" aria-label="Kart track, driven with touch or arrow keys"></canvas>
+<div id="count" role="status" aria-live="assertive" hidden></div>
+<div id="old" hidden inert aria-hidden="true">
+<div id="hud" hidden>
+  <div id="toast" role="status" aria-live="polite"><b></b><i class="t"></i><span></span></div>
+  <div id="tl"><div id="time" class="num">0.000</div><div id="delta" class="num"></div><div id="note" class="lab"></div></div>
+  <div id="sec" role="group" aria-label="Sector times"><div class="wait"><i></i><span>S1</span><b>–</b><em></em></div><div class="wait"><i></i><span>S2</span><b>–</b><em></em></div><div class="wait"><i></i><span>S3</span><b>–</b><em></em></div></div>
+  <div id="tr"><div id="tb"><button id="again" aria-label="Start again"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M18 2.5v4.6h-4.6"/></svg></button><button id="recs" aria-label="Fastest laps"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.8c0 3 1.2 4.7 3.6 5M17 5.5h3.2c0 3-1.2 4.7-3.6 5M12 14v3.5M8.5 20h7"/></svg></button><button id="pause" aria-label="Pause"><i></i></button></div><canvas id="map" aria-hidden="true"></canvas></div>
+  <div id="big" class="num" aria-live="polite"></div>
+  <div id="hint" hidden aria-hidden="true"></div>
+  <div id="spd"><div id="mph" class="num">0</div><div class="lab">mph</div></div>
+  <div id="steer" class="pad" hidden><b></b></div><div id="brake" class="pad" hidden role="img" aria-label="Brake pedal"><i></i></div><div id="go" class="pad" hidden role="img" aria-label="Throttle pedal"><i></i></div>
+</div>
+<div id="menu" hidden><div class="slab"><i></i></div>
+  <section id="front"><h1 id="ttl"><span>Kart</span> <span>Attack</span></h1><div id="trk" role="group" aria-label="Choose a track"><button type="button" data-t="cp" data-g="Gold 39.500" aria-pressed="true"><b>Clay Pigeon</b><em>Gold 39.500</em></button><button type="button" data-t="bm" data-g="Gold 30.200" aria-pressed="false"><b>TeamSport Bournemouth</b><em>Gold 30.200</em></button><button type="button" data-t="sc" data-g="Gold 41.700" aria-pressed="false"><b>South Coast Karting</b><em>Gold 41.700</em></button></div><div id="cond"><div id="tod" class="sky2" role="group" aria-label="Time of day" hidden><button type="button" data-v="day" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.2 4.2l2.9 2.9M16.9 16.9l2.9 2.9M4.2 19.8l2.9-2.9M16.9 7.1l2.9-2.9"/></svg>Day</button><button type="button" data-v="night" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1z"/></svg>Night</button></div><div id="wx" class="sky2" role="group" aria-label="Weather" hidden><button type="button" data-v="dry" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none"><circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="3.500"/></g></svg>Dry</button><button type="button" data-v="wet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c4 5 6.5 8.300 6.500 11.700a6.500 6.500 0 0 1-13 0C5.500 10.800 8 7.500 12 2.500z"/></svg>Wet</button></div></div><p id="say">Outdoors in a Honda Cadet 200. Warm the tyres on the out lap, then go for it.</p>
+  <button id="play" class="plate">Drive</button><div class="two"><button id="lead" class="plate">Fastest laps</button><button id="opts" class="plate">Settings</button><button id="restart" class="plate" hidden>Start again</button><button id="home" class="plate" hidden>Main menu</button></div><button id="drv" type="button" hidden></button></section>
+  <section id="who" hidden aria-labelledby="whoh"><h2 id="whoh">Who’s driving?</h2><form id="wform" autocomplete="off"><label for="wnick">Nickname</label><div class="wr"><input id="wnick" name="driver-nickname" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go"><button id="wgo" class="plate" type="submit">Drive</button></div><p id="wmsg" class="bad" role="alert"></p><div id="wold" role="group" aria-label="Drivers on this device"></div><p class="fine">This name goes on the leaderboard.</p><p class="fine fs" hidden>For full screen on an iPhone, do this first: tap Share, then Add to Home Screen, and open the game from there.</p></form></section>
+  <section id="board" hidden aria-label="Leaderboard"><div id="bcols"><div id="blist"><h2 id="bh">Leaderboard</h2><ol id="btop"></ol><p id="bpos" aria-live="polite"></p></div>
+    <form id="bform" autocomplete="off"><p id="bwhy"></p><div id="bin"><label>Instagram (optional)<input id="binsta" maxlength="60" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></label><p class="fine">Only Zach’s family can see the Instagram name. If you’re under 18, ask a parent first.</p></div>
+    <p id="bmsg" role="status"></p><div class="brow"><button id="bsend" class="plate" type="submit">Save</button><button id="bdel" type="button" hidden>Remove my time</button></div></form></div><button id="bdone" class="plate">Back</button></section>
+  <section id="panel" hidden><div class="sets" id="sets"></div><p class="fine fs" hidden>For full screen on an iPhone, tap Share, then Add to Home Screen, and open the game from there.</p><button id="done" class="plate">Done</button></section>
+</div>
+<div id="load"><button id="ps"><span></span></button><div id="tick"></div></div>
+<div class="now" id="now" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></div>
+<div id="rep" hidden><div class="rt"><span class="rl">Replay</span><b id="rname"></b><span id="rclock" class="num">0.000</span><span id="rmph"></span></div><button id="rback" class="plate">Back</button></div>
+<div id="wipe" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</div>
+<div id="boot" role="status"><p id="bootname"></p><div id="bar" aria-hidden="true"><i></i></div><p id="lmsg"></p></div>
+</div>
+<script>
+// a phone only allows sound after a touch, and the touch may come while the track is still loading: keep it for later
+(()=>{const A=window.AudioContext||window.webkitAudioContext,K=['pointerup','touchend','keydown'];if(!A)return;
+const f=()=>{try{window.CLAY_CX??=new A();window.CLAY_CX.resume?.()}catch(e){}if(window.CLAY_CX)for(const k of K)removeEventListener(k,f,true)};for(const k of K)addEventListener(k,f,true)})();
+</script>
+<script src="raw/ui/ui.js"></script>
+<script src="raw/ui/music/loops.js"></script>
+<script src="raw/bridge.js"></script>
+</body>
+</html>

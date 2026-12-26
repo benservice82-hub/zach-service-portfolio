@@ -1,0 +1,172 @@
+// Joins the interface (raw/ui) to whichever track module is loaded. The module hands over window.RAWGAME
+// (made by ui() in mkraw.py) and calls RAWBRIDGE.attach, .tick, .lap and .draw. A plain script, run before the module.
+(()=>{
+'use strict';
+const U=window.RawUI,$=i=>document.getElementById(i),stage=$('stage');
+const FILES={cp:'js/main.js',bm:'js/bm.js',sc:'js/sc.js'},QUERY={clay:'cp',bournemouth:'bm',southcoast:'sc'};
+const NAMES={cp:'Clay Pigeon',bm:'TeamSport Bournemouth',sc:'South Coast Karting'};
+const SHARED=['ctl','feel','pedal','from','sound','music','fx','gfx'];
+const read=(k,d=null)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
+
+const asked=/[?&]c=(bournemouth|clay|southcoast)\b/.exec(location.search)?.[1];
+let here=asked?QUERY[asked]:read('raw.clay.track');if(!FILES[here])here='cp';
+if(asked)write('raw.clay.track',here);
+
+// ---------- settings: both copies agree before the track reads its own ----------
+for(const k of SHARED){
+  const old=read('raw.clay.'+k);
+  if(read('raw.ui.'+k)==null&&old!=null)try{U.settings.set(k,old)}catch(e){}   // what was chosen before there was this menu
+  write('raw.clay.'+k,U.settings.get(k));
+}
+
+// ---------- best laps: each track keeps its own, under the driver's name if this browser ever had one ----------
+function bests(){const n=read('raw.clay.nick',''),s=n?'@'+String(n).toLowerCase():'';
+  return{cp:read('raw.clay.best'+s),bm:read('raw.bm3.best'+s),sc:read('raw.sc.best'+s)}}
+
+U.mount(stage);
+const root=$('raw-ui'),boot=$('boot'),count=$('count');
+U.settings.set('track',here);
+U.setGrid(here!=='bm');   // TeamSport has no dummy grid: it always starts rolling
+U.setBest(bests());
+U.show('title');
+root.inert=true;
+$('bootname').textContent=NAMES[here];
+
+let G=null,frames=0,booting=true,leaving=false,asking=false,tiltOk=true,pending=false,laps=[],top=0,flash='',flashT=0,goT=0,counting=false,drawn=0,drawMode='',dial=null;
+
+function noTilt(){if(!tiltOk)return;tiltOk=false;U.setTilt(false);flash='Tilt is not available. Steer with your thumb';flashT=5}
+const wantTilt=()=>touch&&tiltOk&&U.settings.get('ctl')==='tilt'&&!G.tilt.on;
+function askTilt(){return G.tilt.start().then(ok=>{if(!ok)noTilt();return ok},()=>{noTilt();return false})}
+
+// 'Camera effects' off: no vibration and no neck movement in the helmet view
+function effects(){if(!dial)return;const on=U.settings.get('fx');dial.D.shake[1]=on?dial.shake:0;dial.D.neck[1]=on?dial.neck:0}
+
+// start the run. Called inside the tap, so that sound, the tilt question and full screen are allowed
+function begin(){
+  G.snd.start();
+  const grid=true;
+  if(wantTilt()){
+    asking=true;const w=askTilt();G.full();   // both asked for while the tap still counts
+    w.then(()=>{if(!asking)return;asking=false;if(U.screen==='race')G.start(grid)});
+    return;
+  }
+  if(touch)G.full();
+  G.start(grid);
+}
+// begun by itself after a change of track: no tap yet, so sound, tilt and full screen wait for the next one
+function beginAlone(){
+  laps=[];top=0;pending=true;
+  G.snd.start();
+  if(wantTilt())G.tilt.start().catch(()=>{});
+  U.show('race');G.start(true);
+}
+function unlock(e){
+  if(G&&G.state.mode==='run')G.snd.start();
+  if(!pending||!G||e.type==='pointerdown')return;
+  pending=false;G.snd.start();if(wantTilt())askTilt();if(touch)G.full();
+}
+for(const k of['pointerdown','pointerup','touchend','keydown'])addEventListener(k,unlock,{capture:true,passive:true});
+
+function toTrack(k){
+  write('raw.clay.track',k);try{sessionStorage.setItem('raw.autostart',k)}catch(e){}
+  leaving=true;$('bootname').textContent=NAMES[k];$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;count.hidden=true;
+  setTimeout(()=>{G.release();location.search?location.replace(location.pathname):location.reload()},60);
+}
+U.on('start',({track})=>{if(!G)return;if(track!==here){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
+U.on('pause',()=>{
+  if(!G)return;
+  const s=G.state;
+  if(s.mode!=='run'){if(s.mode!=='pause'){asking=false;U.show('title')}return}
+  G.pause();const p=G.state;
+  U.show('pause',{track:here,lap:p.lapOn?laps.length+1:null,time:p.lapOn?p.lapT:null,best:p.best,lapVoided:p.lapOn&&!p.valid});
+});
+U.on('resume',()=>{if(!G)return;G.snd.start();if(wantTilt()){askTilt();G.full()}else if(touch)G.full();G.resume()});
+U.on('restart',()=>{if(!G||G.state.mode==='menu')return;G.snd.start();flash='';flashT=0;G.start(false)});
+U.on('quit',()=>{
+  if(!G)return;asking=false;
+  if(G.state.mode!=='menu')G.home();
+  U.setBest(bests());count.hidden=true;
+  if(laps.length)U.show('results',{track:here,laps:laps.slice(),topSpeed:top});
+  else root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});   // going home took the focus away
+});
+U.on('setting',({key,value})=>{
+  if(!SHARED.includes(key))return;
+  write('raw.clay.'+key,value);if(!G)return;
+  G.set(key,value);effects();drawn=0;
+  if(key==='ctl'&&value==='tilt'&&G.state.mode==='pause'&&wantTilt())askTilt();
+});
+U.on('screen',({name})=>{if(name!=='race')count.hidden=true});
+addEventListener('resize',()=>{drawn=0});
+
+// ---------- gamepad in the menus: A presses what is in focus, Start pauses and carries on. Driving stays with the game ----------
+let was={};
+function padMenus(){
+  let a=false,s=false;for(const g of navigator.getGamepads?.()||[])if(g?.connected){a||=!!g.buttons[0]?.pressed;s||=!!g.buttons[9]?.pressed}
+  const A=a&&!was.a,S=s&&!was.s;was={a,s};if(!A&&!S)return;
+  const scr=U.screen,press=q=>root.querySelector(q)?.click();
+  if(scr==='race'){if(S)press('.tools [data-act="pause"]')}
+  else if(S&&scr==='pause')press('[data-screen="pause"] [data-act="resume"]');
+  else if(A){const f=document.activeElement;(f&&root.contains(f)&&f.tagName==='BUTTON'?f:root.querySelector(`[data-screen="${scr}"] .primary`))?.click()}
+}
+
+function ready(){
+  booting=false;boot.hidden=true;root.inert=false;
+  let auto=null;try{auto=sessionStorage.getItem('raw.autostart');sessionStorage.removeItem('raw.autostart')}catch(e){}
+  if(auto===here){beginAlone();return}
+  root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});
+}
+function fail(){if(booting&&!G)$('lmsg').textContent='The track did not load. Check your connection and refresh.'}
+addEventListener('unhandledrejection',fail);addEventListener('error',fail);
+
+window.RAWBRIDGE={
+  attach(game){
+    G=game;U.setPointMap(G.gp);
+    if(touch)G.tilt.probe().then(q=>{if(q==='no'&&!G.tilt.on){tiltOk=false;U.setTilt(false)}});
+    import(here==='bm'?'../helmet/helmet.js':'./film.js').then(m=>{dial={D:m.DIAL,shake:m.DIAL.shake[1],neck:m.DIAL.neck[1]};effects()}).catch(()=>{});
+  },
+  // once a frame
+  tick(dt){
+    if(leaving)return;
+    if(booting){if(G&&++frames>=3)ready();return}
+    padMenus();
+    if(U.screen!=='race'){counting=false;goT=0;return}
+    const s=G.state,run=s.mode==='run';
+    if(run&&s.cnt<=0)top=Math.max(top,s.mph);
+    if(flashT>0)flashT-=dt;
+    let big='';
+    if(run&&s.cnt>0){big=String(Math.ceil(s.cnt/.7));counting=true}
+    else if(counting){counting=false;goT=.6}
+    if(goT>0){goT-=dt;big='Go'}
+    if(count.textContent!==big)count.textContent=big;count.hidden=!big;
+    if(!run)return;
+    U.hud({time:s.lapOn?s.lapT:null,lap:s.lapOn?laps.length+1:null,last:s.last,best:s.best,delta:s.delta,speed:s.mph,message:flashT>0?flash:s.msg||null});
+  },
+  // a finished lap: keep it for the results and show its card
+  lap({time,secs,valid,prev,sb,ref}){
+    const sectors=secs.length>=3?[secs[0],secs[1]-secs[0],time-secs[1]]:[];
+    laps.push({time,sectors,valid});
+    if(U.screen!=='race')return;
+    const isBest=valid&&(prev==null||time<prev);
+    U.show('lap',{lap:laps.length,time,valid,isBest,best:isBest?time:prev,delta:prev==null?null:time-prev,
+      sectors:sectors.map((x,i)=>({time:x,state:!sb||x<sb[i]-1e-6?'best':ref&&x<ref[i]?'faster':'slower'}))});
+  },
+  // should the 3D picture be drawn this frame? Always while driving. Behind the menus it rests (one in ten);
+  // on the pause screen the last frame stays, redrawn only after a change of size or setting
+  draw(mode){
+    if(mode!==drawMode){drawMode=mode;drawn=0}
+    if(mode==='run'||booting)return true;
+    if(mode==='menu')return drawn++%10===0;
+    return drawn++<3;
+  }
+};
+// the touch controls go straight into the game's pedals, read at every physics step
+U.on('input',v=>{if(!G)return;G.pad.steer=v.steer;G.pad.brake=v.brake;G.pad.go=v.throttle});
+
+// footage behind the menus, when it is there; the still picture otherwise
+fetch('raw/ui/film/menu.mp4',{method:'HEAD'}).then(r=>{if(r.ok&&!/html/.test(r.headers.get('content-type')||''))U.setVideo('raw/ui/film/menu.mp4')}).catch(()=>{});
+
+const style=document.createElement('style');style.textContent=/[?&]dials\b/.test(location.search)?'':'#hcd{display:none!important}';document.head.append(style);   // the camera's tuning panel (G, or three fingers) is not for players
+const script=document.createElement('script');script.type='module';script.src=FILES[here];script.onerror=fail;document.body.append(script);
+})();

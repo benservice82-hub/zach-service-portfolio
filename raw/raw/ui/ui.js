@@ -1,0 +1,383 @@
+/* Menus, in-race display, touch controls and menu music. No three.js, no modules, no build step.
+
+   <link rel="stylesheet" href="ui.css"> <script src="music/loops.js"></script> <script src="ui.js"></script>
+   RawUI.mount(element)            build the interface inside element (default: document.body)
+   RawUI.show(screen, data)        'title' | 'tracks' | 'settings' | 'pause' | 'race' | 'lap' | 'results'
+       tracks:   {selected:'cp', best:{cp:41.2, bm:null, sc:null}}            best laps in seconds
+       pause:    {track, lap, time, best, lapVoided}
+       lap:      {lap, time, delta, best, sectors:[{time,state:'best'|'faster'|'slower'}], isBest, valid, seconds}
+                 (drawn over the race, takes no touches, goes by itself after `seconds`, default 4)
+       results:  {track, laps:[{time, sectors:[s1,s2,s3], valid}], topSpeed}   topSpeed in mph
+   RawUI.hud({time,last,best,delta,speed,lap,message})   call every frame; only what changed is redrawn.
+                                                         Leave a key out to keep it, pass null to blank it.
+   RawUI.on(event, fn) -> remove   'start' {track, settings}  (fired inside the tap: ask for tilt and full screen here)
+                                   'resume' 'restart' 'quit' 'pause' 'track' {id} 'setting' {key,value}
+                                   'screen' {name}  'input' {steer,brake,throttle}
+   RawUI.input                     {steer -1..1 (left is +), brake 0..1, throttle 0|1} from the touch controls
+   RawUI.settings.get(key?) / .set(key, value)           kept in localStorage under raw.ui.*
+   RawUI.setTilt(false)            tilting is not available here: hides the choice and says why
+   RawUI.setVideo(url)             looping footage behind the menus (muted); the still picture is the fallback
+   RawUI.name                      the game's name, the only place it is written
+
+   Plugging into the game: the interface lies over the whole page. In 'race' (and behind 'pause') it is see-through, so put
+   the canvas underneath. It owns the thumb controls (read RawUI.input each step; tilt stays with the game's tilt.js) and
+   the keys P, Esc, R, H, so take the game's own handlers for those out. Driving keys and gamepads stay with the game.
+   Keep best laps in the game and pass them in with show().
+*/
+(()=>{
+'use strict';
+const NAME={series:'Kart Attack',edition:'RAW'};            // working title: change it here and nowhere else
+const TRACKS=[
+  {id:'cp',name:'Clay Pigeon',place:'Dorset, outdoor',sky:'Grey sky',kart:'Race kart'},
+  {id:'bm',name:'TeamSport Bournemouth',place:'Indoor circuit',sky:'Indoors, floodlit hall',kart:'Hire kart'},
+  {id:'sc',name:'South Coast Karting',place:'By Bournemouth Airport',sky:'Blue hour, floodlights on',kart:'Hire kart'}];
+const SHAPES={"cp":{"w":561,"h":1000,"path":"M367,594 365,610 364,626 362,642 363,659 364,675 368,691 373,707 380,721 388,736 397,749 407,763 417,776 427,789 437,802 447,815 456,828 466,841 476,854 486,867 495,881 503,895 508,911 508,927 503,943 494,956 482,968 469,978 455,986 441,994 425,998 409,1000 392,999 376,995 361,988 348,980 335,969 324,956 315,943 306,929 297,916 287,903 276,890 268,876 262,861 264,845 271,830 281,817 292,805 303,793 311,779 317,763 318,747 314,731 307,716 299,702 290,689 280,676 270,663 260,650 250,637 239,624 229,611 219,599 209,586 199,573 189,560 179,546 170,533 160,520 151,506 141,493 131,480 122,467 112,454 102,440 92,427 83,414 73,401 63,388 53,375 43,362 33,349 23,336 13,323 5,308 1,293 1,276 6,261 17,249 31,240 46,234 62,232 78,234 93,240 105,251 114,265 120,280 125,296 130,312 135,327 140,343 145,358 150,374 155,390 160,405 166,420 173,435 181,450 189,464 198,478 208,491 219,503 232,512 248,518 264,517 279,511 292,500 302,488 312,475 322,461 329,447 334,431 335,415 331,399 325,384 318,369 309,355 300,342 291,328 282,314 273,301 264,287 255,273 246,260 237,246 232,230 231,214 230,197 232,181 236,165 244,151 254,138 266,127 279,116 292,107 305,98 319,88 333,80 347,71 361,62 374,53 388,44 401,34 414,24 428,15 442,7 457,2 474,0 490,2 505,7 520,15 533,25 543,37 552,51 557,67 560,83 560,99 560,116 560,132 558,148 556,164 553,181 550,197 546,213 542,228 538,244 532,260 526,275 519,290 512,305 504,319 496,333 486,346 477,360 468,373 458,386 448,400 439,413 430,427 421,441 413,455 405,469 398,484 391,499 384,514 379,529 374,545 371,561 369,577Z","start":[367,594,97],"sect":[[78,407,-128],[367,58,-34]],"len":815},"bm":{"w":1000,"h":752,"path":"M634,26 607,14 579,10 552,17 532,37 522,63 518,92 517,120 516,149 515,177 515,206 515,234 515,263 514,291 514,320 512,348 508,377 498,403 481,426 456,440 428,443 400,436 377,420 361,396 352,369 348,341 348,312 348,284 349,255 349,227 350,198 349,170 347,141 343,113 336,85 325,59 309,36 287,17 261,7 232,7 206,18 187,39 174,64 167,92 163,120 161,148 159,177 159,205 159,234 160,263 160,291 161,320 162,348 163,377 164,405 165,434 167,462 168,491 170,519 172,548 173,576 174,605 175,633 173,662 168,690 158,716 139,738 114,750 85,751 60,739 41,718 30,692 24,664 20,636 18,607 17,579 16,550 16,522 15,493 15,465 14,436 14,407 13,379 13,350 12,322 12,293 11,265 10,236 9,208 8,179 7,151 6,122 6,94 9,65 19,39 37,16 61,3 90,1 117,10 138,28 152,53 160,80 163,109 163,137 163,166 163,194 163,223 163,251 164,280 164,309 163,337 159,365 152,393 140,419 123,441 101,459 76,473 50,486 27,503 11,526 2,553 1,581 8,608 25,631 50,646 77,654 105,660 133,663 162,666 190,668 219,667 247,665 275,660 303,653 330,645 358,637 385,630 413,625 442,623 470,622 499,621 527,618 555,613 583,604 608,591 628,571 644,547 654,521 659,493 661,464 662,436 664,407 668,379 677,352 694,329 718,314 746,310 774,316 797,332 813,355 822,382 824,411 824,439 823,468 822,496 822,525 823,553 827,581 837,608 857,628 884,637 912,635 938,624 959,604 973,580 982,553 987,524 989,496 991,468 993,439 996,411 998,382 1000,354 999,325 992,298 980,272 964,248 944,227 923,208 900,191 876,175 852,161 827,146 803,132 778,117 754,102 730,86 706,71 683,55 658,40Z","start":[634,26,-153],"sect":[[16,522,-91],[534,617,-8]],"len":286},"sc":{"w":1000,"h":477,"path":"M510,163 522,175 533,186 545,198 557,209 569,221 581,232 592,244 605,255 618,265 632,273 648,276 664,273 678,264 687,250 689,234 687,218 686,201 689,185 699,172 714,165 730,164 747,167 762,172 778,176 794,180 811,181 827,183 843,186 859,191 875,197 890,203 905,209 920,215 936,222 950,230 964,238 977,249 986,262 991,278 993,295 993,311 994,328 995,344 996,361 997,377 998,394 999,410 1000,426 999,443 994,459 983,471 968,477 951,476 937,468 928,454 925,438 924,421 924,405 924,388 923,372 921,356 914,341 901,331 885,327 869,330 856,340 849,355 845,371 842,387 840,404 837,420 832,436 825,450 815,464 801,473 785,477 769,477 752,477 736,477 719,477 703,477 686,476 670,476 653,476 637,476 620,475 604,475 587,475 571,474 554,473 538,471 522,466 508,459 495,448 484,436 475,422 467,408 459,393 452,378 444,364 436,349 427,335 417,322 405,311 392,300 378,292 363,286 347,281 331,278 314,276 298,275 281,275 265,277 250,283 235,291 223,302 212,315 204,329 197,344 191,359 183,374 173,387 161,397 146,404 130,408 113,409 97,407 81,403 65,397 50,390 36,381 24,370 13,358 5,343 1,327 0,311 3,295 7,279 12,263 17,247 22,232 28,216 33,201 39,185 44,169 49,154 54,138 59,122 63,106 67,90 70,74 73,58 79,42 89,29 102,20 118,16 134,19 147,29 155,43 157,60 154,76 149,92 143,107 138,123 133,139 132,155 137,171 149,182 165,186 180,181 192,170 199,155 205,140 210,124 216,109 222,93 228,78 236,63 245,49 256,38 270,28 284,19 298,11 313,3 329,0 345,2 360,10 372,21 383,33 394,45 405,58 416,70 427,82 439,94 451,105 463,117 474,128 486,140 498,152Z","start":[510,163,45],"sect":[[964,477,178],[36,381,-143]],"len":445}};
+/* values: first one listed in DEF is the default. touch: only on touch screens */
+const ROWS=[
+  {k:'ctl',label:'Steer by',touch:true,tilt:true,o:[['tilt','Tilting'],['thumb','Thumb']]},
+  {k:'feel',label:'Steering feel',o:[['gentle','Gentle'],['normal','Normal'],['quick','Quick']]},
+  {k:'pedal',label:'Throttle',touch:true,o:[['auto','Automatic'],['man','Pedal']]},
+  {k:'from',label:'Start from',o:[['grid','Dummy grid'],['fly','Rolling']]},
+  {k:'sound',label:'Sound',o:[[true,'On'],[false,'Off']]},
+  {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
+  {k:'fx',label:'Camera effects',o:[[true,'On'],[false,'Off']]},
+  {k:'hud',label:'Race display',o:[[true,'Shown'],[false,'Hidden']]},
+  {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,fx:!calm.matches,hud:true,gfx:'auto',track:'cp'};
+const KEY='raw.ui.';
+const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
+const opt={};for(const k in DEF)opt[k]=store.get(k);
+
+const fmt=t=>{if(t==null||!isFinite(t))return'–';const ms=Math.round(t*1000),m=Math.floor(ms/60000),s=(ms-m*60000)/1000;return m?`${m}:${s.toFixed(3).padStart(6,'0')}`:s.toFixed(3)};
+const sgn=(d,n=2)=>d==null?'':(d<0?'−':'+')+Math.abs(d).toFixed(n);
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const track=id=>TRACKS.find(t=>t.id===id)||TRACKS[0];
+
+const listeners={};
+const on=(e,f)=>{(listeners[e]??=[]).push(f);return()=>off(e,f)};
+const off=(e,f)=>{const a=listeners[e];if(a){const i=a.indexOf(f);if(i>=0)a.splice(i,1)}};
+const emit=(e,d)=>{for(const f of listeners[e]||[])try{f(d||{})}catch(x){console.error(x)}};
+
+let root,$,screen=null,from='title',tiltOk=true,data={tracks:{best:{}},pause:{},results:{laps:[]}},lapTimer=0;
+const touchy=()=>matchMedia('(pointer: coarse)').matches||root?.classList.contains('force-touch');
+
+/* ---------- markup ---------- */
+function outline(id,cls=''){const s=SHAPES[id],P=48;
+  const tick=([x,y,a],c,len)=>`<line class="${c}" x1="${-0}" y1="${-len}" x2="0" y2="${len}" transform="translate(${x} ${y}) rotate(${a})"/>`;
+  return`<svg class="outline ${cls}" viewBox="${-P} ${-P} ${s.w+2*P} ${s.h+2*P}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="road" d="${s.path}" pathLength="1000"/>${cls?'':s.sect.map(q=>tick(q,'sect',24)).join('')}${tick(s.start,'start',36)}</svg>`}
+const btn=(act,label,cls='')=>`<button type="button" class="btn ${cls}" data-act="${act}">${label}</button>`;
+const markup=()=>`
+<div class="backdrop"><div class="still"></div><video muted loop playsinline preload="none" hidden></video><div class="shade"></div></div>
+
+<div class="cam" aria-hidden="true">
+  <div class="rec"><i></i><span>REC</span><b class="tc">00:00:00:00</b></div>
+  <div class="camr"><div class="playing" hidden><i></i><i></i><i></i><span></span></div><div class="batt"><i></i></div></div>
+</div>
+
+<section class="screen" data-screen="title" aria-labelledby="ui-name" hidden>
+  <div class="lockup"><h1 id="ui-name"><span class="series">${esc(NAME.series)}</span> <span class="edition">${esc(NAME.edition)}</span></h1></div>
+  <nav class="menu row" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}<!-- the leaderboard button goes here --></nav>
+  <div class="lastout"><div class="lo-map"></div><p class="lo-name"></p><p class="lo-best"></p></div>
+</section>
+
+<section class="screen" data-screen="tracks" aria-labelledby="h-tracks" hidden>
+  <header>${btn('title','Back','back')}<h2 id="h-tracks">Choose a track</h2></header>
+  <div class="tracklist" role="radiogroup" aria-label="Track">${TRACKS.map(t=>`<button type="button" class="trk" role="radio" data-track="${t.id}">${outline(t.id,'mini')}<span class="tn">${t.name}</span><span class="tp">${t.place}</span></button>`).join('')}</div>
+  <div class="trackmap"></div>
+  <dl class="facts"><div><dt>Length</dt><dd class="f-len"></dd></div><div class="wide"><dt>Conditions</dt><dd class="f-sky"></dd></div><div><dt>Kart</dt><dd class="f-kart"></dd></div><div class="bestrow"><dt>Your best lap</dt><dd class="f-best"></dd></div></dl>
+  <div class="go">${btn('start','Go out','primary big')}</div>
+</section>
+
+<section class="screen" data-screen="settings" aria-labelledby="h-set" hidden>
+  <header>${btn('back','Back','back')}<h2 id="h-set">Settings</h2></header>
+  <div class="rows">${ROWS.map(r=>`<div class="set${r.wide?' wide':''}" data-row="${r.k}"><span class="lab" id="l-${r.k}">${r.label}</span><div class="seg" role="radiogroup" aria-labelledby="l-${r.k}">${r.o.map(([v,t],i)=>`<button type="button" role="radio" data-k="${r.k}" data-i="${i}">${t}</button>`).join('')}</div></div>`).join('')}</div>
+  <p class="note n-tilt" hidden>To steer by tilting, open the game in Safari or Chrome.</p>
+  <p class="note n-keys">Arrow keys or WASD drive. P pauses, R starts again, H hides the race display.</p>
+  <p class="note n-full">For full screen on an iPhone, tap Share, then Add to Home Screen, and open it from there.</p>
+</section>
+
+<section class="screen" data-screen="pause" aria-labelledby="h-pause" hidden>
+  <div class="col"><h2 id="h-pause">Paused</h2>
+    <nav class="menu col-menu" aria-label="Pause menu">${btn('resume','Carry on','primary')}${btn('restart','Start again')}${btn('settings','Settings')}${btn('quit','Leave the track')}</nav></div>
+  <div class="pinfo"><p class="p-track"></p><dl><div><dt>Lap</dt><dd class="p-lap"></dd></div><div><dt>This lap</dt><dd class="p-time"></dd></div><div><dt>Best</dt><dd class="p-best"></dd></div></dl><p class="p-void" hidden>This lap will not count. The next one will.</p></div>
+</section>
+
+<section class="screen" data-screen="results" aria-labelledby="h-res" hidden>
+  <header><h2 id="h-res">Your session</h2><p class="r-track"></p></header>
+  <div class="sheet" tabindex="0" role="region" aria-label="Lap times"><table><thead><tr><th scope="col">Lap</th><th scope="col">Time</th><th scope="col">Gap</th><th scope="col" class="s">S1</th><th scope="col" class="s">S2</th><th scope="col" class="s">S3</th></tr></thead><tbody></tbody></table><p class="empty" hidden>No full lap this time. Cross the line twice to set one.</p></div>
+  <aside><!-- the leaderboard takes this column later --><dl><div class="hero"><dt>Best lap</dt><dd class="r-best"></dd></div><div><dt>Average</dt><dd class="r-avg"></dd></div><div><dt>Top speed</dt><dd class="r-top"></dd></div></dl></aside>
+  <nav class="menu row" aria-label="What next">${btn('start','Go out again','primary')}${btn('tracks','Change track')}${btn('title','Main menu')}</nav>
+</section>
+
+<div class="hud" hidden>
+  <div class="touch" aria-hidden="true"></div>
+  <div class="timing">
+    <div class="now"><span class="h-time">0.000</span><span class="h-lap"></span></div>
+    <dl><div><dt>Last</dt><dd class="h-last">–</dd></div><div><dt>Best</dt><dd class="h-best">–</dd></div></dl>
+    <p class="h-msg" role="status"></p>
+  </div>
+  <div class="delta" hidden></div>
+  <div class="tools"><button type="button" class="icon" data-act="eye" aria-label="Hide race display" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path class="slash" d="M4 20 20 4"/></svg></button><button type="button" class="icon" data-act="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bar" d="M8 5v14M16 5v14"/></svg></button></div>
+  <div class="speed"><span class="h-speed">0</span><span class="unit">mph</span></div>
+  <div class="pads" aria-hidden="true">
+    <div class="pad steer"><i></i><span>Steer</span></div>
+    <div class="pad brake"><i></i><span>Brake</span></div>
+    <div class="pad gas"><i></i><span>Throttle</span></div>
+  </div>
+  <div class="lapcard" role="status" hidden></div>
+</div>
+<div class="cut" aria-hidden="true"></div>`;
+
+/* ---------- screens ---------- */
+function show(name,d){
+  if(!root)mount();
+  if(name==='lap'){if(screen!=='race')show('race');return lapCard(d||{})}
+  if(!['title','tracks','settings','pause','race','results'].includes(name))throw new Error('RawUI: no screen called '+name);
+  if(d&&name in data)data[name]=Object.assign({},data[name],d);
+  if(d?.selected&&name==='tracks')setOpt('track',d.selected,true);
+  if(name==='settings'&&screen&&screen!=='settings')from=screen;
+  const changed=screen!==name,prev=screen;screen=name;
+  root.dataset.screen=name;
+  root.dataset.under=name==='settings'&&from==='pause'?'race':'';
+  for(const s of root.querySelectorAll('.screen'))s.hidden=s.dataset.screen!==name;
+  $('.hud').hidden=name!=='race';
+  if(name!=='race'){clearTimeout(lapTimer);$('.lapcard').hidden=true;releaseAll()}
+  if(name==='title')drawTitle();if(name==='tracks'){delete $('.trackmap').dataset.id;drawTracks()}if(name==='settings')drawSettings();if(name==='pause')drawPause();if(name==='results')drawResults();if(name==='race')layoutPads();
+  if(changed&&prev&&!calm.matches){const c=$('.cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go')}
+  footage();music.follow();
+  if(changed){
+    const sec=root.querySelector(`.screen[data-screen="${name}"]`);
+    const f=name==='tracks'?sec.querySelector(`[data-track="${opt.track}"]`):sec?.querySelector('.primary')||sec?.querySelector('button');
+    if(f)f.focus({preventScroll:true});else document.activeElement?.blur?.();
+    emit('screen',{name});
+  }
+}
+function drawTitle(){
+  const t=track(opt.track),best=data.tracks.best?.[t.id];
+  $('.lo-map').innerHTML=outline(t.id,'mini');$('.lo-name').textContent=t.name;$('.lo-best').textContent=best!=null?'Best lap '+fmt(best):'No lap yet';
+}
+function drawTracks(){
+  const t=track(opt.track),s=SHAPES[t.id],best=data.tracks.best?.[t.id];
+  for(const b of root.querySelectorAll('.trk')){const sel=b.dataset.track===t.id;b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}
+  if($('.trackmap').dataset.id!==t.id){$('.trackmap').dataset.id=t.id;$('.trackmap').innerHTML=outline(t.id)}
+  $('.f-len').textContent=s.len+' m';$('.f-sky').textContent=t.sky;$('.f-kart').textContent=t.kart;
+  const e=$('.f-best');e.textContent=best!=null?fmt(best):'No lap yet';e.classList.toggle('none',best==null);
+}
+function drawSettings(){
+  const touch=touchy();
+  for(const r of ROWS){const el=root.querySelector(`[data-row="${r.k}"]`);el.hidden=!!(r.touch&&!touch)||!!(r.tilt&&!tiltOk)||!!r.none;
+    const opts=el.querySelectorAll('button');opts.forEach((b,i)=>{const sel=r.o[i][0]===opt[r.k];b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1})}
+  const fl=root.querySelector('#l-feel');fl.textContent=touch&&opt.ctl==='tilt'&&tiltOk?'Tilt feel':'Steering feel';
+  $('.n-tilt').hidden=!(touch&&!tiltOk);$('.n-keys').hidden=touch;
+  $('.n-full').hidden=!(touch&&/iPhone/.test(navigator.userAgent)&&!navigator.standalone);
+}
+function drawPause(){
+  const p=data.pause;$('.p-track').textContent=track(p.track||opt.track).name;
+  $('.p-lap').textContent=p.lap??'–';$('.p-time').textContent=fmt(p.time);$('.p-best').textContent=fmt(p.best);$('.p-void').hidden=!p.lapVoided;
+}
+function drawResults(){
+  const r=data.results,laps=r.laps||[],good=laps.filter(l=>l.valid!==false),best=good.length?Math.min(...good.map(l=>l.time)):null;
+  $('.r-track').textContent=track(r.track||opt.track).name;
+  const bs=[0,1,2].map(i=>{const v=good.map(l=>l.sectors?.[i]).filter(x=>x!=null);return v.length?Math.min(...v):null});
+  $('.sheet tbody').innerHTML=laps.map((l,i)=>{const ok=l.valid!==false,top=i===laps.findIndex(x=>x.valid!==false&&x.time===best);
+    return`<tr class="${top?'top':ok?'':'void'}"><th scope="row">${i+1}</th><td>${fmt(l.time)}</td><td>${!ok?'Not counted':top?'Best':sgn(l.time-best,3)}</td>${[0,1,2].map(j=>{const v=l.sectors?.[j];return`<td class="s${ok&&v!=null&&v===bs[j]?' quick':''}">${fmt(v)}</td>`}).join('')}</tr>`}).join('');
+  $('.sheet table').hidden=!laps.length;$('.sheet .empty').hidden=!!laps.length;
+  $('.r-best').textContent=fmt(best);$('.r-avg').textContent=good.length?fmt(good.reduce((a,l)=>a+l.time,0)/good.length):'–';
+  $('.r-top').textContent=r.topSpeed!=null?Math.round(r.topSpeed)+' mph':'–';
+}
+function lapCard(d){
+  const c=$('.lapcard'),ok=d.valid!==false;
+  c.innerHTML=`<div class="lc-head"><span>${d.lap!=null?'Lap '+esc(d.lap):'Lap'}</span><span class="${ok&&d.isBest?'pb':ok?'':'bad'}">${!ok?'Not counted':d.isBest?'Your best lap':d.best!=null?'Best '+fmt(d.best):''}</span></div>
+  <div class="lc-time"><b>${fmt(d.time)}</b>${d.delta!=null&&ok?`<span class="chip ${d.delta<0?'faster':'slower'}">${sgn(d.delta,3)}</span>`:''}</div>
+  <ol>${(d.sectors||[]).map((s,i)=>`<li class="${ok?s.state||'':''}"><span>S${i+1}</span><b>${fmt(s.time)}</b></li>`).join('')}</ol>`;
+  c.hidden=false;root.classList.add('lapping');
+  clearTimeout(lapTimer);
+  if(d.seconds!==0)lapTimer=setTimeout(()=>{c.hidden=true;root.classList.remove('lapping')},(d.seconds||4)*1000);
+}
+
+/* ---------- in-race display ---------- */
+const last={};
+function put(k,sel,text){if(last[k]!==text){last[k]=text;$(sel).textContent=text}}
+function hud(v){
+  if(!root)return;
+  if('time'in v)put('time','.h-time',v.time==null?'–':fmt(v.time));
+  if('lap'in v)put('lap','.h-lap',v.lap==null?'':'Lap '+v.lap);
+  if('last'in v)put('last','.h-last',fmt(v.last));
+  if('best'in v)put('best','.h-best',fmt(v.best));
+  if('speed'in v)put('speed','.h-speed',v.speed==null?'–':String(Math.round(v.speed)));
+  if('message'in v)put('msg','.h-msg',v.message||'');
+  if('delta'in v){const e=$('.delta'),t=v.delta==null?'':sgn(v.delta);if(last.delta!==t){last.delta=t;e.textContent=t;e.hidden=!t;e.className='delta '+(v.delta<0?'faster':'slower')}}
+}
+
+/* ---------- touch controls ----------
+   As in the present game: the thumb can land anywhere. Brake is a slider (lands firm, push up for more, ease down to trail off). */
+const input={steer:0,brake:0,throttle:0};
+let pt=e=>({x:e.clientX,y:e.clientY});   // window to interface: the game sets this when the stage is turned
+const P={s:null,b:null,g:null};let sx=0,by=null,bv=0,bdn=88;
+const travel=()=>{const w=root.clientWidth,h=root.clientHeight;return clamp(h>w?w*.27:w*.15,86,170)*({gentle:1.3,normal:1.05,quick:.8}[opt.feel])};
+function pads(){
+  const s=$('.pad.steer'),b=$('.pad.brake'),g=$('.pad.gas');
+  s.style.setProperty('--x',(-input.steer).toFixed(3));s.classList.toggle('on',P.s!=null);
+  b.style.setProperty('--p',input.brake.toFixed(3));b.classList.toggle('on',P.b!=null);
+  g.classList.toggle('on',!!input.throttle);
+  emit('input',{...input});
+}
+function releaseAll(){const had=P.s!=null||P.b!=null||P.g!=null;P.s=P.b=P.g=null;by=null;input.steer=input.brake=input.throttle=0;if(had)pads()}
+function layoutPads(){
+  const tilt=opt.ctl==='tilt'&&tiltOk,man=opt.pedal==='man';
+  root.classList.toggle('tilt',tilt);root.classList.toggle('manual',man);
+  root.classList.toggle('nohud',!opt.hud);
+  const e=root.querySelector('[data-act="eye"]');e.setAttribute('aria-pressed',!opt.hud);e.setAttribute('aria-label',opt.hud?'Hide race display':'Show race display');
+}
+function inRect(el,x,y,m){const r=el.getBoundingClientRect(),a=pt({clientX:r.left,clientY:r.top}),b=pt({clientX:r.right,clientY:r.bottom});return r.width&&x>Math.min(a.x,b.x)-m&&x<Math.max(a.x,b.x)+m&&y>Math.min(a.y,b.y)-90}
+function bindTouch(){
+  const t=$('.touch');
+  const brakeDown=(e)=>{if(P.b!=null)return;P.b=e.pointerId;by=pt(e).y;bv=.65;bdn=clamp(root.clientHeight-10-by,34,88);input.brake=bv};
+  t.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&!root.classList.contains('force-touch'))return;
+    if(e.isPrimary)releaseAll();try{t.setPointerCapture(e.pointerId)}catch(x){}
+    const w=root.clientWidth,{x,y}=pt(e),tilt=root.classList.contains('tilt'),man=opt.pedal==='man';
+    const gas=()=>{P.g=e.pointerId;input.throttle=1};
+    if(tilt){man&&x>w/2?gas():brakeDown(e)}
+    else if(inRect($('.pad.brake'),x,y,5)||(!man&&x>w*.7))brakeDown(e);
+    else if(man&&(inRect($('.pad.gas'),x,y,14)||x>w*.7))gas();
+    else if(P.s==null){P.s=e.pointerId;sx=x}
+    pads();
+  });
+  t.addEventListener('pointermove',e=>{
+    if(e.pointerId===P.b){const d=by-pt(e).y,base=.65,up=62;let v=base+(d>0?d/up*(1-base):d/bdn*base);
+      if(v>1){by-=(v-1)*up/(1-base);v=1}else if(v<0){by+=-v*bdn/base;v=0}input.brake=v<.03?0:v;pads()}
+    else if(e.pointerId===P.s){const w=travel(),d=sx-pt(e).x;input.steer=clamp(d>0?d/Math.max(56,Math.min(w,sx-8)):d/w,-1,1);pads()}
+  });
+  const up=e=>{let hit=false;if(e.pointerId===P.s){P.s=null;input.steer=0;hit=true}if(e.pointerId===P.b){P.b=null;input.brake=0;hit=true}if(e.pointerId===P.g){P.g=null;input.throttle=0;hit=true}if(hit)pads()};
+  t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
+  t.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});   // stops the iPhone magnifier under a held thumb
+}
+
+/* ---------- menu music ----------
+   music/loops.js (written by tools/make_loops.py) sets window.RAW_LOOPS={roller:{file,start,length},house:{...},dark:{...}} */
+const music=(()=>{
+  let cx,gain,filt,cur=null,src=null,el=null,unlocked=false,pick=null;const bufs={},dead=new Set();
+  const loops=()=>window.RAW_LOOPS||{};
+  const have=k=>loops()[k]&&!dead.has(k);
+  const wanted=()=>{if(!opt.music||document.hidden||screen==='race')return null;
+    if(screen==='tracks'||screen==='results')return have('house')?'house':null;
+    if(pick==null)pick=have('dark')&&Math.random()<.5?'dark':'roller';return have(pick)?pick:null};
+  const level=()=>screen==='pause'||(screen==='settings'&&from==='pause')?.25:.6;
+  function playing(k){const n=$('.playing');n.hidden=!k;if(k)n.querySelector('span').textContent=loops()[k].title||''}
+  function stop(){if(src){const s=src;src=null;gain.gain.setTargetAtTime(0,cx.currentTime,.08);setTimeout(()=>{try{s.stop()}catch(e){}},500)}if(el){el.pause();el=null}cur=null;playing(null)}
+  async function start(k){
+    cur=k;const L=loops()[k];
+    if(location.protocol==='file:'){el=new Audio('raw/ui/'+L.file);el.loop=true;el.volume=level();el.onerror=()=>{dead.add(k);if(cur===k)stop()};el.play().then(()=>playing(k),()=>{});return}
+    try{
+      bufs[k]??=fetch('raw/ui/'+L.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>cx.decodeAudioData(b,y,n)));
+      const b=await bufs[k];if(cur!==k)return;
+      const s=cx.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=L.start;s.loopEnd=L.start+L.length;
+      const g=cx.createGain();g.gain.value=0;s.connect(g);g.connect(filt);gain=g;src=s;s.start(0,L.start);g.gain.setTargetAtTime(level(),cx.currentTime,.12);playing(k);
+    }catch(e){dead.add(k);if(cur===k){cur=null;playing(null)}}
+  }
+  return{
+    unlock(){if(unlocked&&cx?.state==='running')return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+      if(!cx){cx=new A();filt=cx.createBiquadFilter();filt.type='lowpass';filt.frequency.value=18000;filt.connect(cx.destination)}cx.resume?.();unlocked=true;this.follow()},
+    follow(){if(!unlocked)return;const k=wanted();
+      filt.frequency.setTargetAtTime(level()<.5?700:18000,cx.currentTime,.1);
+      if(k===cur){if(src)gain.gain.setTargetAtTime(level(),cx.currentTime,.12);if(el)el.volume=level();return}
+      stop();if(k)start(k)},
+    get current(){return cur}
+  };
+})();
+
+/* ---------- settings ---------- */
+function setOpt(k,v,quiet){
+  if(!(k in DEF))throw new Error('RawUI: no setting called '+k);
+  const row=ROWS.find(r=>r.k===k);if(row&&!row.o.some(o=>o[0]===v))throw new Error(`RawUI: ${k} cannot be ${v}`);
+  if(opt[k]===v)return;opt[k]=v;store.set(k,v);if(k==='track'&&root)root.dataset.track=v;
+  if(root){if(screen==='settings')drawSettings();if(screen==='tracks'&&k==='track')drawTracks();layoutPads();music.follow()}
+  if(!quiet)emit('setting',{key:k,value:v});
+}
+
+/* ---------- actions, keyboard ---------- */
+function act(a){
+  if(a==='tracks')show('tracks');
+  else if(a==='title')show('title');
+  else if(a==='settings')show('settings');
+  else if(a==='back'){show(from==='settings'?'title':from);const b=root.querySelector(`.screen[data-screen="${screen}"] [data-act="settings"]`);b?.focus({preventScroll:true})}
+  else if(a==='start'){emit('start',{track:screen==='results'?data.results.track||opt.track:opt.track,settings:{...opt}});for(const k in last)delete last[k];show('race')}
+  else if(a==='resume'){show('race');emit('resume')}
+  else if(a==='restart'){for(const k in last)delete last[k];show('race');emit('restart')}
+  else if(a==='quit'){show('title');emit('quit')}
+  else if(a==='pause'){if(screen==='race'){emit('pause');if(screen==='race')show('pause')}}
+  else if(a==='eye'){setOpt('hud',!opt.hud)}
+}
+function onClick(e){
+  const b=e.target.closest('button');if(!b||!root.contains(b))return;
+  music.unlock();
+  if(b.dataset.track){const same=opt.track===b.dataset.track;setOpt('track',b.dataset.track,true);drawTracks();b.focus({preventScroll:true});if(!same)emit('track',{id:opt.track})}
+  else if(b.dataset.k){const r=ROWS.find(r=>r.k===b.dataset.k);setOpt(r.k,r.o[+b.dataset.i][0])}
+  else if(b.dataset.act){act(b.dataset.act);if(b.dataset.act==='eye')b.blur()}
+}
+const visible=el=>!el.closest('[hidden]')&&el.getClientRects().length;
+function onKey(e){
+  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key;music.unlock();
+  if(screen==='race'){   // the driving keys belong to the game
+    if(e.repeat)return;
+    if(k==='p'||k==='P'||k==='Escape'){act('pause');e.preventDefault()}
+    else if(k==='h'||k==='H')act('eye');
+    else if(k==='r'||k==='R')act('restart');
+    return}
+  if(k==='Escape'||((k==='p'||k==='P')&&screen==='pause')){
+    const a={tracks:'title',settings:'back',pause:'resume',results:'title'}[screen];if(a){act(a);e.preventDefault()}return}
+  if(!k.startsWith('Arrow'))return;
+  const sec=root.querySelector(`.screen[data-screen="${screen}"]`),f=document.activeElement,dir=k==='ArrowRight'||k==='ArrowDown'?1:-1,side=k==='ArrowLeft'||k==='ArrowRight';
+  if(f?.matches?.('.sheet')&&!side)return;
+  e.preventDefault();
+  if(side&&f?.dataset?.k){const g=[...f.parentElement.children],n=g[clamp(g.indexOf(f)+dir,0,g.length-1)];n.click();n.focus();return}
+  if(f?.dataset?.track){const i=TRACKS.findIndex(t=>t.id===f.dataset.track),n=i+dir;
+    if(n>=0&&n<TRACKS.length){const b=sec.querySelector(`[data-track="${TRACKS[n].id}"]`);b.click();return}}
+  // one stop per group: the chosen option stands for its row
+  const list=[...sec.querySelectorAll('button,.sheet')].filter(el=>visible(el)&&el.tabIndex>=0||el===f);
+  const i=list.indexOf(f);(list[i<0?0:(i+dir+list.length)%list.length])?.focus();
+}
+
+/* ---------- camera chrome and footage ---------- */
+const t0=performance.now();let tick=0;
+function timecode(){const t=(performance.now()-t0)/1000,p=n=>String(Math.floor(n)).padStart(2,'0');$('.tc').textContent=`${p(t/3600)}:${p(t/60%60)}:${p(t%60)}:${p(t*25%25)}`}
+function footage(){
+  const v=$('.backdrop video'),menu=screen!=='race'&&screen!=='pause'&&!(screen==='settings'&&from==='pause');
+  if(v.src){if(menu&&!calm.matches&&!document.hidden)v.play().then(()=>{v.hidden=false},()=>{});else v.pause()}
+  clearInterval(tick);tick=0;
+  if(screen!=='race'&&!document.hidden){timecode();if(!calm.matches)tick=setInterval(timecode,40)}
+}
+function setVideo(url){if(!root)mount();const v=$('.backdrop video');v.hidden=true;if(url)v.src=url;else v.removeAttribute('src');footage()}
+
+function mount(el=document.body){
+  if(root)return api;
+  root=document.createElement('div');root.id='raw-ui';root.innerHTML=markup();el.appendChild(root);$=s=>root.querySelector(s);
+  document.title=`${NAME.series}: ${NAME.edition}`;
+  root.addEventListener('click',onClick);addEventListener('keydown',onKey);
+  // focus rings only for people using keys: a tap or a click puts them away
+  addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')||e.key==='Enter'||e.key==='Escape')root.classList.add('kb')},{capture:true});
+  addEventListener('pointerdown',()=>root.classList.remove('kb'),{capture:true});
+  root.dataset.track=opt.track;
+  addEventListener('pointerup',()=>music.unlock(),{capture:true});
+  addEventListener('blur',releaseAll);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(screen==='race')act('pause')}footage();music.follow()});
+  for(const k of['selectstart','contextmenu'])root.addEventListener(k,e=>e.preventDefault());
+  navigator.getBattery?.().then(b=>{const f=()=>$('.batt').style.setProperty('--b',b.level);f();b.addEventListener('levelchange',f)},()=>{});
+  bindTouch();layoutPads();
+  return api;
+}
+const api={name:`${NAME.series}: ${NAME.edition}`,mount,show,hud,on,off,setVideo,
+  setTilt(ok){tiltOk=!!ok;if(root){layoutPads();if(screen==='settings')drawSettings()}},
+  get screen(){return screen},
+  setPointMap(f){pt=f},
+  setGrid(ok){const r=ROWS.find(r=>r.k==='from');r.none=!ok;if(screen==='settings')drawSettings()},
+  setBest(b){data.tracks.best=b;if(screen==='title')drawTitle();if(screen==='tracks')drawTracks()},
+  get input(){return{...input}},
+  settings:{get:k=>k==null?{...opt}:opt[k],set:(k,v)=>setOpt(k,v)},
+  music};
+window.RawUI=api;
+})();

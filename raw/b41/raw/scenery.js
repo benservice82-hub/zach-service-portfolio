@@ -27,7 +27,7 @@ gl_FragColor=vec4(haze(o,V,d),d/64.);}`;
 export async function planter({R,scene,G,sky,low,blue}){
   const TL=new THREE.TextureLoader(),s=low?'_s':'',tx=n=>new Promise((ok,no)=>TL.load(D+n,t=>{t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.anisotropy=low?2:8;ok(t)},undefined,no)),[ca,cd,J]=await Promise.all([tx(`atlas_col${s}.webp`),tx(`atlas_dat${s}.webp`),fetch(D+'veg.json').then(r=>r.json())]);
   const C={},K={};for(const c of J.cards){C[c.name]=c;(K[c.kind]??=[]).push(c)}
-  const u=v=>({value:v}),U={...G,ca:u(ca),cd:u(cd),sz:u(new THREE.Vector2(ca.image.width,ca.image.height))},mk=def=>new THREE.ShaderMaterial({vertexShader:VV,fragmentShader:VF(sky),uniforms:U,defines:{UPLIT:blue?'mix(1.,.45,smoothstep(3.,11.,vH))':'1.',...def},side:THREE.DoubleSide}),mats={big:mk({}),fixed:mk({FIXED:1}),small:mk({SMALL:1})};
+  const u=v=>({value:v}),U={...G,ca:u(ca),cd:u(cd),sz:u(new THREE.Vector2(ca.image.width,ca.image.height))},mk=def=>new THREE.ShaderMaterial({vertexShader:VV,fragmentShader:VF(sky),uniforms:U,defines:{UPLIT:blue?'mix(1.5,.75,smoothstep(3.,13.,vH))':'1.',...def},side:THREE.DoubleSide}),mats={big:mk({}),fixed:mk({FIXED:1}),small:mk({SMALL:1})};
   const quad=new THREE.PlaneGeometry(1,1).translate(0,.5,0),cells=[];
   // items: {c:card, x,y:height,z, s:scale, sx, t:[r,g,b], f:flip, a:angle}
   const plant=(L,mat='big',{size=1e6,far=1e6}={})=>{const M=new Map();for(const i of L){const k=Math.floor(i.x/size)+','+Math.floor(i.z/size);(M.get(k)||M.set(k,[]).get(k)).push(i)}
@@ -51,7 +51,7 @@ export async function grow(o){const{T,DD,trees,gz,grassAt,low,blue,hedges=[],ban
   // the woods on the skyline
   const W=[],n=26;for(const[rad,h]of[[430,15],[560,22]])for(let i=0;i<n;i++){const a=(i+(rad>500?.5:0))/n*Math.PI*2,x=Math.cos(a)*rad,y=Math.sin(a)*rad,c=pk(K.treeline);W.push({c,x,z:-y,y:(o.sky0??-3)-(rad>500?0:2),s:h/c.h*(.8+r()*.4),sx:2*Math.PI*rad/n/80/(h/c.h)*1.15,a:Math.PI/2+a,t:tint(),f:r()<.5})}P.plant(W,'fixed');
   // rough grass: thick at the foot of anything, thin out on the mown part
-  const g=[],N=DD.n,dry=blue?.5:.10,gt=blue?[1.5,1.45,1.2]:[2.0,1.75,1.5];const add=(x,y,s)=>{if(!grassAt(x,y))return;const q=r()<dry?pk(K.drygrass):r()<.04?pk(K.weed):pk(K.grass),v=.8+r()*.4;g.push({c:q,x,z:-y,y:gz(x,y)-.01,s:s*(.7+r()*.6),t:q.kind==='grass'?gt.map(k=>k*v):[1.3*v,1.25*v,1.1*v],f:r()<.5})};
+  const g=[],N=DD.n,dry=blue?.5:.10,gt=blue?[.62,.60,.50]:[2.0,1.75,1.5];const add=(x,y,s)=>{if(!grassAt(x,y))return;const q=r()<dry?pk(K.drygrass):r()<.04?pk(K.weed):pk(K.grass),v=.8+r()*.4;g.push({c:q,x,z:-y,y:gz(x,y)-.01,s:s*(.7+r()*.6),t:q.kind==='grass'?gt.map(k=>k*v):blue?[.80*v,.74*v,.62*v]:[1.3*v,1.25*v,1.1*v],f:r()<.5})};
   for(let i=0;i<N;i+=low?.30:.11)for(const s of[-1,1]){const j=Math.floor(i)%N,e=(s>0?DD.l:DD.r)[j],k=r(),p=T.pos(i,s*(e+.12+k*k*k*7));add(p.x,p.y,k<.35?.55:.36)}
   for(const B of banks)for(let i=1;i<B.length;i++){const[a,b]=[B[i-1],B[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let q=0;q<l;q+=low?.7:.28){const u=q/l;add(a[0]+(b[0]-a[0])*u+(r()-.5)*.9,a[1]+(b[1]-a[1])*u+(r()-.5)*.9,.95)}}
   P.plant(g,'small',{size:24,far:low?30:46});P.count=[L.length,H.length,g.length];return P}

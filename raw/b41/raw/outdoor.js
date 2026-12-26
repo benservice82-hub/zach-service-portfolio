@@ -36,8 +36,10 @@ ${SKYG}${ENVS}
 #define hsh hash1
 #ifdef SHINE
 #define RLF uRlf
+#define MB uMb
 #else
 #define RLF 1.
+#define MB 0.
 #endif
 void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN+vec3(0.,1e-5,0.));if(dot(g,V)<0.)g=-g;vec2 p=vP.xz,su=(p-sx.xy)*sx.zw;vec3 s1=vec3(0.),s2=s1;if(all(greaterThan(su,vec2(.001)))&&all(lessThan(su,vec2(.999)))){s1=texture2D(sa,su).rgb;s2=texture2D(sb,su).rgb;}float dp=0.;float n1=1.-smoothstep(5.,24.,d),n2=1.-smoothstep(18.,80.,d);vec3 c=vC;float ro=.85,occ=1.;vec2 sl=vec2(0.);
 vec3 m0=texture2D(nz,p*.011).rgb,m1=texture2D(nz,p*.047+.3).rgb,m2=texture2D(nz,p*.21+.7).rgb;mat2 R=mat2(.8,.6,-.6,.8);
@@ -52,19 +54,19 @@ c=mix(c,vec3(.15,.122,.085)*(.55+.9*m2.g),.8);
 #endif
 {float e1=(m2.b-.5)*.5+(m1.g-.5)*.3;
 #if DRY
-vec3 st=vec3(.330,.262,.150)*(.50+.55*t.g+.25*m2.g);float gn=smoothstep(.50,.66,m1.b*.7+m0.g*.3+e1*.3)*(1.-.75*smoothstep(35.,120.,d));st=mix(st,vec3(.190,.180,.095)*(.6+.5*t.g),smoothstep(40.,150.,d)*.7);c=mix(st,vec3(.105,.125,.050)*(.5+.7*t.g),gn*.8);c*=.8+.4*m0.b;
+vec3 st=vec3(.205,.178,.108)*(.50+.55*t.g+.25*m2.g);float gn=smoothstep(.50,.66,m1.b*.7+m0.g*.3+e1*.3)*(1.-.75*smoothstep(35.,120.,d));st=mix(st,vec3(.128,.128,.070)*(.6+.5*t.g),smoothstep(40.,150.,d)*.7);c=mix(st,vec3(.080,.100,.042)*(.5+.7*t.g),gn*.8);c*=.8+.4*m0.b;
 #endif
 #if KIND!=6
-float so=smoothstep(.44,.56,s1.r+e1*.35);c=mix(c,vec3(.270,.205,.145)*(.62+.8*texture2D(tb,p*1.3).g*1.1)*(.8+.4*m1.b),so*.85);
+float so=smoothstep(.44,.56,s1.r+e1*.35);c=mix(c,vec3(.185,.150,.112)*(.62+.8*texture2D(tb,p*1.3).g*1.1)*(.8+.4*m1.b),so*.85);
 #endif
-float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=vec3(.500,.430,.365)*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);q=mix(q,vec3(.52,.30,.265),smoothstep(.50,.66,m0.g*.5+m1.b*.5)*.55);q*=1.-.35*smoothstep(.62,.8,m2.g);
+float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=(DRY>0?vec3(.300,.270,.238):vec3(.500,.430,.365))*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);q=mix(q,vec3(.52,.30,.265),smoothstep(.50,.66,m0.g*.5+m1.b*.5)*.55);q*=1.-.35*smoothstep(.62,.8,m2.g);
 #if !DRY
 {vec2 j=abs(fract(mat2(.93,.37,-.37,.93)*p/1.12)-.5);q*=1.-.55*smoothstep(.455,.49,max(j.x,j.y))*n2;q=mix(q,vec3(.40,.385,.36)*(.7+.5*m1.b),.5);}
 #endif
 c=mix(c,q,ap);occ=mix(occ,1.,ap);}}
 ro=.95;
 #elif KIND==1 || KIND==2 || KIND==3 || KIND==8
-vec3 A=texture2D(ta,p*1.05).rgb*2.318,B=texture2D(tb,R*p*1.05).rgb*2.318;vec3 na=texture2D(tan_,p*1.05).rgb,nb=texture2D(tbn,R*p*1.05).rgb;float w=smoothstep(.40,.60,m1.b*.7+m2.b*.3);
+vec3 A=texture2D(ta,p*1.05,MB).rgb*2.318,B=texture2D(tb,R*p*1.05,MB).rgb*2.318;vec3 na=texture2D(tan_,p*1.05,MB).rgb,nb=texture2D(tbn,R*p*1.05,MB).rgb;float w=smoothstep(.40,.60,m1.b*.7+m2.b*.3);
 #if KIND==2
 w=1.-w*.3;
 #endif
@@ -106,7 +108,7 @@ float bp=1.05,id=floor(vU.y/bp),z=hash1(vec2(floor(id/4.),7.)),pt=step(.38,z),jp
 float we=smoothstep(.44,.66,m2.b*.45+m2.g*.35+m1.b*.20+(na.r-.5)*.5*n2);vec3 bare=vec3(.40,.385,.35)*mix(vec3(1.),A,n2*.7);c=mix(mix(wh,red,pt)*(.86+.25*m2.g),bare,mix(1.,we*(DRY>0?.55:.72),pw));c*=.90+.2*hash1(vec2(id,3.));
 float jn=smoothstep(.93,.985,abs(fract(vU.y/jp)-.5)*2.);c*=1.-.6*jn*(1.-smoothstep(.08,.3,fw));c=mix(c,vec3(.045),smoothstep(.50,.75,texture2D(nz,vec2(vU.y*.05,vU.x*.8)).b)*.55);sl=(na.gb-.5)*.7*n1;c=mix(c,vec3(.10,.095,.085),smoothstep(.80,1.,abs(vU.x-.5)*2.+(m2.b-.5)*.5)*.6);occ=mix(1.,.6+.8*na.r,n1*.6);ro=.72;
 #elif KIND==5                  // concrete
-vec3 A=texture2D(tb,p*1.3).rgb*2.318,na=texture2D(tbn,p*1.3).rgb;c=vec3(.42,.40,.36)*mix(vec3(1.),A,n2*.8)*(.72+.5*m1.b);c=mix(c,vec3(.10,.095,.085),smoothstep(.5,.78,m2.b*.6+m0.b*.4)*.6);
+vec3 A=texture2D(tb,p*1.3).rgb*2.318,na=texture2D(tbn,p*1.3).rgb;c=(DRY>0?vec3(.262,.252,.232):vec3(.42,.40,.36))*mix(vec3(1.),A,n2*.8)*(.72+.5*m1.b);c=mix(c,vec3(.10,.095,.085),smoothstep(.5,.78,m2.b*.6+m0.b*.4)*.6);
 #if RIB
 {float fw=fwidth(vU.y),j=smoothstep(.80,.96,abs(fract((vU.y+vU.x*.22)/.36)-.5)*2.);c*=1.-.65*j*(1.-smoothstep(.08,.3,fw));}
 #endif
@@ -149,7 +151,7 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
   const THIS={},low=touch,TL=new THREE.TextureLoader(),an=low?4:16,get=(n,a=an)=>new Promise((ok,no)=>TL.load(D+n,t=>{t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=a;ok(t)},undefined,no));
   const[sa,sb,nz,ta,tan_,tb,tbn,ga,gan,gb]=await Promise.all([...['a','b'].map(k=>`${mood==='blue'?'sc':'cp'}_${k}${low?'_s':''}.webp`),'nz.jpg','tarA.jpg','tarA_n.jpg','tarC.jpg','tarC_n.jpg','grassA.jpg','grassA_n.jpg','grassB.jpg'].map(n=>get(n)));
   const sj=await fetch(D+(mood==='blue'?'sc':'cp')+'_map.json').then(q=>q.json()),sx=new THREE.Vector4(sj.x0,-sj.y1,1/(sj.x1-sj.x0),1/(sj.y1-sj.y0));for(const q of[sa,sb]){q.wrapS=q.wrapT=THREE.ClampToEdgeWrapping;q.needsUpdate=true}
-  const u=v=>({value:v}),G={nz:u(nz),kp:u(new V3()),kt:u(new THREE.Vector4()),uPass:u(0)};if(mood==='blue'){const J=await fetch('raw/field.json').then(q=>q.json()),b=new Uint8Array(await new Response((await fetch('raw/field.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),f=new THREE.DataTexture(b,J.w,J.h,THREE.RGBAFormat);f.minFilter=f.magFilter=THREE.LinearFilter;f.needsUpdate=true;Object.assign(G,{fld:u(f),fb:u(new THREE.Vector4(J.x0,J.z0,1/(J.x1-J.x0),1/(J.z1-J.z0))),fE:u(J.em),lm:u([0,1,2,3].map(()=>new V3())),la:u([0,1,2,3].map(()=>new THREE.Vector4())),gp:u([...Array(8)].map(()=>new THREE.Vector4())),gx_:u([...Array(8)].map(()=>new V3())),uPol:u(1),uRlf:u(1)});G.J=J.lamps}
+  const u=v=>({value:v}),G={nz:u(nz),kp:u(new V3()),kt:u(new THREE.Vector4()),uPass:u(0)};if(mood==='blue'){const J=await fetch('raw/field.json').then(q=>q.json()),b=new Uint8Array(await new Response((await fetch('raw/field.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),f=new THREE.DataTexture(b,J.w,J.h,THREE.RGBAFormat);f.minFilter=f.magFilter=THREE.LinearFilter;f.needsUpdate=true;Object.assign(G,{fld:u(f),fb:u(new THREE.Vector4(J.x0,J.z0,1/(J.x1-J.x0),1/(J.z1-J.z0))),fE:u(J.em),lm:u([0,1,2,3].map(()=>new V3())),la:u([0,1,2,3].map(()=>new THREE.Vector4())),gp:u([...Array(8)].map(()=>new THREE.Vector4())),gx_:u([...Array(8)].map(()=>new V3())),uPol:u(1),uRlf:u(1),uMb:u(0)});G.J=J.lamps}
   if(mood==='grey'){const q=await fetch(D+'cp_o.json').then(r=>r.json()),o=await get('cp_o.webp',2);o.wrapS=o.wrapT=THREE.ClampToEdgeWrapping;o.needsUpdate=true;G.aot=u(o);G.aox=u(new THREE.Vector4(q[0],-q[3],1/(q[1]-q[0]),1/(q[3]-q[2])))}
   const LAMPS=G.J;delete G.J;const TX={ta:u(ta),tan_:u(tan_),tb:u(tb),tbn:u(tbn),ga:u(ga),gan:u(gan),gb:u(gb),sa:u(sa),sb:u(sb),sx:u(sx)};
   const kindOf=n=>/^g0_?grass|^g\d_?grass|^outfield|^scrub/.test(n)?0:/verge/.test(n)?6:/wornstrip|dirt|sand|earth/.test(n)?9:/rubber/.test(n)?8:/g3_track|runL|pitout|runoff|tarmac$/.test(n)?1:/_old|seam/.test(n)?2:/grid|arrow|white|g5_block/.test(n)?3:/kerb/.test(n)?4:/estrip|startribs|concrete|slab|pave|strip/.test(n)?5:-1;
@@ -177,7 +179,7 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
   const plane={rf:u(null),px:u(new THREE.Vector2()),pl:u(new THREE.Vector4()),polish:u(1),rk:u(0)},Hc=film({R,scene,cam,me,P,K,T,opt,snd,tune,calm,low,nz,plane,far:1400,look:MD.look,mount:{x:.10,y:.795}});
   let sp=0;Hc.light=()=>{const m=me.position,h=me.rotation.y;G.kp.value.copy(m);G.kt.value.set(m.x,m.z,Math.cos(h),-Math.sin(h));for(const o of keep)o.visible=false;if(LAMPS){const n=LAMPS.map(l=>[(l[0]-m.x)**2+(l[2]-m.z)**2,l]).sort((a,b)=>a[0]-b[0]);for(let i=0;i<4;i++){const l=n[i][1],k=n[4][0]-n[i][0];G.lm.value[i].set(l[0],l[1],l[2]);G.la.value[i].set(l[3],l[4],l[5],Math.min(1,k/90))}
     // the lamps that lie in the road from where the lens is: nearest first, those ahead of the kart before those behind it. They come and go by degrees
-    const cx=cam.position.x,cz=cam.position.z,fx=Math.cos(h),fz=-Math.sin(h),q=LAMPS.map(l=>{const x=l[0]-cx,z=l[2]-cz,D=Math.hypot(x,z)+.01,c=(x*fx+z*fz)/D;return[(1.15+c)/(D*D*(.25+D*.012)+40),l]}).sort((a,b)=>b[0]-a[0]);for(let i=0;i<8;i++){const l=q[i][1];G.gp.value[i].set(l[0],l[1],l[2],clamp_((q[i][0]-q[8][0])/(q[i][0]*.35),0,1));G.gx_.value[i].set(l[3],l[4],l[5])}G.uPol.value=Hc.DIAL.polish[1]/.829;G.uRlf.value=Hc.DIAL.relief[1]}extra?.step?.(cam);if(++sp%40===1)all();const turn=clamp_(K.steer*3.1,-1.9,1.9);ck.userData.pose(turn,K.steer,Hc.S.run?Math.hypot(K.vx,K.vy)*Hc.ldt/.127:0);if(ds&&dash)ds.draw(dash())};
+    const cx=cam.position.x,cz=cam.position.z,fx=Math.cos(h),fz=-Math.sin(h),q=LAMPS.map(l=>{const x=l[0]-cx,z=l[2]-cz,D=Math.hypot(x,z)+.01,c=(x*fx+z*fz)/D;return[(1.15+c)/(D*D*(.25+D*.012)+40),l]}).sort((a,b)=>b[0]-a[0]);for(let i=0;i<8;i++){const l=q[i][1];G.gp.value[i].set(l[0],l[1],l[2],clamp_((q[i][0]-q[8][0])/(q[i][0]*.35),0,1));G.gx_.value[i].set(l[3],l[4],l[5])}G.uPol.value=Hc.DIAL.polish[1]/.829;G.uRlf.value=Hc.DIAL.relief[1];Hc.bias=G.uMb}extra?.step?.(cam);if(++sp%40===1)all();const turn=clamp_(K.steer*3.1,-1.9,1.9);ck.userData.pose(turn,K.steer,Hc.S.run?Math.hypot(K.vx,K.vy)*Hc.ldt/.127:0);if(ds&&dash)ds.draw(dash())};
   const clamp_=(x,a,b)=>x<a?a:x>b?b:x;Hc.shots=shots({T,gz:land?.gz,me,K});let out=null;Hc.show=async on=>{if(on&&!out)out=await outside({kart:kart==='race'?'race':'southcoast',me,mat:mats,low});if(out)out.visible=on;ck.visible=!on;Hc.out=out};
   {const p=ck.userData.pose;ck.userData.pose=(a,b,c)=>{p(a,b,c);if(out?.visible)out.userData.pose(a,b,c,clamp_(K.steer*.8,-.35,.35))}}
   Hc.G=G;Hc.world=THIS;Hc.ck=ck;Hc.mats=cache;return Hc}

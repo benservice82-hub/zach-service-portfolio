@@ -20,7 +20,7 @@ vec3 gleam(vec3 P,vec3 n,vec3 V,float ro,vec3 f){return vec3(0.);}
 const vec3 GND=vec3(.115,.12,.095);
 `;
 const BLUE=HEAD+`
-uniform sampler2D fld;uniform vec4 fb;uniform float fE;uniform vec3 lm[4];uniform vec4 la[4];uniform vec4 gp[8];uniform vec3 gx_[8];uniform float uPol,uRlf;
+uniform sampler2D fld;uniform vec4 fb;uniform float fE;uniform vec3 lm[4];uniform vec4 la[4];uniform vec4 gp[8];uniform vec3 gx_[8];uniform float uPol,uRlf,uMb;
 // deep blue overhead, paler low down, a last trace of rose where the sun went, thin cloud
 vec3 sky(vec3 d,float blur){float y=max(d.y,0.);vec2 q=d.xz/(y+.30);float a=texture2D(nz,q*.026+.13,blur).b*.6+texture2D(nz,q*.07+.4,blur).b*.4;float k=smoothstep(.40,.66,a);float s=dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(-.8,0.,.45))),w=max(s,0.);vec3 c=mix(vec3(.034,.082,.215)*(1.05+.75*s),vec3(.0065,.0165,.064)*(1.1+.35*s),smoothstep(0.,.46,y));c+=vec3(.045,.115,.270)*(.35+.65*w)*exp(-y*7.5);c+=vec3(.20,.085,.050)*pow(w,4.)*exp(-y*13.);return mix(c,c*.42+vec3(.008,.010,.018),k*.80);}   // from a night onboard of the place: near black overhead, the glow low down and to one side, broken dark cloud across it
 
@@ -42,7 +42,7 @@ vec3 irr(vec3 P,vec3 n){float u=.5+.5*n.y;return mix(vec3(.006,.008,.011),vec3(.
 vec3 haze(vec3 c,vec3 V,float d){float k=1.-exp(-max(d-25.,0.)/950.);return mix(c,vec3(.026,.052,.125),k);}
 vec3 gleam(vec3 P,vec3 n,vec3 V,float ro,vec3 f){vec3 o=vec3(0.);float a=max(ro*ro,.03),a2=a*a;for(int i=0;i<4;i++){vec3 l;float g=give(i,P,l);vec3 h=normalize(V+l);float nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,V),.03),d=nh*nh*(a2-1.)+1.;o+=LC*min(g*a2/(d*d)*nl/(4.*mix(nl*nv,.5*(nl+nv),.5)+.05)*.32,9.)*(f+(1.-f)*pow(1.-max(dot(h,V),0.),5.));}return o;}
 // the floodlights lying in the road: every lamp that matters from here, not only the ones overhead. Broad and low towards the horizon, broken up by the stones, never a mirror: the ground is dry
-vec3 shine(vec3 P,vec3 n,vec3 g,vec3 V,float ro,float f0){vec3 o=vec3(0.);float a=max(ro*ro,.045),a2=a*a,nv=max(dot(g,V),.02);for(int i=0;i<8;i++){float w=gp[i].w;if(w<=0.)continue;vec3 e=gp[i].xyz-P;float d2=max(dot(e,e),6.);vec3 l=e/sqrt(d2);float nl=dot(g,l);if(nl<=.01)continue;float c=max(-dot(l,gx_[i]),0.),I=70.*(.10+.90*c*c)/d2*w;vec3 h=normalize(V+l);float nh=max(dot(n,h),0.),q=nh*nh*(a2-1.)+1.,D=a2/(3.1416*q*q),k=a*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.),F=f0+(1.-f0)*pow(1.-max(dot(h,V),0.),5.);o+=LC*min(I*D*G*F*nl,2.6);}return o*uPol*2.6;}
+vec3 shine(vec3 P,vec3 n,vec3 g,vec3 V,float ro,float f0){vec3 o=vec3(0.);float a=max(ro*ro,.045),a2=a*a,nv=max(dot(g,V),.02);for(int i=0;i<8;i++){float w=gp[i].w;if(w<=0.)continue;vec3 e=gp[i].xyz-P;float d2=max(dot(e,e),6.);vec3 l=e/sqrt(d2);float nl=dot(g,l);if(nl<=.01)continue;float c=max(-dot(l,gx_[i]),0.),I=70.*(.10+.90*c*c)/d2*w;vec3 h=normalize(V+l);float nh=max(dot(n,h),0.),q=nh*nh*(a2-1.)+1.,D=a2/(3.1416*q*q),k=a*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.),F=f0+(1.-f0)*pow(1.-max(dot(h,V),0.),5.);o+=LC*min(I*D*G*F*nl,2.6);}return o*uPol*2.1;}
 #define SHINE 1
 const vec3 GND=vec3(.020,.020,.021);
 `;

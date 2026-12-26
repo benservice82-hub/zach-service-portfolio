@@ -279,20 +279,20 @@ ${LIGHT}
 void main(){clipIt(vP);vec4 t=hasMap>.5?texture2D(map,vU):vec4(1.);if(t.a<.02)discard;vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(n,cameraPosition-vP)<0.)n=-n;float s=vP.y>2.6?2.6:0.;vec3 a=texture2D(nz,vP.xy*.4+vP.z*.4).rgb;gl_FragColor=vec4(t.rgb*col*.8*(1.-.25*smoothstep(.5,.7,a.b))*amb(vP+n*.8,n),t.a);}`;
 
 // ---------- what a small action camera does to a picture, in the order it does it
-const FSV='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
+export const FSV='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
 // 1. the shutter: everything but the kart smears by how far it moved while the shutter was open
 // from the lens picture to the flat one the scene is drawn in, and back
-const LENSG=`uniform vec2 as,tn;uniform float th,uBar;
+export const LENSG=`uniform vec2 as,tn;uniform float th,uBar;
 vec2 bend(vec2 p,float k){float r=length(p),a=th*r*k,f=mix(tan(th)*r*k,tan(min(a,1.45)),uBar);return r<1e-4?p*mix(tan(th),th,uBar):p/r*f;}
 vec2 unbend(vec2 v){float f=length(v);if(f<1e-5)return v/th;float T=tan(th),r;if(uBar>.995&&uBar<1.005)r=atan(f)/th;else if(uBar<.005)r=f/T;else{r=mix(f/T,atan(f)/th,min(uBar,1.));for(int i=0;i<4;i++){float a=min(th*r,1.45),c=tan(a);r-=(mix(T*r,c,uBar)-f)/mix(T,th*(1.+c*c),uBar);}}return v/f*r;}
 `;
 // 0. many frames make one: every frame is drawn a hair's breadth to one side of the last, and here they are laid over each other, already in the shape the lens gives.
 // The middle, which the lens stretches, is drawn on its own at twice the detail (ti). What moved is followed; what no longer agrees is let go
 // other karts move by themselves: a point inside one of their boxes is taken back to where that kart was in the last picture (rvI: into the kart's own space now; rvM: from where it is to where it was)
-const MOVED=`uniform int rvN;uniform mat4 rvI[4],rvM[4];
+export const MOVED=`uniform int rvN;uniform mat4 rvI[4],rvM[4];
 vec3 moved(vec3 P){for(int i=0;i<4;i++){if(i>=rvN)break;vec3 l=(rvI[i]*vec4(P,1.)).xyz;if(l.x>-.85&&l.x<1.32&&l.y>.025&&l.y<1.2&&abs(l.z)<.8)return(rvM[i]*vec4(P,1.)).xyz;}return P;}
 `;
-const JOINF=`precision highp float;varying vec2 q;uniform sampler2D t,ti,h;uniform vec2 rs,ri,jo,ji,hr;uniform vec4 inr;uniform mat4 iv,pv,km;uniform vec3 cp;uniform float k,rst;
+export const JOINF=`precision highp float;varying vec2 q;uniform sampler2D t,ti,h;uniform vec2 rs,ri,jo,ji,hr;uniform vec4 inr;uniform mat4 iv,pv,km;uniform vec3 cp;uniform float k,rst;
 ${LENSG}
 ${MOVED}
 vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b))*.7);}vec3 it(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b))*.7,.004);}
@@ -312,18 +312,18 @@ void main(){vec2 p=(q*2.-1.)*as,n=bend(p,1.)/tn;vec3 A=vec3(0.),m1=vec3(0.),m2=v
  vec3 ce=(lo+hi)*.5,ex=(hi-lo)*.5+1e-4,dv=y-ce,ab=abs(dv/ex);float ma=max(ab.x,max(ab.y,ab.z));if(ma>1.)y=ce+dv/ma;
  float sp2=length((o-q)*hr),al=mix(k*.16,k*1.9,pk);al=mix(al,max(al,.10),smoothstep(6.,60.,sp2));gl_FragColor=vec4(it(max(cy(mix(y,cur,clamp(al,0.,1.))),vec3(0.))),D);}`;
 // 1. the shutter: everything but the kart smears by how far it moved while the shutter was open. Worked out in the lens picture
-const BLURF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform mat4 iv,pv;uniform vec3 cp;uniform float amt,uEd;
+export const BLURF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform mat4 iv,pv;uniform vec3 cp;uniform float amt,uEd;
 ${LENSG}
 ${MOVED}
 void main(){vec4 c=texture2D(t,q);if(!(c.r+c.g+c.b<4000.))c.rgb=vec3(.02);c.rgb=max(c.rgb,vec3(0.));if(amt<.01||c.a<0.||min(min(texture2D(t,q+vec2(px.x,0.)).a,texture2D(t,q-vec2(px.x,0.)).a),min(texture2D(t,q+vec2(0.,px.y)).a,texture2D(t,q-vec2(0.,px.y)).a))<0.){gl_FragColor=c;return;}vec4 w=iv*vec4(bend((q*2.-1.)*as,1.)/tn,1.,1.);vec3 r=normalize(w.xyz/w.w-cp);vec4 p=pv*vec4(moved(cp+r*c.a*64.),1.);if(p.w<=0.){gl_FragColor=c;return;}float eg=1.+uEd*3.*smoothstep(.45,1.05,length((q*2.-1.)*as));vec2 v=(q-(unbend(p.xy/p.w*tn)/as*.5+.5))*amt*eg;float l=length(v),lm=.09*mix(1.,eg,.6);if(l>lm)v*=lm/l;if(l<.0007){gl_FragColor=c;return;}
 float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 s=vec3(0.);float n=0.;const int N=BT;for(int i=0;i<N;i++){vec4 e=textureLod(t,q+v*((float(i)+.5+j)/float(N)-.5),0.);float k=e.a<0.?0.:1.;if(!(e.r+e.g+e.b<4000.)){e.rgb=vec3(0.);k=0.;}s+=min(e.rgb,vec3(120.))*k;n+=k;}gl_FragColor=vec4(n>0.?s/n:c.rgb,c.a);}`;
 // 2. light spilling about inside the lens
-const DOWNF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform float thr;vec3 g(vec2 o){vec3 c=texture2D(t,q+o*px).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(0.);c=clamp(c,vec3(0.),vec3(220.));if(thr>0.){float m=max(c.r,max(c.g,c.b));c*=max(0.,m-thr)/max(m,1e-4);}return c;}vec4 k(vec2 o,float w){vec3 c=g(o);w*=thr>0.?1./(1.+max(c.r,max(c.g,c.b))*.08):1.;return vec4(c*w,w);}void main(){if(thr>0.){vec4 s=k(vec2(0.),.25)+k(vec2(-1.,-1.),.125)+k(vec2(1.,-1.),.125)+k(vec2(-1.,1.),.125)+k(vec2(1.,1.),.125)+k(vec2(-2.,0.),.0625)+k(vec2(2.,0.),.0625)+k(vec2(0.,-2.),.0625)+k(vec2(0.,2.),.0625);gl_FragColor=vec4(s.rgb/s.w,1.);return;}gl_FragColor=vec4(g(vec2(0.))*.25+(g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.125+(g(vec2(-2.,0.))+g(vec2(2.,0.))+g(vec2(0.,-2.))+g(vec2(0.,2.)))*.0625,1.);}`;
-const UPF=`precision highp float;varying vec2 q;uniform sampler2D t,t2;uniform vec2 px;uniform float k;void main(){vec3 s=texture2D(t,q).rgb*.25;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);s+=texture2D(t,q+o*px).rgb*.125+texture2D(t,q+(i<2?vec2(o.y*1.4,0.):vec2(0.,o.y*1.4))*px).rgb*.0625;}gl_FragColor=vec4(texture2D(t2,q).rgb*(1.-k)+s*k,1.);}`;
-const LUMF=`precision highp float;varying vec2 q;uniform sampler2D t;void main(){vec3 c=texture2D(t,q).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(.05);float l=dot(clamp(c,vec3(0.),vec3(6.)),vec3(.2126,.7152,.0722));vec2 d=(q-vec2(.5,.45))*vec2(1.5,1.7);gl_FragColor=vec4(log2(l+.0006)*exp(-dot(d,d)*1.4),exp(-dot(d,d)*1.4),0.,1.);}`;
-const ADAPTF=`precision highp float;uniform sampler2D t,t2;uniform float k;void main(){vec2 l=textureLod(t,vec2(.5),6.).rg;float a=l.x/max(l.y,1e-4),b=texture2D(t2,vec2(.5)).r;if(!(a>-14.&&a<8.))a=-3.;if(!(b>-14.&&b<8.))b=a;gl_FragColor=vec4(mix(b,a,k),0.,0.,1.);}`;
+export const DOWNF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform float thr;vec3 g(vec2 o){vec3 c=texture2D(t,q+o*px).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(0.);c=clamp(c,vec3(0.),vec3(220.));if(thr>0.){float m=max(c.r,max(c.g,c.b));c*=max(0.,m-thr)/max(m,1e-4);}return c;}vec4 k(vec2 o,float w){vec3 c=g(o);w*=thr>0.?1./(1.+max(c.r,max(c.g,c.b))*.08):1.;return vec4(c*w,w);}void main(){if(thr>0.){vec4 s=k(vec2(0.),.25)+k(vec2(-1.,-1.),.125)+k(vec2(1.,-1.),.125)+k(vec2(-1.,1.),.125)+k(vec2(1.,1.),.125)+k(vec2(-2.,0.),.0625)+k(vec2(2.,0.),.0625)+k(vec2(0.,-2.),.0625)+k(vec2(0.,2.),.0625);gl_FragColor=vec4(s.rgb/s.w,1.);return;}gl_FragColor=vec4(g(vec2(0.))*.25+(g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.125+(g(vec2(-2.,0.))+g(vec2(2.,0.))+g(vec2(0.,-2.))+g(vec2(0.,2.)))*.0625,1.);}`;
+export const UPF=`precision highp float;varying vec2 q;uniform sampler2D t,t2;uniform vec2 px;uniform float k;void main(){vec3 s=texture2D(t,q).rgb*.25;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);s+=texture2D(t,q+o*px).rgb*.125+texture2D(t,q+(i<2?vec2(o.y*1.4,0.):vec2(0.,o.y*1.4))*px).rgb*.0625;}gl_FragColor=vec4(texture2D(t2,q).rgb*(1.-k)+s*k,1.);}`;
+export const LUMF=`precision highp float;varying vec2 q;uniform sampler2D t;void main(){vec3 c=texture2D(t,q).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(.05);float l=dot(clamp(c,vec3(0.),vec3(6.)),vec3(.2126,.7152,.0722));vec2 d=(q-vec2(.5,.45))*vec2(1.5,1.7);gl_FragColor=vec4(log2(l+.0006)*exp(-dot(d,d)*1.4),exp(-dot(d,d)*1.4),0.,1.);}`;
+export const ADAPTF=`precision highp float;uniform sampler2D t,t2;uniform float k;void main(){vec2 l=textureLod(t,vec2(.5),6.).rg;float a=l.x/max(l.y,1e-4),b=texture2D(t2,vec2(.5)).r;if(!(a>-14.&&a<8.))a=-3.;if(!(b>-14.&&b<8.))b=a;gl_FragColor=vec4(mix(b,a,k),0.,0.,1.);}`;
 // 3. lens, then sensor
-const LENSF=`precision highp float;varying vec2 q;uniform sampler2D t,gl,ex,nz,sm;uniform vec2 res;uniform float uFr,uGl,uSm,uAuto,uNo,uPu,ev,tm,uVi,uCe,uSo,uSa,uWa;uniform vec4 wob[3];
+export const LENSF=`precision highp float;varying vec2 q;uniform sampler2D t,gl,ex,nz,sm;uniform vec2 res;uniform float uFr,uGl,uSm,uAuto,uNo,uPu,ev,tm,uVi,uCe,uSo,uSa,uWa;uniform vec4 wob[3];
 float h1(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 vec3 at(vec2 s){return texture2D(t,s).rgb;}
 void main(){vec2 as=vec2(res.x/res.y,1.);as/=length(as);vec2 p=(q*2.-1.)*as;
@@ -343,7 +343,7 @@ void main(){vec2 as=vec2(res.x/res.y,1.);as/=length(as);vec2 p=(q*2.-1.)*as;
  vec3 pu=d*d*(3.-2.*d);d=max(vec3(0.),d-.030*uPu)/(1.-.030*uPu);pu=d*d*(3.-2.*d);d=mix(d,pu,.50*uPu);float y=dot(d,vec3(.3,.59,.11));d=mix(vec3(y),d,(1.06+.05*uPu)*uSa);d*=1.+uWa*vec3(.10,.01,-.13);d=d*vec3(.972,.980,.970)+vec3(.013,.016,.015);
  gl_FragColor=vec4(d,1.);}`;
 // 4. what its processor does before it writes the file
-const FILEF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 res;uniform float uSh,uCr,fast,uGr,uGs,uCe,uSo,tm;float h2(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+export const FILEF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 res;uniform float uSh,uCr,fast,uGr,uGs,uCe,uSo,tm;float h2(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y)-.5;}
 void main(){vec2 px=1./res;vec3 c=texture2D(t,q).rgb;float s=max(1.,res.y/1080.);vec3 b=(texture2D(t,q+vec2(px.x,0.)*s*1.3).rgb+texture2D(t,q-vec2(px.x,0.)*s*1.3).rgb+texture2D(t,q+vec2(0.,px.y)*s*1.3).rgb+texture2D(t,q-vec2(0.,px.y)*s*1.3).rgb)*.25;float h=dot(c-b,vec3(.3,.59,.11));
  vec3 lo=textureLod(t,q,2.2).rgb;float B=floor(12.*s);vec2 bq=(floor(gl_FragCoord.xy/B)+.5)*B*px;vec3 bm=textureLod(t,bq,3.6).rgb;float y=dot(lo,vec3(.3,.59,.11)),dk=smoothstep(.34,.06,y),de=length(c-lo);float edge=smoothstep(.10,.22,de);
@@ -351,7 +351,7 @@ void main(){vec2 px=1./res;vec3 c=texture2D(t,q).rgb;float s=max(1.,res.y/1080.)
  float yc=dot(c,vec3(.3,.59,.11)),yl=mix(y,dot(bm,vec3(.3,.59,.11)),.22);float Y=mix(yc,yl,clamp(k*.55,0.,.9));vec3 ch=mix(c-yc,lo-y,clamp(.45*uCr,0.,1.));vec3 o=clamp(vec3(Y)+ch,0.,1.);
  if(uGr>0.){float gs=max(1.,res.y/720.)*(.75+2.6*uGs),t1=floor(fract(tm*.317)*4096.);vec2 g=gl_FragCoord.xy/gs+vec2(h2(vec2(t1,1.)),h2(vec2(t1,2.)))*311.;float a=gn(g)+.55*gn(g*2.03+17.),yy=dot(o,vec3(.3,.59,.11));vec3 cg=vec3(gn(g*.8+51.),gn(g*.8+93.),gn(g*.8+137.));o+=(a+cg*.35)*uGr*.30*(.30+1.1*yy*(1.-yy)*2.)*(1.-.55*smoothstep(.75,1.,yy));}
  gl_FragColor=vec4(clamp(o,0.,1.),1.);}`;
-const PLAINF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform float ev;void main(){vec3 c=texture2D(t,q).rgb*exp2(ev);c=c*(1.+c*.03)/(1.+c*.75);vec3 d=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41667))-.055,step(.0031308,c));gl_FragColor=vec4(clamp(d,0.,1.),1.);}`;
+export const PLAINF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform float ev;void main(){vec3 c=texture2D(t,q).rgb*exp2(ev);c=c*(1.+c*.03)/(1.+c*.75);vec3 d=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41667))-.055,step(.0031308,c));gl_FragColor=vec4(clamp(d,0.,1.),1.);}`;
 
 // ---------- the microphone
 export const micFor=snd=>{const cx=snd?.cx;if(!cx||!snd.out)return null;try{

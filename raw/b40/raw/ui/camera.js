@@ -4,7 +4,7 @@
 'use strict';
 const TABS=[['Lens',['vig','fringe','centre','soft','tilt','high','view','lens','glare','smudge']],['Motion',['blur','edgeblur','shake','neck','turn','wobble']],['Picture',['ev','auto','punch','sat','warm','grain','gsize','noise','sharp','crush']],['Floor',['polish','relief']]];
 const SAY={high:'All the way down sits it just over the steering wheel',tilt:'With the camera low, turn this up to look along the track',centre:'How much of the middle stays perfectly sharp',soft:'How soft it goes by the edge',fringe:'Colours pulling apart towards the edge',vig:'Darker corners',edgeblur:'More blur at the sides than in the middle',auto:'How far the camera brightens dark places',relief:'How rough the floor looks where light catches it'};
-const SPOTS=[['Main straight',12],['Turn 2',66],['Under the deck',222],['Up the ramp',296],['Upper deck',448],['Blue corner',596],['Last bend',690]];
+const SPOTS=(()=>{try{return JSON.parse(localStorage.getItem('raw.clay.track'))==='sc'}catch(e){return false}})()?[40,180,300,430,560,640,760].map((s,i)=>['Spot '+(i+1),s]):[['Main straight',12],['Turn 2',66],['Under the deck',222],['Up the ramp',296],['Upper deck',448],['Blue corner',596],['Last bend',690]];
 const KEY='raw.cam',clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 let D=null,U=null,G=null,START={},el=null,tab=0,spot=0,live=true,own=false,held=null,open=false,onChange=()=>{};

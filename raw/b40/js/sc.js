@@ -28,7 +28,7 @@ import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // rain: wet laps are kept apart from dry ones, and never go on the leaderboard
 const HIRE={...GAME_KART,m:152,L:.95,f:.43,h:.215,tf:.86,tr:.84,kf:24e3,kr:18e3,jk:.28,Iz:20,CdA:.42,mu:1.0,muF:1.18,muR:1.185,save:[.22,75,2.5],slow:[.17,1.0,1.0],brakeMax:760,Iax:6.5,roll:.022,rot:14.5,hold:20,
-  eng:[[0,407],[5,407],[7,383],[9,330],[11,275],[12.5,233],[14,191],[15.2,150],[16.2,88],[17,29],[17.6,0],[60,-60]],gear:4.75};
+  eng:[[0,407],[5,407],[7,383],[9,330],[11,275],[12.5,233],[14,191],[15.2,150],[16.2,88],[17,29],[17.6,0],[60,-60]],gear:4.75};HIRE.mu*=1.09;HIRE.eng=HIRE.eng.map(([v,f])=>[v,f>0?f*1.07:f]);
 const WETLINE='data/wet-sc.json',WET=WX.wanted(),KEEP=WET?'scw.':'raw.sc.',own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?KEEP:'raw.clay.')+k;
 const store={get(k,d){try{const v=localStorage.getItem(own(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(own(k),JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
@@ -232,7 +232,7 @@ let lineBoard=()=>{};
 {let lo=null;world.traverse(o=>{if(!lo&&o.isMesh&&/^lamp/.test(gname(o)))lo=o});if(lo){world.updateMatrixWorld(true);const z=new THREE.Box3().setFromObject(lo).getCenter(new THREE.Vector3()).y,[a,,b]=SC.lamps,gx=(b[0]-a[0])/.9,gy=(b[1]-a[1])/.9,q=T.pos(3),p=T.pos(0),L=Math.hypot(q.x-p.x,q.y-p.y),tx=(q.x-p.x)/L,ty=(q.y-p.y)/L,c=document.createElement('canvas');c.width=768;c.height=400;const x=c.getContext('2d');const paint=top=>{x.fillStyle='#1e2136';x.fillRect(0,0,768,400);x.fillStyle='#14162a';for(const u of[192,384,576])x.fillRect(u-2,0,4,400);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#f3f3fa';x.font='900 58px Archivo,Arial,sans-serif';x.fillText(top?'FASTEST LAP':'CLAY PIGEON',384,72);x.fillStyle='#ffce54';x.font='900 190px Archivo,Arial,sans-serif';x.fillText(top?fmt(top.t/1000):'815 m',384,205);if(top){x.fillStyle='#b48cf5';x.font='900 74px Archivo,Arial,sans-serif';x.fillText(top.n||'',384,340,720)}};paint(null);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=touch?8:16;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.35),new THREE.MeshBasicMaterial({map:t}));m.position.set(a[0]-gx*1.75-tx*.34,z+.005,-(a[1]-gy*1.75-ty*.34));m.rotation.y=Math.atan2(-tx,ty);scene.add(m);lineBoard=q=>{paint(q);t.needsUpdate=true}}}
 const addSeg=s=>{segs.push(s);const n=Math.ceil(Math.hypot(s[2]-s[0],s[3]-s[1])/3)+1,put=new Set();for(let i=0;i<=n;i++)for(const dx of[-2,2])for(const dy of[-2,2])put.add(ck(lerp(s[0],s[2],i/n)+dx,lerp(s[1],s[3],i/n)+dy));for(const k of put)(cell.get(k)||cell.set(k,[]).get(k)).push(s)};
-const side=coastDress({scene,S:J.scene,T,D,touch,gz,grassAt,night:NIGHT,glows:NT.glows,LAMPS});lamps.push(...side.lamps);for(const q of side.segs)addSeg(q);
+const side=coastDress({scene,S:J.scene,T,D,touch,gz,grassAt,night:NIGHT,glows:NT.glows,LAMPS,raw:true});lamps.push(...side.lamps);for(const q of side.segs)addSeg(q);
 for(const p of trees){p.build();side.keep.add(p)}
 // downland on the horizon
 {const seg=140,V=[],I=[],C=[],a=new THREE.Color(NIGHT?'#111a2c':'#5f8450'),b=new THREE.Color(NIGHT?'#252c50':'#7f9f8c');for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2,h=t=>1.2*Math.sin(t*2+1)+.8*Math.sin(t*5+2)+.5*Math.sin(t*9);for(const[r,y,k]of[[430,-45,0],[560,h(t)-5,.35],[760,h(t)+1.5,.75]]){V.push(Math.cos(t)*r,y,Math.sin(t)*r);const q=a.clone().lerp(b,k);C.push(q.r,q.g,q.b)}}
@@ -646,6 +646,10 @@ HC=window.CLAY_HC=await (await import('../raw/outdoor.js')).make({R,scene,cam,me
 window.RAWGAME={track:HERE,start:g=>start(g),pause,resume,home,snd,tilt,pad,gp,full,release:()=>release(R),
  set(k,v){opt[k]=v;store.set(k,v);if(k==='sound')snd.on=v;if(k==='gfx')gfx();if(k==='ctl'||k==='pedal')layout()},
  get state(){return{mode,cnt,lapOn,lapT,valid,best,last,msg:MSG,mph:Math.hypot(K.vx,K.vy)*2.23694,delta:lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null}}};window.RAWBRIDGE.attach(window.RAWGAME);
+{let was=true,V=null,P=null;const drv=q=>{V??=D.lineV.map(v=>v*.97);P??=[...Array(N)].map((_,i)=>T.pos(i,D.line[i]));const s=hint+(1.6+K.vx*.16)/T.ds,i=Math.floor(s)%N,g=s-Math.floor(s),A=P[i],B=P[(i+1)%N],dx=A.x+(B.x-A.x)*g-K.x,dy=A.y+(B.y-A.y)*g-K.y,e=wrapA(Math.atan2(dy,dx)-K.yaw),k=2*Math.sin(e)/Math.hypot(dx,dy),d=k*K.P.L*1.35+.02*(k*K.vx-K.r),er=V[Math.floor(hint+K.vx*.05/T.ds)%N]-K.vx;q.steer=clamp(d/K.P.steerMax,-1,1);q.thr=er>0?1:er>-.25?.5:0;q.brk=er<-.35?Math.min(1,(-er-.35)*1.5):0;lapOn=false;valid=false;lapT=0};drv.demo=true;
+ const put=s=>{const i=((s%N)+N)%N,p=T.pos(i,D.line[i]);K.reset(p.x,p.y,T.heading(i),D.lineV[i]*.95);hint=i;acc=0;snapCam=true},hold=f=>{window.CLAY.hold=f;if(HC)HC.still=f};let tm=0;
+ window.RAWGAME.demo={on(s){was=snd.on;start(false);snd.on=false;cnt=0;auto=drv;hold(false);put(s)},off(){clearTimeout(tm);hold(false);auto=null;home();snd.on=was},freeze(f){clearTimeout(tm);hold(f)},still(f){if(HC)HC.still=f},
+  jump(s,f){clearTimeout(tm);hold(false);put(s-14);if(f)tm=setTimeout(()=>hold(true),900)}}}
 RAWGAME.lap={set(g){MLAP=g},at(i,lead){clock=(MLAP||Gh).t[Math.round(i)%N]-lead},st:MST};
 requestAnimationFrame(frame);{let n=0;const w=()=>++n<5?requestAnimationFrame(w):lift();w()}
 // for tests only: publish_web.py cuts everything between the two marks out of the public copy

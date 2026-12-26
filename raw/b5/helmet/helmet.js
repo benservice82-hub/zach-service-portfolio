@@ -2,11 +2,11 @@
 // Only loaded when that view is chosen. It takes over the materials, the light, the camera and the picture; the driving and the timing are not touched.
 import * as THREE from 'three';
 import {LOOKS,outside,shots} from '../raw/rig.js';
-import {COCKV,cockF} from '../raw/cockpit.js';
+import {cockpit,COCKV,cockF} from '../raw/cockpit.js';
 const D='helmet/',V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
 // every effect has a dial. Press G (or tap with three fingers) to see them
 export const DIAL={ // name, where it starts, lowest, highest
- view:['Lens width',1,.7,1.3],lens:['Fisheye bend',1,0,1.5],vig:['Vignette',.55,0,1],fringe:['Colour fringing',.45,0,1],centre:['Sharp middle',.30,0,.9],soft:['Soft edges',.38,0,1],glare:['Lamp glare',1,0,4],smudge:['Smudges on the lens',1,0,5],
+ tilt:['Camera tilt',.085,-.15,.30],high:['Camera height',0,-.10,.15],view:['Lens width',1,.7,1.3],lens:['Fisheye bend',1,0,1.5],vig:['Vignette',.55,0,1],fringe:['Colour fringing',.45,0,1],centre:['Sharp middle',.30,0,.9],soft:['Soft edges',.38,0,1],glare:['Lamp glare',1,0,4],smudge:['Smudges on the lens',1,0,5],
  blur:['Motion blur',1,0,3],edgeblur:['Extra blur at the edges',.45,0,1],shake:['Vibration',1,0,3],neck:['Head movement',1,0,2.5],turn:['Looking into corners',1,0,2],wobble:['Rolling shutter',1,0,5],
  ev:['Exposure',-.35,-2,2],auto:['Auto exposure',1,0,1],punch:['Contrast',1,0,2.5],sat:['Colour',1,0,2],warm:['Warmth',0,-1,1],grain:['Film grain',.22,0,1],gsize:['Grain size',.30,0,1],noise:['Noise in the shadows',1,0,5],sharp:['Sharpening',1,0,4],crush:['Video compression',1,0,5],
  polish:['Floor shine',1,.2,2],relief:['Floor bumps',1,0,2]};
@@ -325,8 +325,8 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     cam.updateMatrixWorld();mcam.projectionMatrix.copy(cam.projectionMatrix);mcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mcam.matrixWorld.multiplyMatrices(RM,cam.matrixWorld);mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();mcam.near=cam.near;mcam.far=cam.far;
     G.uPass.value=1;const f=fl.visible,pv=ply.visible;fl.visible=false;ply.visible=by<1.8;const mk=marks?.visible;if(marks)marks.visible=false;R.setRenderTarget(refl);R.render(scene,mcam);fl.visible=f;ply.visible=pv;if(marks)marks.visible=mk;G.uPass.value=0};
   // the old kart still throws the shadow; what he sees is the new one
-  const oldk=me.children.slice();
-  Hc.scene=()=>{if(out?.on){for(const o of oldk)o.visible=false;out.visible=true;out.userData.pose(clamp(K.steer*2.6,-1.7,1.7),K.steer,Math.hypot(K.vx,K.vy)*Hc.ldt/.121,clamp(K.steer*.8,-.35,.35));scene_();for(const o of oldk)o.visible=true;out.visible=false}else scene_()};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
+  const oldk=me.children.slice(),ck=Hc.oldkart?null:await cockpit({kart:low?'bmkart_lo':'bmkart',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(ck)ck.visible=false;Hc.ck=ck;
+  Hc.scene=()=>{if(out?.on){for(const o of oldk)o.visible=false;out.visible=true;out.userData.pose(clamp(K.steer*2.6,-1.7,1.7),K.steer,Math.hypot(K.vx,K.vy)*Hc.ldt/.121,clamp(K.steer*.8,-.35,.35));scene_();for(const o of oldk)o.visible=true;out.visible=false}else if(ck&&Hc.follow){for(const o of oldk)o.visible=false;ck.visible=true;ck.userData.pose(1.35*Math.tanh(K.steer*2.3/1.35),K.steer,S.run&&!Hc.still?Math.hypot(K.vx,K.vy)*Hc.ldt/.121:0);scene_();for(const o of oldk)o.visible=true;ck.visible=false}else scene_()};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
   const scene_=()=>{G.uPass.value=0;R.setRenderTarget(main);R.render(scene,cam);R.setRenderTarget(null)};
   // ---------- the picture
   const FS=new THREE.Scene(),FC=new THREE.OrthographicCamera(-1,1,1,-1,0,1),FQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2));FQ.frustumCulled=false;FS.add(FQ);
@@ -338,14 +338,17 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     mbT?.dispose();ldr?.dispose();[...chain,...ups].forEach(t=>t.dispose());mbT=rt(W,Hh);ldr=new THREE.WebGLRenderTarget(w0,h0,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});chain=[];ups=[];let a=W>>2,b=Hh>>2;for(let i=0;i<(low?5:6);i++){chain.push(rt(Math.max(2,a),Math.max(2,b)));ups.push(rt(Math.max(2,a),Math.max(2,b)));a>>=1;b>>=1}
     mS.uniforms.res.value.set(w0,h0);mF.uniforms.res.value.set(w0,h0)};
   // ---------- the helmet
-  const S={y:0,p:0,r:0,x:0,py:0,vy:0,vp:0,vr:0,vx:0,vpy:0,look:0,t:0,j:0,dt:.016,run:false},q0=new THREE.Quaternion(),e0=new THREE.Euler(0,0,0,'YXZ'),pPV=new THREE.Matrix4(),nPV=new THREE.Matrix4(),box=new THREE.Box3();
+  const S={y:0,p:0,r:0,x:0,py:0,vy:0,vp:0,vr:0,vx:0,vpy:0,look:0,t:0,j:0,dt:.016,run:false},q0=new THREE.Quaternion(),e0=new THREE.Euler(0,0,0,'YXZ'),pPV=new THREE.Matrix4(),nPV=new THREE.Matrix4(),mvT=new THREE.Matrix4(),box=new THREE.Box3();
   const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:lerp(box.min.x,box.max.x,.90),y:box.max.y+.03,box:box.clone()}})();Hc.mount=mount;
   Hc.pitch=-.42;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]];
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),spring=(k,to,f,z,dt)=>{const w=f*6.283,a=w*w*(to-S[k])-2*z*w*S['v'+k];S['v'+k]=clamp(S['v'+k]+a*dt,-9,9);S[k]+=S['v'+k]*dt};S.vlook=0;
   // a shot from anywhere else: Hc.shot is one of rig.js's, Hc.show(true) puts the whole kart in the picture
   const so={pos:new V3(),look:new V3(),fov:60,roll:0};Hc.shot=null;
   const shotCam=(dt,run)=>{S.run=run;S.dt=dt;S.t+=dt;S.j=0;S.on=false;const s=Hc.shot;s.t=(s.t??-dt)+dt;s.step(s.t,dt,so);Hc.follow=true;cam.position.copy(so.pos);cam.up.set(0,1,0);cam.lookAt(so.look);cam.rotateZ(so.roll);const as=SWH(),hw=Math.tan(so.fov/114.592);cam.clearViewOffset();cam.fov=2*Math.atan(hw/as)*57.2958;cam.aspect=as;cam.near=.1;cam.far=90;cam.updateProjectionMatrix();cam.updateMatrixWorld();S.th=Math.atan(hw*Math.hypot(1,1/as));mS.uniforms.tn.value.set(hw,hw/as)};
-  Hc.cam=(dt,run,f)=>{if(Hc.still)return;if(Hc.shot)return shotCam(dt,run);S.run=run;S.dt=dt;S.on=f.on;S.kick=f.jolt+f.shake*3;const h=opt&&P;if(!run){Hc.follow=false;return}P.driver.visible=true;P.arms.visible=P.steer.visible=true;P.head.visible=false;Hc.follow=true;
+  // the picture is being held for tuning: same moment, but the lens, tilt and height sliders still count
+  const aim=()=>{const am=0;me.updateMatrixWorld(true);cam.position.set(mount.x+S.x,mount.y+DIAL.high[1]-Math.abs(S.p)*.05,-S.py).applyMatrix4(me.matrixWorld);me.matrixWorld.decompose(vv,q0,vb_);cam.quaternion.copy(q0).multiply(q1.setFromEuler(e0.set(0,-Math.PI/2,0))).multiply(q1.setFromEuler(e0.set(Hc.pitch+DIAL.tilt[1]+(SWH()>1.95?.04:0)+S.p,S.look,-S.r-S.look*.16)));lensOn()};
+  const lensOn=()=>{const th=1.16*DIAL.view[1],as=SWH();S.th=th;const H2=Math.tan(th)/Math.hypot(as,1);cam.clearViewOffset();cam.fov=2*Math.atan(H2)*57.2958;cam.aspect=as;cam.near=.03;cam.far=90;cam.updateProjectionMatrix();cam.updateMatrixWorld();mS.uniforms.tn.value.set(H2*as,H2)};
+  Hc.cam=(dt,run,f)=>{if(Hc.still){if(!Hc.shot&&run)aim();return}if(Hc.shot)return shotCam(dt,run);S.run=run;S.dt=dt;S.on=f.on;S.kick=f.jolt+f.shake*3;const h=opt&&P;if(!run){Hc.follow=false;return}P.driver.visible=true;P.arms.visible=P.steer.visible=true;P.head.visible=false;Hc.follow=true;
     const live=calm?0:1,nk=DIAL.neck[1]*live,v=f.v,yaw=K.yaw,s=me.userData;
     // eyes go to where he will be in about half a second, so the head is round before the kart is
     const near=T.find(K.x,K.y,Hc.hint).i;Hc.hint=near;const a=T.pos(near+(2.5+v*.42)/T.ds,0),want=v>1.5&&!K.rev?clamp(wrap(Math.atan2(a.y-K.y,a.x-K.x)-yaw),-.62,.62)*.62:0;
@@ -354,10 +357,10 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     // no springs on a kart: what the wheels feel arrives at once, and small
     S.t+=dt;const sh=DIAL.shake[1]*live,q=clamp(v/13,0,1.1),am=sh*(.10+q*.55+f.rough*2.2+Math.min(1.4,f.jolt*.9)+f.shake*2.2)*(v>.4?1:.12),t=S.t;S.j=am;
     const N=w=>Math.sin(t*w)*.5+Math.sin(t*w*1.618+1.7)*.32+Math.sin(t*w*2.71+.4)*.18,kick=(f.jolt*.0032+f.shake*.010)*sh*(Math.random()-.35);
-    me.updateMatrixWorld(true);const X=mount.x+S.x,Y=mount.y-Math.abs(S.p)*.05+am*.0011*N(171)+kick,Z=-S.py+am*.0007*N(139);cam.position.set(X,Y,Z).applyMatrix4(me.matrixWorld);
+    me.updateMatrixWorld(true);const X=mount.x+S.x,Y=mount.y+DIAL.high[1]-Math.abs(S.p)*.05+am*.0011*N(171)+kick,Z=-S.py+am*.0007*N(139);cam.position.set(X,Y,Z).applyMatrix4(me.matrixWorld);
     e0.set(0,0,0);me.matrixWorld.decompose(vv,q0,vb_);cam.quaternion.copy(q0);cam.quaternion.multiply(q1.setFromEuler(e0.set(0,-Math.PI/2,0)));
-    e0.set(Hc.pitch+(SWH()>1.95?.07:0)+S.p+am*.0011*N(197)+kick*1.4,S.look+am*.0007*N(163),-S.r+am*.0009*N(149)-S.look*.16);cam.quaternion.multiply(q1.setFromEuler(e0));
-    const th=1.16*DIAL.view[1],as=SWH();S.th=th;const H2=Math.tan(th)/Math.hypot(as,1);cam.clearViewOffset();cam.fov=2*Math.atan(H2)*57.2958;cam.aspect=as;cam.near=.03;cam.far=90;cam.updateProjectionMatrix();cam.updateMatrixWorld();mS.uniforms.tn.value.set(H2*as,H2)};
+    e0.set(Hc.pitch+DIAL.tilt[1]+(SWH()>1.95?.04:0)+S.p+am*.0011*N(197)+kick*1.4,S.look+am*.0007*N(163),-S.r+am*.0009*N(149)-S.look*.16);cam.quaternion.multiply(q1.setFromEuler(e0));
+    lensOn()};
   const q1=new THREE.Quaternion(),vb_=new V3(),SWH=()=>w0/h0;
   // it finds a size of picture this machine can keep up with. Phones draw every other frame: thirty a second, but evenly
   const pace={odd:false,dt:0,sum:0,n:0,cuts:0,t:0};let last=[0,0,1];
@@ -366,6 +369,7 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     Hc.ldt=dt;Hc.light();Hc.streaks();Hc.around();Hc.mirror();Hc.scene();
     if(Hc.plain){mP.uniforms.t.value=Hc.dbg?refl.texture:main.texture;mP.uniforms.ev.value=Hc.pev??1.2;pass(mP,null);return}
     const c=k=>DIAL[k][1],still=calm?0:1;nPV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);let src=main.texture;
+    if(Hc.still&&Hc.mv){pPV.copy(cam.projectionMatrix).multiply(mvT.multiplyMatrices(Hc.mv,cam.matrixWorld).invert())}else{Hc.mv??=new THREE.Matrix4();if(Hc.pw)Hc.mv.copy(cam.matrixWorld).invert().premultiply(Hc.pw);Hc.pw??=new THREE.Matrix4();Hc.pw.copy(cam.matrixWorld)}
     if(aFirst){pPV.copy(nPV)}
     {const Q=mB.uniforms;Q.t.value=main.texture;Q.iv.value.copy(nPV).invert();Q.pv.value.copy(pPV);Q.cp.value.setFromMatrixPosition(cam.matrixWorld);const sl=Hc.shot?LOOKS[Hc.shot.kind].hall:null;Hc.sl=sl;if(!Hc.still)Hc.bdt=dt;Q.uEd.value=c('edgeblur');Q.amt.value=Hc.cut?0:c('blur')*still*clamp((sl?sl.blur:.0100)/Math.max(Hc.bdt??dt,.004),0,1.4);if(c('blur')>0&&still){pass(mB,mbT);src=mbT.texture}}if(!Hc.still){pPV.copy(nPV);Hc.cut=false}else S.t+=dt;
     let s=src,sw=W,sh=Hh;for(const[i,t]of chain.entries()){mD.uniforms.t.value=s;mD.uniforms.px.value.set(1/sw,1/sh);mD.uniforms.thr.value=i?0:.9;pass(mD,t);s=t.texture;sw=t.width;sh=t.height}

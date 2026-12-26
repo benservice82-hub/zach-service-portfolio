@@ -78,7 +78,7 @@
 #raw-ui [data-screen=title]{display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(18px,4.5cqh,52px)}
 #raw-ui h1 span{display:block}
 #raw-ui .series{font:600 clamp(24px,min(3.4cqw,6cqh),52px)/1 var(--display);font-stretch:125%}
-#raw-ui .edition{font:900 clamp(96px,min(17cqw,31cqh),300px)/.8 var(--display);font-stretch:125%;letter-spacing:-.015em;margin:clamp(6px,1.4cqh,16px) 0 0 -.04em}
+#raw-ui .edition{font:900 clamp(72px,min(12.5cqw,27cqh),240px)/.8 var(--display);font-stretch:125%;letter-spacing:-.015em;margin:clamp(6px,1.4cqh,16px) 0 0 -.04em}
 #raw-ui [data-screen=title] .menu .btn:not(.primary){padding:0 28px}
 #raw-ui [data-screen=title] .menu .btn:not(.primary)::after{left:28px;right:28px}
 
@@ -270,7 +270,7 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 /* ---------- phone held sideways ---------- */
 @container (max-height:520px){
   #raw-ui{--st:max(12px,env(safe-area-inset-top,0px));--sb:max(12px,env(safe-area-inset-bottom,0px));--sl:max(24px,env(safe-area-inset-left,0px));--sr:max(24px,env(safe-area-inset-right,0px));font-size:15px}
-  #raw-ui .edition{font-size:clamp(80px,34cqh,160px)}
+  #raw-ui .edition{font-size:clamp(64px,min(13cqw,28cqh),132px)}
   #raw-ui [data-screen=title]{gap:18px}
   #raw-ui .btn{min-height:46px}
   #raw-ui h2{font-size:30px}

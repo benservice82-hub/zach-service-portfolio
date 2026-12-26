@@ -27,13 +27,21 @@ export async function cockpit({kart,me,mat,low}){
   const n=k=>root.getObjectByName(k),steer=n('steer'),fl=n('wheel_fl'),fr=n('wheel_fr'),q0=steer.quaternion.clone(),hub=steer.position.clone(),lcd=n('dash_lcd'),gl=n('glove_l'),gr=n('glove_r'),gq=gl.quaternion.clone(),old=gl.position.clone();
   // each kart has its own wheel; the hands go with it, and are set in or out to meet its rim
   const Z=new V3(0,0,1),UP=new V3(0,.4,0),dx=kart==='race'?0:.005,gi=gq.clone().invert(),qz=new Q4(),qw=new Q4(),qt=new Q4();
-  const arms=['l','r'].map((s,k)=>{const a={S:n('shoulder_'+s),E:n('elbow_'+s),W:n('wrist_'+s),g:k?gr:gl,sh:new V3(k?-dx:dx,0,0)};a.S0=a.S.position.clone();a.E0=a.S0.clone().add(a.E.position);a.W0=a.E0.clone().add(a.W.position);a.l1=a.E.position.length();a.l2=a.W.position.length();a.ws=a.W0.clone().sub(old).applyQuaternion(gi).add(a.sh);a.F0=a.E0.clone().sub(a.W0).normalize();a.up=a.E0.clone().sub(a.S0).normalize();a.fo=a.W0.clone().sub(a.E0);a.y0=hub.y+a.ws.clone().applyQuaternion(q0).y;return a});
-  const W=new V3(),E_=new V3(),S_=new V3(),d=new V3(),v=new V3(),u=new V3(),qs=new Q4(),qe=new Q4(),spin={v:0};
+  const arms=['l','r'].map((s,k)=>{const a={S:n('shoulder_'+s),E:n('elbow_'+s),W:n('wrist_'+s),g:k?gr:gl,sh:new V3(k?-dx:dx,0,0)};a.S0=a.S.position.clone();a.E0=a.S0.clone().add(a.E.position);a.W0=a.E0.clone().add(a.W.position);a.l1=a.E.position.length();a.l2=a.W.position.length();a.ws=a.W0.clone().sub(old).applyQuaternion(gi).add(a.sh);a.F0=a.E0.clone().sub(a.W0).normalize();a.up=a.E0.clone().sub(a.S0).normalize();a.fo=a.W0.clone().sub(a.E0);a.grip=new V3(k?.130:-.130,-.004,0);a.y0=hub.y+a.ws.clone().applyQuaternion(q0).y;return a});
+  const qt2=new Q4(),W=new V3(),E_=new V3(),S_=new V3(),d=new V3(),v=new V3(),u=new V3(),qs=new Q4(),qe=new Q4(),spin={v:0};
   // turn: angle of the wheel, positive to the left. lock: angle of the front wheels. The elbow hangs low, the shoulder is out of the picture and gives
-  root.userData.pose=(turn,lock,roll)=>{qz.setFromAxisAngle(Z,turn);qt.copy(q0).multiply(qz);steer.quaternion.copy(qt);qw.copy(qt).multiply(gi);
-    for(const a of arms){a.g.quaternion.copy(qt);a.g.position.copy(a.sh).applyQuaternion(qt).add(hub);W.copy(a.ws).applyQuaternion(qt).add(hub);const drop=Math.max(0,a.y0-W.y)/.1;
-      d.copy(a.E0).sub(W).normalize().multiplyScalar(.65).addScaledVector(v.copy(a.F0).applyQuaternion(qw),.35).addScaledVector(UP,drop).normalize();E_.copy(W).addScaledVector(d,a.l2);S_.copy(a.S0).sub(E_).normalize().multiplyScalar(a.l1).add(E_);
-      a.S.position.copy(S_);qs.setFromUnitVectors(a.up,v.copy(E_).sub(S_).normalize());a.S.quaternion.copy(qs);u.copy(a.fo).applyQuaternion(qs).normalize();qe.setFromUnitVectors(u,v.copy(W).sub(E_).normalize()).multiply(qs);a.E.quaternion.copy(qs).invert().multiply(qe);a.W.quaternion.copy(qe).invert().multiply(qw)}
+  const soft=(a,m)=>m*Math.tanh(a/m),nat=new V3(),qg=new Q4(),ax=new V3();
+  root.userData.pose=(turn,lock,roll)=>{qz.setFromAxisAngle(Z,turn);qt.copy(q0).multiply(qz);steer.quaternion.copy(qt);const ease=turn-soft(turn,.95);
+    for(const a of arms){
+      // the palm stays where it is on the rim; the hand leans back a little against the turn
+      qg.copy(q0).multiply(qz.setFromAxisAngle(Z,turn-ease));qw.copy(qg).multiply(gi);W.copy(a.grip).applyQuaternion(qt).add(hub);a.g.quaternion.copy(qg);a.g.position.copy(a.sh).sub(a.grip).applyQuaternion(qg).add(W);W.copy(a.ws).sub(a.grip).applyQuaternion(qg).add(u.copy(a.grip).applyQuaternion(qt).add(hub));
+      const drop=Math.max(0,a.y0-W.y)/.1;nat.copy(a.F0).applyQuaternion(qw);d.copy(a.E0).sub(W).normalize().addScaledVector(UP,drop*.6).normalize();
+      const an=Math.acos(Math.max(-1,Math.min(1,d.dot(nat)))),to=soft(an,.50);if(an>1e-3){ax.crossVectors(nat,d).normalize();d.copy(nat).applyAxisAngle(ax,to)}
+      E_.copy(W).addScaledVector(d,a.l2);S_.copy(a.S0).sub(E_).normalize().multiplyScalar(a.l1).add(E_);
+      a.S.position.copy(S_);qs.setFromUnitVectors(a.up,v.copy(E_).sub(S_).normalize());a.S.quaternion.copy(qs);u.copy(a.fo).applyQuaternion(qs).normalize();qe.setFromUnitVectors(u,v.copy(W).sub(E_).normalize()).multiply(qs);
+      // the forearm rolls with the hand, as it does in life, so the sleeve does not wring at the cuff
+      {const f=v;qt2.copy(qe).invert().multiply(qw);const s=u.copy(a.fo).normalize(),w=qt2.x*s.x+qt2.y*s.y+qt2.z*s.z,r=2*Math.atan2(w,qt2.w);const rr=Math.atan2(Math.sin(r),Math.cos(r))*.65;qe.multiply(qt2.setFromAxisAngle(s,rr))}
+      a.E.quaternion.copy(qs).invert().multiply(qe);a.W.quaternion.copy(qe).invert().multiply(qw)}
     spin.v-=roll;for(const w of[fl,fr])w.rotation.set(0,lock,spin.v,'YXZ')};
   root.userData.lcd=lcd;root.userData.leds=n('dash_leds');root.userData.pose(0,0,0);me.add(root);return root}
 // the live screen on the race kart's dash

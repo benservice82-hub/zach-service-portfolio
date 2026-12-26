@@ -26,7 +26,7 @@
 */
 (()=>{
 'use strict';
-const NAME={series:'Kart Attack',edition:'RAW'};            // working title: change it here and nowhere else
+const NAME={name:'KARTEL',sub:'Homeland'};            // working title: change it here and nowhere else
 const TRACKS=[
   {id:'cp',name:'Clay Pigeon',place:'Dorset, outdoor',sky:'Grey sky',kart:'Race kart'},
   {id:'bm',name:'TeamSport Bournemouth',place:'Indoor circuit',sky:'Indoors, floodlit hall',kart:'Hire kart'},
@@ -79,7 +79,7 @@ const markup=()=>`
 </div>
 
 <section class="screen" data-screen="title" aria-labelledby="ui-name" hidden>
-  <div class="lockup"><h1 id="ui-name"><span class="series">${esc(NAME.series)}</span> <span class="edition">${esc(NAME.edition)}</span></h1></div>
+  <div class="lockup"><h1 id="ui-name"><span class="edition">${esc(NAME.name)}</span> <span class="series">${esc(NAME.sub)}</span></h1></div>
   <nav class="menu row" aria-label="Main menu">${btn('tracks','Drive','primary')}${btn('settings','Settings')}${window.RAWCAM?btn('camera','Camera'):''}<!-- the leaderboard button goes here --></nav>
   <div class="lastout"><div class="lo-map"></div><p class="lo-name"></p><p class="lo-best"></p></div>
 </section>
@@ -352,7 +352,7 @@ function setVideo(url){if(!root)mount();const v=$('.backdrop video');v.hidden=tr
 function mount(el=document.body){
   if(root)return api;
   root=document.createElement('div');root.id='raw-ui';root.innerHTML=markup();el.appendChild(root);$=s=>root.querySelector(s);
-  document.title=`${NAME.series}: ${NAME.edition}`;
+  document.title=`${NAME.name}: ${NAME.sub}`;
   root.addEventListener('click',onClick);addEventListener('keydown',onKey);
   // focus rings only for people using keys: a tap or a click puts them away
   addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow')||e.key==='Enter'||e.key==='Escape')root.classList.add('kb')},{capture:true});
@@ -366,7 +366,7 @@ function mount(el=document.body){
   bindTouch();layoutPads();
   return api;
 }
-const api={name:`${NAME.series}: ${NAME.edition}`,mount,show,hud,on,off,setVideo,
+const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,
   setTilt(ok){tiltOk=!!ok;if(root){layoutPads();if(screen==='settings')drawSettings()}},
   get screen(){return screen},
   setPointMap(f){pt=f},

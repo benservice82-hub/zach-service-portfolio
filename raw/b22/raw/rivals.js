@@ -138,20 +138,25 @@ export function multiplayer({THREE,scene,cam,kit,lamps,low,snd,track,nick,game,g
   let net=null,joining=false,rivals=null,at=0,loader=null,off=0;const sound=motor(snd);
   const load=u=>(loader??=import('../lib/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader())).then(l=>l.loadAsync(u));
   // the wheel's messages about the others. Closing on somebody: the overtake call. Somebody standing still on the road ahead: yellow, then green once you are clear
-  let since=0,call=0,yellow=false,still=0;
-  function flags(list,at){const G=window.RAWGAME,me=game.getState();if(!G?.alert||!me||!(me.vx>3)){since=0;return}
-    const c=Math.cos(me.yaw),s=Math.sin(me.yaw);let chase=false,stop=false;
-    for(const o of list){if((o.fade??1)<.5)continue;const dx=o.x-me.x,dy=o.y-me.y,f=dx*c+dy*s,l=Math.abs(dy*c-dx*s),v=Math.hypot(o.vx,o.vy),dz=Math.abs(o.z-me.z);if(dz>1)continue;if(f>1&&f<7.5&&l<2.4&&v>2)chase=true;if(f>2&&f<24&&l<4.5&&v<.7&&o.lapOn)stop=true}
-    if(stop){if(!still)still=at;if(!yellow&&at-still>900){yellow=true;G.alert('YELLOW\nFLAG','#f4ec38','#1c1c14')}}else{still=0;if(yellow){yellow=false;G.alert('GREEN\nFLAG','#3fdc6a')}}
-    if(chase&&!yellow){if(!since)since=at;if(at-since>1100&&at-call>18000){call=at;G.alert('DRIVER\nAHEAD','#2f8ff0','#fff',1700)}}else since=0}
-  const out=()=>{net?.leave();net=null;rivals?.clear();sound(null)};
+  let since=0,call=0,yellow=false;const moved=new Map(),stopAt=new Map();
+  function flags(list,at){const G=window.RAWGAME,me=game.getState();if(!G?.alert||!me)return;
+    // a kart that was driving and now stands on the track: yellow for everybody, green when it is away again. Yours counts too while others are out with you
+    const live=new Set(),who=[];for(const o of list)if((o.fade??1)>=.5)who.push([o.slot,Math.hypot(o.vx,o.vy),900]);if(who.length)who.push(['me',Math.hypot(me.vx||0,me.vy||0),1500]);
+    let stopped=false;for(const[k,v,ms]of who){live.add(k);if(v>3)moved.set(k,1);if(moved.get(k)&&v<.7&&!stopAt.has(k))stopAt.set(k,at);else if(v>1.6)stopAt.delete(k);if(stopAt.has(k)&&at-stopAt.get(k)>ms)stopped=true}
+    for(const k of[...moved.keys(),...stopAt.keys()])if(!live.has(k)){moved.delete(k);stopAt.delete(k)}
+    if(stopped&&!yellow){yellow=true;G.alert('YELLOW\nFLAG','#f4ec38','#1c1c14',2600,1e9)}else if(!stopped&&yellow){yellow=false;G.alert('GREEN\nFLAG','#3fdc6a')}
+    // closing on somebody: the wheel says so, now and then
+    let chase=false;if(me.vx>3&&!yellow){const c=Math.cos(me.yaw),s=Math.sin(me.yaw);for(const o of list){if((o.fade??1)<.5||Math.abs(o.z-me.z)>1)continue;const dx=o.x-me.x,dy=o.y-me.y,f=dx*c+dy*s,l=Math.abs(dy*c-dx*s);if(f>1&&f<7.5&&l<2.4&&Math.hypot(o.vx,o.vy)>2)chase=true}}
+    if(chase){if(!since)since=at;if(at-since>1100&&at-call>18000){call=at;G.alert('DRIVER\nAHEAD','#2f8ff0','#fff',1700)}}else since=0}
+  const flagsOff=()=>{moved.clear();stopAt.clear();yellow=false;since=0};
+  const out=()=>{flagsOff();net?.leave();net=null;rivals?.clear();sound(null)};
   // the state is stamped with the frame it was read in, not the moment it is sent
   const getState=()=>{const s=game.getState();if(s&&at&&performance.now()-at<250)s.at=at;return s};
   // the frame loop stops in a hidden tab, so what ends a race is also watched from outside it
   setInterval(()=>{if(net&&!game.active())out()},1000);
   return{get net(){return net},get rivals(){return rivals},
     step(dt){try{at=performance.now();const want=game.active();
-      if(want&&!net&&!joining&&at>off){joining=true;joinTrack({track,nick:nick(),getState}).then(n=>{net=n;for(const[k,on]of[['join',true],['leave',false]])n.on(k,o=>{try{window.RawUI?.driver({name:o.nick,on})}catch(e){}});if(!game.active())out()}).catch(()=>{off=performance.now()+30000}).finally(()=>{joining=false})}
+      if(want&&!net&&!joining&&at>off){joining=true;joinTrack({track,nick:nick(),getState}).then(n=>{net=n;for(const[k,on]of[['join',true],['leave',false]])n.on(k,o=>{try{window.RawUI?.driver({name:o.nick,on});window.RAWGAME?.chime?.()}catch(e){}});if(!game.active())out()}).catch(()=>{off=performance.now()+30000}).finally(()=>{joining=false})}
       else if(!want&&net)out();
       if(!net)return;net.setNick(nick());const list=net.others(at);
       if(list.length||rivals?.size){rivals??=makeRivals({scene,THREE,load,low,kit,lamps,groundAt});rivals.update(list,cam,dt)}

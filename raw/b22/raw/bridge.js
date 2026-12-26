@@ -224,7 +224,7 @@ window.RAWBRIDGE={
     const sectors=secs.length>=3?[secs[0],secs[1]-secs[0],time-secs[1]]:[];
     laps.push({time,sectors,valid});
     if(U.screen!=='race')return;
-    const isBest=valid&&(prev==null||time<prev);if(isBest)G.alert?.(prev==null?'GREAT\nLAP':'FASTEST\nLAP',prev==null?'#3fdc6a':'#a63ff0',prev==null?'#10231a':'#fff',2600);
+    const isBest=valid&&(prev==null||time<prev);{const sp=laps.slice(0,-1).reduce((m,l)=>l.valid?Math.min(m,l.time):m,Infinity);if(valid&&time<sp)G.alert?.(isBest?'FASTEST\nLAP':'BEST\nLAP',isBest?'#a63ff0':'#3fdc6a',isBest?'#fff':'#10231a',2600)}
     U.show('lap',{lap:laps.length,time,valid,isBest,best:isBest?time:prev,delta:prev==null?null:time-prev,
       sectors:sectors.map((x,i)=>({time:x,state:!sb||x<sb[i]-1e-6?'best':ref&&x<ref[i]?'faster':'slower'}))});
   },

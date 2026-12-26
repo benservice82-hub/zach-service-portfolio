@@ -103,7 +103,7 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
   const to=(p,v,t,k)=>{if(Number.isFinite(v))p.setTargetAtTime(v,t,k)};
   function knock(t,a){const s=cx.createBufferSource(),g=cx.createGain();s.buffer=N.kn[rnd()*N.kn.length|0];s.playbackRate.value=.8+rnd()*.5;g.gain.value=clamp(a,0,.3);s.connect(g);g.connect(N.bus);s.start(t)}
   // one bang from the exhaust, dry and thrown round the building
-  function pop(t,kind,a){const i=(kind===0?0:kind===1?4:8)+(rnd()*(kind===2?3:4)|0),s=cx.createBufferSource(),g=cx.createGain(),e=cx.createGain();s.buffer=N.pb[i];s.playbackRate.value=kind===2?.80+rnd()*.30:.85+rnd()*.35;g.gain.value=a;e.gain.value=[.3,.55,.85][kind];s.connect(g);g.connect(N.pg);if(kind===2){const q=N.lv.gain;q.setTargetAtTime(.30,t,.004);q.setTargetAtTime(.78,t+.10,.09)}g.connect(e);e.connect(N.cv);s.start(t)}
+  function pop(t,kind,a){const i=(kind===0?0:kind===1?4:8)+(rnd()*(kind===2?3:4)|0),s=cx.createBufferSource(),g=cx.createGain(),e=cx.createGain();s.buffer=N.pb[i];s.playbackRate.value=kind===2?.80+rnd()*.30:.85+rnd()*.35;g.gain.value=a;e.gain.value=.45;s.connect(g);g.connect(N.pg);g.connect(e);e.connect(N.cv);s.start(t)}
   function drive(rpm,thr,slip,v,rough,live,x={}){
     if(!snd.cx)return;if(!N||cx!==snd.cx)build();const t=cx.currentTime,dt=clamp(t-(last??t),0,.1);last=t;x=x||{};
     rpm=clamp(num(rpm,1900),0,9000);thr=clamp(num(thr),0,1);slip=clamp(num(slip),0,3);v=clamp(Math.abs(num(v)),0,45);rough=clamp(num(rough),0,1);
@@ -124,10 +124,11 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     const F=Hm.f;let j=0;while(j<F.length-2&&f>F[j+1])j++;const m=clamp((f-F[j])/(F[j+1]-F[j]),0,1),on=clamp(s.T*1.1,0,1);
     N.layers.forEach((K,k)=>{to(K.g.gain,Math.sin((k?1-on:on)*Math.PI/2),t,.025);K.L.forEach((l,i)=>{to(l.g.gain,i===j?Math.cos(m*Math.PI/2):i===j+1?Math.sin(m*Math.PI/2):0,t,.03);to(l.s.playbackRate,clamp(f/l.f,.55,1.6),t,.02)})});
     const idle=clamp((f-17)/9,0,1);to(N.eg.gain,engine*P.eng*(P.bark?.42+.58*on:.89+.11*on)*(1+.3*shade)*(.62+.38*idle)*(ob?1:.9),t,.035);if(N.bk)to(N.bk.gain,(.13+.87*on)*(.40+.60*idle),t,.03);
-    if(N.pb&&live&&snd.on&&(cx.state!=='suspended'||cx.startRendering)){const hot=clamp((rpm-3000)/2300,0,1);if(thr>.45)was=Math.min(1,was+dt*2.2);
-      if(thr<.2&&was>.25&&hot>.08){over=Math.max(over,.55+.45*was);if(was>.5&&hot>.35&&t>bangAt){bangAt=t+1.0+rnd()*.6;const a=t+.05+rnd()*.08;pop(a,2,1);popAt=a+.34+rnd()*.35;if(rnd()<.45){const b=a+.13+rnd()*.10;pop(b,2,.80);popAt=b+.4+rnd()*.35}}was=0}
-      if(thr>.3)over*=Math.exp(-dt*9);else over*=Math.exp(-dt*.85);
-      if(over>.12&&hot>.10&&t>popAt&&rnd()<dt*(.8+3.4*over)*(.35+.65*hot)){popAt=t+.32+rnd()*.45;pop(t+.005,rnd()<.72?2:1,.62+.38*rnd())}}
+    if(N.pb&&live&&snd.on&&(cx.state!=='suspended'||cx.startRendering)){   // off the throttle at revs it sometimes crackles: light, dry, never twice the same, and often not at all (Ben, 26 December: no bangs)
+      const hot=clamp((rpm-3400)/2200,0,1);if(thr>.45)was=Math.min(1,was+dt*1.8);
+      if(thr<.2&&was>0){if(rnd()<.62*was*(.35+.65*hot)){over=.35+.65*rnd();popAt=t+.06+rnd()*.55}was=0}
+      if(thr>.3)over=0;else{over*=Math.exp(-dt*1.5);if(over<.12&&hot>.25&&rnd()<dt*.28){over=.25+.4*rnd();popAt=t}}
+      if(over>.10&&hot>.04&&t>popAt&&rnd()<dt*15*over){popAt=t+.018+rnd()*rnd()*.16;pop(t+.004+rnd()*.012,rnd()<.86?0:1,(.06+.13*rnd()*rnd())*(.6+.4*hot)*(.7+.5*over))}}
     to(N.elp.frequency,(ob?4200:3600)+2600*on+f*20,t,.05);
     // wind and road. The camera's own level control holds them nearly level, so they lift only a few dB from corner to straight
     const w=.12+.88*Math.min(1,q/.3),sp=.62+.48*q,near=ob?1:.85,rg=1+rough*1.6;

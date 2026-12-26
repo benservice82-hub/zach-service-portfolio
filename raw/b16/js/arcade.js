@@ -8,13 +8,14 @@
 // 26 December 2026, from Ben and Zach, who drive the real ones:
 //  - the front bites about a tenth more, and the tail is a little loose
 //  - full throttle with the wheel still turned spins the rear wheels: the push goes soft, the motor runs ahead, the tail eases out and the axle hops
+//  - it never washes out at the front: ask for more turn than there is grip and the kart rotates instead, the back coming round and the speed coming off. Throttle holds the angle, easing it brings the tail back in
 //  - two places are very slippery off the racing line (SLICK), and the left after the finish line can be thrown in without the brake (THROW)
 import {Kart} from './sim.js';
 import {usefulLock} from './control.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,sg=x=>x<0?-1:1;
 // [concrete, ply]
-export const ARC={grip:[9.2,10.85],nat:[.35,.20],deep:[.64,.46],drift:[12.9,13.3],brake:[9.5,10.8],scrub:[1.2,1.3],top:13.7,push:4.0,back:3.4,tight:2.15};
-export const BITE=1.10;
+export const ARC={grip:[9.2,10.85],nat:[.35,.20],deep:[.64,.46],drift:[12.9,13.3],brake:[9.5,10.8],scrub:[1.2,1.3],top:13.35,push:3.82,back:3.4,tight:2.15};
+export const BITE=1.18;
 // [from, to, which side is wide (+1 left, -1 right), grip lost there]: the wide part of the hairpin at the top of the ramp, and of the one by the pit exit
 export const SLICK=[[364,414,1,.40],[662,708,-1,.40]],THROW=[772,783,20,32];
 const sm=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -34,7 +35,7 @@ export class Arcade extends Kart{
     // backwards: the brake, held a moment longer once it has stopped
     const bk=inp.brk;if(bk<.12){this.hold=0;this.rev=0}else if(v<.35){this.hold+=dt;if(this.hold>.18)this.rev=1}
     const brk=this.rev?0:bk;this.brk+=clamp(brk-this.brk,-dt*14,dt*12);
-    this.mu+=(this.mu_-this.mu)*Math.min(1,dt*7);this.toss+=(this.toss_-this.toss)*Math.min(1,dt*7);const mu=this.mu,toss=this.toss;
+    this.mu+=(this.mu_-this.mu)*Math.min(1,dt*7);this.toss+=(this.toss_-this.toss)*Math.min(1,dt*7);const mu=this.mu,toss=this.toss,mp=.58+.42*mu;   // off the line it is the back that lets go first: the front keeps most of its hold
     const u=this.want=clamp(BITE*inp.steer*p.steerMax/usefulLock(p,Math.max(v,0)),-1,1),au=Math.abs(u);
     this.steer+=clamp(clamp(inp.steer*p.steerMax,-p.steerMax,p.steerMax)-this.steer,-dt*6,dt*6);
     // ---- in and out of a drift
@@ -43,10 +44,12 @@ export class Arcade extends Kart{
     const in_=u*this.side,ask=this.brk>.18&&au>.28&&in_>0&&v>4.5,lift=inp.thr<.12&&!ask&&this.brk<.1&&au>.35&&in_>0&&v>5.5,out=this.thr>.5&&in_<.62;
     // the fast left after the line: turn in hard, on the line, and it goes round in one long slide
     const flick=toss>.25&&au>.5&&in_>0&&v>6.5&&this.brk<.1;
+    const rot=au>.55&&in_>0&&v>4?clamp((au-.55)/.40,0,1)*lerp(.52,.44,this.pl)*clamp((v-4)/2.5,0,1)*(.72+.28*this.thr):0;
     if(ask)this.S=Math.min(1,this.S+dt*(3.5+4*au));
     else if(flick)this.S+=clamp(.88*toss*clamp((au-.35)/.4,0,1)-this.S,-dt*.8,dt*3.0);
+    else if(rot>this.S)this.S=Math.min(rot,this.S+dt*3.2);
     else if(lift)this.S+=clamp(lerp(.80,.45,this.pl)*clamp((au-.2)/.6,0,1)-this.S,-dt*.4,dt*2.4);
-    else this.S=Math.max(0,this.S-dt*(in_>.14?(out?1.1:0):in_>-.3?3.6:7)-(1-go)*dt*4);
+    else this.S=Math.max(rot,this.S-dt*(in_>.14?(out?1.1:0):in_>-.3?3.6:7)-(1-go)*dt*4);
     const S=this.S;
     // ---- the rear wheels spinning up: throttle hard down, wheel still turned, not yet up to speed
     const spin=this.rev||v<1.2?0:clamp((this.thr-.55)/.4,0,1)*clamp((au-.16)/.42,0,1)*clamp((11.2-v)/5,0,1)*lerp(.80,.58,this.pl)+(1-mu)*this.thr*1.1*clamp((v-1)/3,0,1);
@@ -55,11 +58,11 @@ export class Arcade extends Kart{
     const hopk=ws>.3?Math.sin(this.ph*6.2832):0;
     // ---- which way it goes
     let w; // turn rate of the path
-    if(v>=0){const g=Math.min(f(A.grip)*mu*(1-.05*ws)/Math.max(v,2),v/A.tight),e=Math.min(f(A.drift)*mu*(1+.45*toss)/Math.max(v,2),v/A.tight);w=lerp(u*g,clamp(this.side*.28+u*.76,-1.04,1.04)*e,S);
+    if(v>=0){const g=Math.min(f(A.grip)*mp*(1+.07*ws)/Math.max(v,2),v/A.tight),e=Math.min(f(A.drift)*mp*(1+.45*toss)*(1+.05*ws)/Math.max(v,2),v/A.tight);w=lerp(u*g,clamp(this.side*.28+u*.76,-1.04,1.04)*e,S);
       if(this.aim!=null&&au<.5&&v>3){let q=this.aim-(this.yaw-B);q=Math.atan2(Math.sin(q),Math.cos(q));if(Math.abs(q)<.7)w+=q*1.7*(1-au*2)*(1-S*.5)}} // hands nearly straight: it settles along the lane by itself
     else w=v*Math.tan(clamp(this.steer*1.15,-.5,.5))/p.L;
     // ---- how far the back hangs out
-    const p0=this.yaw-B,T=v>0?go*lerp(u*au*f(A.nat)*(.55+.45*this.thr),this.side*f(A.deep)*clamp(.62+.40*in_,.12,1.02),S)+sg(Math.abs(B)>.05?B:u)*(ws*lerp(.17,.12,this.pl)*clamp(au*2.2,0,1)+(1-mu)*.42*clamp(au*1.6,0,1)):0,k=lerp(95,62,S),z=lerp(16.5,12.5,S);
+    const p0=this.yaw-B,T=v>0?go*lerp(u*au*f(A.nat)*(.55+.45*this.thr),this.side*f(A.deep)*clamp(.62+.40*in_,.12,1.02),S)+sg(Math.abs(B)>.05?B:u)*(ws*lerp(.17,.12,this.pl)*clamp(au*2.2,0,1)+(1-mu)*.62*clamp(au*1.6,0,1)):0,k=lerp(95,62,S),z=lerp(16.5,12.5,S);
     this.bd+=dt*((T-B)*k-this.bd*z+hopk*ws*3.2);this.bd=clamp(this.bd,-6,6);B=clamp(B+dt*this.bd,-1.25,1.25);
     // ---- how fast
     const old=v,hang=Math.abs(B),[gx,gy]=this.grade,ps=p0,hill=9.81*(gx*Math.cos(ps)+gy*Math.sin(ps))*.6;

@@ -1,6 +1,7 @@
 // Zach's Honda Cadet at TeamSport: how it differs from the hire kart. Chosen in Settings; bridge.js sets window.RAW_HONDA before the track loads.
+// Light and nimble (Ben, 26 December): it answers at once, swings about its nose on the brakes or a lift, and gathers itself up as quickly.
 // It is light, on sticky racing tyres and pulls hard to the top: about 33 mph along the straight against 28, and some three seconds a lap quicker.
-export const HONDA={grip:[11.3,12.6],nat:[.24,.15],deep:[.60,.44],drift:[14.6,15.0],brake:[12.4,13.4],scrub:[.95,1.0],top:16.1,push:5.1,tight:1.95,quick:1.5};
+export const HONDA={grip:[11.3,12.6],nat:[.24,.15],deep:[.60,.44],drift:[14.6,15.0],brake:[12.4,13.4],scrub:[.95,1.0],top:16.1,push:5.1,tight:1.80,quick:2.1,load:[.17,.19],snap:4.2,bite:.16,nose:.50,nim:1.45,drag:.70};
 export const DRIVE={circ:.878,gear:6.65};          // rear tyre, and engine turns for one of the axle. A very big rear sprocket for a short lap (Ben, 26 December): 6,400 at the end of every fast bit
 export function honda(K){K.A={...K.A,...HONDA};K.P={...K.P,...DRIVE}}
 // the clutch bites at about 2,600: below that the engine sits there and slips it

@@ -140,7 +140,7 @@ function read(dt){
   // a stick or pedal only counts once it has been seen at rest: pedals, handbrakes and some wheels sit at one end when nobody touches them
   for(const g of navigator.getGamepads?.()||[]){if(!g||!g.connected||g.axes.length<2)continue;const q=rest[g.index]??={ax:false,b:{}};if(Math.abs(g.axes[0])<.25)q.ax=true;const bt=i=>{const x=g.buttons[i]?.value||0;if(x<.15)q.b[i]=true;return q.b[i]?x:0};
     if(!q.ax)continue;const a=-g.axes[0];if(Math.abs(a)>.07)st=clamp(a,-1,1);th=Math.max(th,bt(7),bt(0));br=Math.max(br,bt(6),bt(1)*.8);break}
-  inp.steer=stick.step(dt,st,K.P,K.vx,opt.feel);inp.thr=th;inp.brk=br;
+  inp.steer=stick.step(HONDA?dt*1.45:dt,st,K.P,K.vx,opt.feel);inp.thr=th;inp.brk=br;
 }
 
 // ---------- lap ----------

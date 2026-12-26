@@ -369,8 +369,8 @@ const music=(()=>{
       place();
       if(k===cur){if(src)gain.gain.setTargetAtTime(level(),cx.currentTime,.12);if(el)el.volume=level();return}
       stop();if(k)start(k)},
-    /* where the kart is: open 0..1 (out in the main hall), up (on the upstairs deck). Under the deck the music is duller and quieter */
-    spot(open,up){const g=up?.85:.58+.42*open,f=up?760:520+640*open;if(spotAt&&Math.abs(spotAt.g-g)<.02&&Math.abs(spotAt.f-f)<20)return;spotAt={g,f};if(hall&&venue()){const t=cx.currentTime;hall.low.frequency.setTargetAtTime(f,t,.35);hall.end.gain.setTargetAtTime(VENUE*g,t,.35)}},
+    /* where the kart is: open 0..1 (out in the main hall), up (on the upstairs deck). Under the deck the music is duller and quieter. near 0..1: how close to the speakers, which hang by the start and finish straight */
+    spot(open,up,near=1){const g=(up?.85:.58+.42*open)*near,f=(up?760:520+640*open)*(.72+.28*near);if(spotAt&&Math.abs(spotAt.g-g)<.02&&Math.abs(spotAt.f-f)<20)return;spotAt={g,f};if(hall&&venue()){const t=cx.currentTime;hall.low.frequency.setTargetAtTime(f,t,.35);hall.end.gain.setTargetAtTime(VENUE*g,t,.35)}},
     get current(){return cur},
     get context(){return cx||null},
     get room(){return inRoom}

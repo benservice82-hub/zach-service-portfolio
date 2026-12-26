@@ -130,6 +130,7 @@ function dropScene(){
 }
 // ---------- after the entrance: a slow look round the circuit (tour.js), with the quickest lap on the leaderboard going by. Then the entrance again.
 const ENTRANCE=16,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let SPK=null;
 let tour=null,ti=0,tt=0,te=0,leg='entrance',swap=0,asked_=false,was2=0;
 const dip=document.createElement('div');dip.style.cssText='position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s ease';root.before(dip);
 async function makeTour(){
@@ -216,7 +217,7 @@ window.RAWBRIDGE={
     if(goT>0){goT-=dt;lamps=4}
     if(count.dataset.n!==String(lamps)){count.dataset.n=lamps;count.innerHTML=lamps?'<i></i><i></i><i></i><span>'+(lamps===4?'Go':String(4-lamps))+'</span>':''}count.hidden=!lamps;
     if(!run)return;
-    {const q=window.CLAY?.me?.position;if(q&&here==='bm')U.music.spot(clampN((q.x+16)/3.6,0,1),q.y>2.2)}
+    {const q=window.CLAY?.me?.position;if(q&&here==='bm'){let near=1;try{const C=window.CLAY;SPK??=[-45,-15,15,45].map(i=>C.T.pos((i+C.D.n)%C.D.n,C.D.line[(i+C.D.n)%C.D.n]));let d=1e9;for(const p of SPK)d=Math.min(d,Math.hypot(q.x-p.x,-q.z-p.y));near=.34+.66*Math.pow(14/Math.max(d,14),1.3)}catch(e){}U.music.spot(clampN((q.x+16)/3.6,0,1),q.y>2.2,near)}}
     U.hud({time:s.lapOn?s.lapT:null,lap:s.lapOn?laps.length+1:null,last:s.last,best:s.best,delta:s.delta,speed:s.mph,message:flashT>0?flash:s.msg||null});
   },
   // a finished lap: keep it for the results and show its card

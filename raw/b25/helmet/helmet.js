@@ -126,7 +126,7 @@ void main(){vP=pk.xyz*40.;vK=floor(pk.w*32767.+.5);vU=u2*80.;vL=l2;vC=cl.rgb*cl.
 const HALLF=`precision highp float;varying vec3 vP,vC;varying vec2 vU,vL;varying float vK;uniform sampler2D tl;uniform float time;uniform vec3 tube,simc;
 ${LIGHT}
 ${LAMPS_}
-uniform sampler2D th;
+uniform sampler2D th,tv;
 float ln(float v,float p,float w){float f=fwidth(v);return (1.-smoothstep(w,w+f*1.3,abs(fract(v/p+.5)-.5)*p))*clamp(1.-f/(p*.4),0.,1.);}
 vec3 race(vec2 p,float sd){float hz=.56,d=hz-p.y;vec3 c=mix(vec3(.62,.80,.98),vec3(.16,.42,.88),smoothstep(hz,1.,p.y));if(d>0.){float z=.09/(d+.006),x=(p.x-.5-.1*sin(time*.5+sd)*d)/(d*1.35),b=step(.5,fract(z*1.3+time*3.6));c=mix(vec3(.10,.30,.08),vec3(.13,.36,.10),b);c=mix(c,mix(vec3(.75,.04,.05),vec3(.9),b),step(abs(x),1.16));c=mix(c,vec3(.13),step(abs(x),1.));}return c;}
 void main(){clipIt(vP);int K=int(vK+.5);
@@ -167,14 +167,20 @@ else if(K==18){float w=texture2D(nz,vU*vec2(.35,.9)).b,w2=texture2D(nz,vU*vec2(1
 else if(K==17){float rb=sin(vU.y*160.)*.5+.5,du=smoothstep(.6,1.,n.y)*smoothstep(.3,.7,a2.b);c=mix(vec3(.014,.014,.0155),vec3(.033,.032,.031),a1.b)*(1.-.35*rb*near)+vec3(.036,.033,.029)*du;b.y=(rb-.5)*.25*near;b+=(a2.gb-.5)*.12*near;ro=.40+.28*du;f0=.045;}
 else if(K==9){c=vec3(0.);E=mix(tube,vec3(1.),.18)*9.;}
 else if(K==10){float e=abs(vU.x-.5)*2.;c=vec3(.02);E=simc*(.4+1.4*smoothstep(.2,1.,e));}
-else if(K==11){c=vec3(0.);E=race(vU,vC.r*9.)*1.3;ro=.1;}
+else if(K==11){c=vec3(0.);ro=.1;   // the sims' own screens show a road; the televisions above them show a replay: our own trackside cameras at Clay Pigeon, 63 small pictures on one sheet, eight a second
+ if(vP.x>29.5&&vP.y>1.6){float f=floor(mod(time*8.,63.));vec2 s=clamp(vU,.014,.986),uv=vec2((mod(f,8.)+s.x)/8.,1.-(floor(f/8.)+1.-s.y)/8.);vec3 q=texture2D(tv,uv).rgb;E=q*q*1.6;}
+ else E=race(vU,vC.r*9.)*1.3;}
 else if(K==12){        // the restaurant upstairs, looked into for real: the eye's line is followed to the tiled ceiling with its light tubes, or to the far wall
  vec3 dr=-V;float up=max(dr.y,1e-3),hh=1.66-vU.y,t0=dr.y>1e-3?hh/up:99.,t1=7.5/max(abs(dr.x),1e-3),tt=min(t0,t1);vec3 q=vP+dr*tt;float in_=abs(q.x-vP.x);
  if(t0<t1){vec2 g=vec2(in_,q.z),tl_=abs(fract(g/.6)-.5)*.6;float w_=max(fwidth(g.x),fwidth(g.y)),ln_=smoothstep(.284-w_,.292,max(tl_.x,tl_.y));vec2 c2=vec2(abs(fract((in_+.9)/3.6)-.5)*3.6,abs(fract(q.z/4.8)-.5)*4.8);
   float tb=(1.-smoothstep(.045,.045+w_+.02,abs(c2.x)))*(1.-smoothstep(.60,.60+w_+.02,c2.y)),gl=exp(-c2.x*c2.x*7.)*(1.-smoothstep(.5,1.25,c2.y));
   E=vec3(1.,.90,.74)*(2.1+2.3*gl)*(1.-.20*ln_)*(1.+.06*(hsh(floor(g/.6))-.5))*mix(1.,.82,in_/7.5)+vec3(1.,.95,.86)*34.*tb;}
  else E=mix(vec3(1.,.76,.50)*1.8,vec3(1.,.88,.68)*2.8,smoothstep(-.6,1.5,q.y-vP.y+vU.y));
- E+=vec3(1.,.78,.50)*.16;c=vec3(.02);ro=.08;}
+ E+=vec3(1.,.78,.50)*.16;c=vec3(.02);ro=.08;
+#ifndef MAINP
+ if(uPass>.5)E*=min(1.,(uPass<1.5?.5:5.)/max(E.r,.01));
+#endif
+}
 else if(K==13){c=vec3(.05);}
 else if(K==14){float s=fract(vU.y/.095);c=vec3(.13,.14,.155)*(1.+.4*(a1.b-.5));b.y=(s-.5)*1.1*near;c*=1.-.5*ln(vU.y,.095,.008);c=mix(c,vec3(.16,.12,.085),smoothstep(.6,.74,a4.b)*.6);ro=.42;f0=.2;}
 else if(K==15){float g8=texture2D(nz,vec2(vU.x*.10,vU.y*.03)).b;E=mix(vec3(.055,.10,.27),vec3(.10,.17,.40),g8)*mix(1.,.45,smoothstep(.45,.70,a3.b))*(1.-.6*ln(vU.y+.2,1.45,.05))*(1.-.12*ln(vU.x,.183,.03));c=vec3(.12);ro=.35;}
@@ -383,7 +389,7 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const H=new THREE.Group();H.name='helmet';scene.add(H);
   const plane={rf:{value:null},px:{value:new THREE.Vector2()},pf:{value:new THREE.Vector2()},rw:{value:new THREE.Vector4(0,0,1,1)},pl:{value:v4()},polish:{value:1},rk:{value:1},rlf:{value:1}};
   const fl=new THREE.Mesh(floorO.geometry,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:fa},tn:{value:fn},tl:{value:lF},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-29,67,59)}},{WOOD:0,WOODF:'13.'}));fl.position.copy(floorO.position);fl.renderOrder=-1;const pg=plyO.geometry,ply=new THREE.Mesh(pg,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:pa},tn:{value:pn},tl:{value:lP},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-27,36,46)}},{WOOD:1,WOODF:'11.'}));ply.renderOrder=-1;H.add(fl,ply);
-  {const h=J.hall,[p,u,c,l,ix]=await Promise.all([gun(h.p,Int16Array),gun(h.u,Int16Array),gun(h.c,Uint8Array),gun(h.l,Uint16Array),gun(h.i,Uint32Array)]),A={pk:new THREE.BufferAttribute(p,4,true),u2:new THREE.BufferAttribute(u,2,true),cl:new THREE.BufferAttribute(c,4,true),l2:new THREE.BufferAttribute(l,2,true)},HU={tl:{value:lH},th:{value:hT},ga:{value:gA},gb:{value:gB},gc:{value:gC}},M=mat(HALLV,HALLF,HU),MF=mat(HALLV,HALLF,HU,{FENCE:1});
+  {const h=J.hall,[p,u,c,l,ix]=await Promise.all([gun(h.p,Int16Array),gun(h.u,Int16Array),gun(h.c,Uint8Array),gun(h.l,Uint16Array),gun(h.i,Uint32Array)]),A={pk:new THREE.BufferAttribute(p,4,true),u2:new THREE.BufferAttribute(u,2,true),cl:new THREE.BufferAttribute(c,4,true),l2:new THREE.BufferAttribute(l,2,true)},tvT=new THREE.TextureLoader().load(D+'tv.jpg'),HU={tl:{value:lH},th:{value:hT},tv:{value:tvT},ga:{value:gA},gb:{value:gB},gc:{value:gC}},M=(tvT.generateMipmaps=false,tvT.minFilter=tvT.magFilter=THREE.LinearFilter,mat(HALLV,HALLF,HU)),MF=mat(HALLV,HALLF,HU,{FENCE:1});
    // the wire fence is the only thing here with holes in it. It is drawn by itself, after the solid hall: a phone's chip can then leave out everything that is hidden behind something solid
    const isF=i=>p[ix[i]*4+3]===13||p[ix[i+1]*4+3]===13||p[ix[i+2]*4+3]===13,geo=(I,b)=>{const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());return g};
    for(const[a,n]of h.r){const b=new THREE.Box3(),q=new V3();let nf=0;for(let i=a;i<a+n;i++)b.expandByPoint(q.set(p[ix[i]*4],p[ix[i]*4+1],p[ix[i]*4+2]).multiplyScalar(40/32767));for(let i=a;i<a+n;i+=3)if(isF(i))nf+=3;
@@ -425,7 +431,9 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const Hc={ldt:.016,snap:true,DIAL,scale:low?.56:.80};   // how fine the scene is drawn, against the finished picture. The middle gets DENS times that
   Hc.kit={mat,G,glsl:LIGHT,vs:COCKV,fs:cockF(LIGHT+SHADE),movers:[],inDeck:(x,z)=>Hc.inDeck(x,z)};   // for drawing other karts in this hall's light (raw/rivals.js)
   const DENS=low?2.2:1.8,TOP=low?.80:1.0;
-  if(low)try{const q=JSON.parse(localStorage.getItem('raw.hc.q')||'null');if(q&&q.t>=700&&q.t<=1080){Hc.tall=q.t;Hc.scale=Math.min(TOP,Math.max(.44,q.s||.56))}}catch(e){}   // what this phone held last time
+  // phones: one ladder of picture sizes, sharpest first. Measured on an iPhone: nearly all of a frame is pixels, and half of those are the camera effects, which only the height brings down. So the height comes down first and the scene keeps its detail
+  const LAD=[[1080,.80],[1080,.68],[1080,.56],[990,.56],[900,.56],[840,.56],[790,.54],[750,.52],[720,.50],[700,.46],[700,.42]];
+  if(low){let r=2;try{const q=JSON.parse(localStorage.getItem('raw.hc.q')||'null');if(q&&q.v===2&&q.r>=0&&q.r<LAD.length){r=q.r;if(q.top>=0&&Date.now()-q.at<72e5)Hc.top0=q.top}}catch(e){}Hc.rung=r;Hc.tall=LAD[r][0];Hc.scale=LAD[r][1];Hc.nk=13}   // where this phone settled last time; 13 lights asked per spot of floor (22 costs 2 ms more on the iPhone and looks the same)
   // two pictures of the scene: the whole view, and its middle again at more than twice the detail (the lens will stretch it). Both are made at their largest and drawn as small as the machine needs
   Hc.fit=()=>{const f=Hc.scale;W=Math.max(2,Math.round(w0*f));Hh=Math.max(2,Math.round(h0*f));IW=Math.round(W*INR.z*DENS);IH=Math.round(Hh*INR.w*DENS);for(let[q,a,b]of[[main,W,Hh],[inn,IW,IH]]){a=Math.min(a,q.width);b=Math.min(b,q.height);q.viewport.set(0,0,a,b);q.scissor.set(0,0,a,b)}W=main.viewport.z;Hh=main.viewport.w;IW=inn.viewport.z;IH=inn.viewport.w};
   Hc.resize=(w,h)=>{main?.dispose();inn?.dispose();refl?.dispose();const a=LN.tn.value.x>.2?LN.tn.value:new THREE.Vector2(2.09,.962);INR.set(0,.07/a.y,.76/a.x,.47/a.y);main=rt(Math.round(w*TOP),Math.round(h*TOP),{depthBuffer:true});inn=rt(Math.round(w*TOP*INR.z*DENS),Math.round(h*TOP*INR.w*DENS),{depthBuffer:true});const k=low?.40:.62;refl=rt(Math.round(w*k),Math.round(h*k),{depthBuffer:true,samples:low?2:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});plane.rf.value=refl.texture;const k0=low?.38:.5;plane.px.value.set(k0/refl.width,k0/refl.height);Hc.fit();Hc.main=main;Hc.inn=inn};
@@ -528,16 +536,21 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const pace={odd:false,dt:0,sum:0,n:0,cuts:0,t:0};let last=[0,0,1];
   // sixty a second comes first: how finely the scene is drawn follows the machine, a step at a time, down quickly and up carefully
   const pw={n:0,sum:0,good:0,ceil:9,wait:0,low:0};
-  const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>150||Hc.fixed||Hc.freeze||!S.run)return;pw.sum+=g;if(++pw.n<(low?24:40))return;const a=pw.sum/pw.n;pw.sum=pw.n=0;pace.ms=a;if(pw.skip>0){pw.skip--;return}if(pw.wait>0)pw.wait--;const LO=low?.44:.42;
+  const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>150||Hc.fixed||Hc.freeze||!S.run)return;pw.sum+=g;if(++pw.n<(low?24:40))return;const a=pw.sum/pw.n;pw.sum=pw.n=0;pace.ms=a;if(pw.skip>0){pw.skip--;return}
+    if(low){   // down at once when it cannot keep thirty a second; up only after three quarters of a minute of holding it, because a phone's chip slows itself down after the first twenty seconds or so
+      if(a>35.6&&a<200){pw.good=0;if(pw.up){pw.top=Hc.rung;pw.up=false}if(Hc.rung<LAD.length-1)setRung(Hc.rung+(a>44?2:1))}
+      else{if(++pw.good>=12)pw.up=false;if(pw.good>=(Hc.rung<=2?20:54)){pw.good=0;if(Hc.rung>0&&Hc.rung-1>(pw.top??Hc.top0??-1)){pw.up=true;setRung(Hc.rung-1)}}}
+      return}if(pw.wait>0)pw.wait--;const LO=low?.44:.42;
     if(a>(low?35.6:18.4)&&a<200){pw.good=0;if(Hc.scale>LO+.001){if(pw.up){pw.ceil=Hc.scale*.98;pw.wait=24}pw.up=false;Hc.scale=Math.max(LO,Hc.scale*(a>(low?44:24)?.82:.91));Hc.fit();keepQ()}else if(low&&(Hc.tall||1080)>700){const was=Hc.tall||1080;if(pw.tup){pw.tceil=was;pw.tup=false}Hc.tall=Math.max(700,Math.round(was*(a>44?.86:.93)/10)*10);pw.wait=5;pw.skip=2;keepQ();Hc.size(...last)}else keepQ()}   // phones: the scene is never drawn coarser than LO. If that is not enough the whole picture goes down a size at once
     else if(low){   // a phone gives full speed for a quarter of a minute and then about half: nothing goes back up until it has held its pace for a good while
       if(++pw.good>=10&&!pw.wait){pw.good=0;const T=Hc.tall||1080;if(Hc.scale<.56&&Hc.scale*1.07<pw.ceil){pw.up=true;Hc.scale=Math.min(.56,Hc.scale*1.07);Hc.fit();keepQ()}else if(T<1080&&T*1.08<(pw.tceil||9999)){pw.tup=true;Hc.tall=Math.min(1080,Math.round(T*1.08/10)*10);pw.wait=5;pw.skip=2;keepQ();Hc.size(...last)}else if(Hc.scale<TOP&&Hc.scale*1.07<pw.ceil&&T>=1080){pw.up=true;Hc.scale=Math.min(TOP,Hc.scale*1.07);Hc.fit();keepQ()}}}
     else{pw.low=0;if(++pw.good>=5&&!pw.wait&&Hc.scale<TOP&&Hc.scale*1.07<pw.ceil){pw.good=0;pw.up=true;Hc.scale=Math.min(TOP,Hc.scale*1.07);Hc.fit()}else if(pw.good>=5)pw.up=false}};Hc.pace=pace;
-  const keepQ=()=>{if(low&&!Hc.fixed&&!Hc.freeze)try{localStorage.setItem('raw.hc.q',JSON.stringify({t:Hc.tall||1080,s:+Hc.scale.toFixed(3)}))}catch(e){}};
+  const keepQ=()=>{if(low&&!Hc.fixed&&!Hc.freeze)try{localStorage.setItem('raw.hc.q',JSON.stringify({v:2,r:Hc.rung,top:pw.top??Hc.top0??-1,at:Date.now()}))}catch(e){}};
+  const setRung=(i,keep=true)=>{i=Math.max(0,Math.min(LAD.length-1,i));const ch=LAD[i][0]!==(Hc.tall||1080);Hc.rung=i;Hc.tall=LAD[i][0];Hc.scale=LAD[i][1];if(ch){pw.skip=2;Hc.size(...last)}else Hc.fit();if(keep)keepQ()};Hc.setRung=i=>setRung(i,false);
   Hc.setQ=(tall,s)=>{Hc.tall=tall;Hc.scale=s;pw.ceil=9;pw.tceil=0;pw.good=pw.sum=pw.n=0;Hc.size(...last)};
   // for the phone test (raw/bench.js): which step a drawing target belongs to, and the sizes in use
   Hc.tname=q=>q===null?'file':q===main?'main':q===inn?'middle':q===refl?'mirror':tj.includes(q)?'join':q===mbT?'blur':q===ldr?'lens':chain.includes(q)||ups.includes(q)?'glare':q===lumT||adT.includes(q)?'meter':q.width===q.height&&q.width<=128?'around':'shadow';
-  Hc.sizes=()=>({out:[w0,h0],scene:[W,Hh],middle:[IW,IH],mirror:[refl.width,refl.height],scale:+Hc.scale.toFixed(3),tall:Hc.tall||1080,low});
+  Hc.sizes=()=>({out:[w0,h0],scene:[W,Hh],middle:[IW,IH],mirror:[refl.width,refl.height],scale:+Hc.scale.toFixed(3),tall:Hc.tall||1080,low,rung:Hc.rung??-1,nk:Hc.nk||NK});
   Hc.draw=(dt,run)=>{hear(dt,run);pace.dt+=dt;if(low&&!Hc.fixed&&pace.dt<.0305)return;dt=pace.dt;pace.dt=0;keepUp();plane.polish.value=DIAL.polish[1];plane.rlf.value=DIAL.relief[1];cam.updateMatrixWorld();if(!Hc.follow){cam.near=.12;cam.far=90;cam.updateProjectionMatrix()}
     {LN.th.value=S.run?S.th:.8;if(!S.run){const a=w0/h0,H2=Math.tan(cam.fov/114.59);LN.th.value=Math.atan(H2*Math.hypot(a,1));LN.tn.value.set(H2*a,H2)}LN.uBar.value=Hc.shot?LOOKS[Hc.shot.kind].hall.bar:S.run?DIAL.lens[1]:0;Hc.two=LN.uBar.value>.5&&LN.th.value>.9&&!Hc.noTwo}
     Hc.ldt=dt;Hc.light();Hc.streaks();if(!low||(pace.odd=!pace.odd)||first)Hc.around();P0.copy(cam.projectionMatrix);nPV.multiplyMatrices(P0,cam.matrixWorldInverse);jn=jn%24+1;{const a=hal(jn,2),b=hal(jn,3);JO.set(a/W,b/Hh);JI.set(a/IW,b/IH)}

@@ -94,7 +94,8 @@ void main(){vec4 t=texture2D(map,q);float l=dot(amb(at,vec3(0.,1.,0.)),vec3(.3,.
     if(list.length&&!tpl){fetchAll();return}
     for(const[id,r]of all)if(!list.some(o=>o.id===id)){gone(r);all.delete(id)}
     for(const o of list){const colour=o.colour||COLOURS[o.slot&3];let r=all.get(o.id);if(r&&r.colour!==colour){gone(r);r=null}if(!r)all.set(o.id,r=make(colour));
-      const x=o.x,y=o.z,z=-o.y,c=Math.cos(o.yaw),s=Math.sin(o.yaw),d=Math.hypot(x-cam.position.x,y+.5-cam.position.y,z-cam.position.z),fade=o.fade??1;
+      const x=o.x,y=o.z,z=-o.y,c=Math.cos(o.yaw),s=Math.sin(o.yaw),d=Math.hypot(x-cam.position.x,y+.5-cam.position.y,z-cam.position.z),fade=(o.fade??1)*clamp((Math.hypot(x-cam.position.x,z-cam.position.z)-.95)/.75,0,1);   // sitting in the same place, as at the start: not drawn until one of them pulls away
+     
       r.g.visible=fade>.01;dim(r,fade);
       // the floor he is on: how it slopes under him
       let slope=0,floor=y;if(groundAt){const f=groundAt(o.x+c*.475,o.y+s*.475,o.hint),b=groundAt(o.x-c*.475,o.y-s*.475,o.hint);if(Number.isFinite(f+b)){slope=Math.atan((f-b)/.95);floor=(f+b)/2}}

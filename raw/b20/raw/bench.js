@@ -10,26 +10,26 @@ async function run(box,say){
   if(ui)ui.style.display='none';G.demo.on(N-18);await wait(2500);
   // ---- lap one: each step by itself
   const sync=()=>{try{const f=gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT),ty=gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);gl.readPixels(0,0,1,1,f,ty,ty===gl.FLOAT?new Float32Array(4):ty===gl.HALF_FLOAT?new Uint16Array(4):ty===gl.UNSIGNED_BYTE?new Uint8Array(4):new Uint32Array(4));gl.getError()}catch(e){}};
-  const acc=[...Array(Z)].map(()=>({n:0,all:0,js:0,s:Object.fromEntries(STEPS.map(k=>[k,0]))})),rr=R.render,dd=H.draw;let cur=null,inF=false,gpu=0;
+  const acc=[...Array(Z)].map(()=>({n:0,all:0,js:0,tn:0,tt:0,sc:0,s:Object.fromEntries(STEPS.map(k=>[k,0]))})),rr=R.render,dd=H.draw;let cur=null,inF=false,gpu=0,fn=0;
   R.render=function(s,c){if(!inF)return rr.call(this,s,c);const k=H.tname(R.getRenderTarget()),t0=performance.now();const q=rr.call(this,s,c);sync();const d=performance.now()-t0;cur.s[k]+=d;gpu+=d;return q};
-  H.fixed=1;H.draw=(dt,on)=>{cur=acc[zone()];inF=true;gpu=0;const t0=performance.now();dd(dt,on);const d=performance.now()-t0;inF=false;cur.n++;cur.all+=d;cur.js+=d-gpu};
+  H.freeze=true;const sizeNow=()=>H.sizes().out.join('x');let res0=sizeNow(),resized=0;H.draw=(dt,on)=>{if(sizeNow()!==res0){resized++;res0=sizeNow()}cur=acc[zone()];if(fn++%3){inF=true;gpu=0;const t0=performance.now();dd(dt,on);const d=performance.now()-t0;inF=false;if(gpu>0){cur.n++;cur.all+=d;cur.js+=d-gpu;cur.sc+=H.scale}}else{sync();const t0=performance.now();dd(dt,on);const d=performance.now()-t0;if(d<1.5)return;sync();cur.tn++;cur.tt+=performance.now()-t0}};
   info.sizes=H.sizes();let gone=0,last=C.s.hint,t0=performance.now();
   while(gone<N+10&&performance.now()-t0<150000){await wait(250);const h=C.s.hint;gone+=((h-last)%N+N)%N<N/2?((h-last)%N+N)%N:0;last=h;say('Lap 1 of 2: timing each drawing step  '+Math.min(100,Math.round(gone/N*100))+'%')}
-  R.render=rr;H.draw=dd;H.fixed=0;const lap1=(performance.now()-t0)/1000;
+  R.render=rr;H.draw=dd;H.freeze=false;const lap1=(performance.now()-t0)/1000;
   // ---- lap two: as played
-  const real=[...Array(Z)].map(()=>({n:0,sum:0,slow:0,worst:0,sc:0,tall:0}));let on=true,pt=0;const tick=t=>{if(!on)return;if(pt){const d=t-pt,z=real[zone()];if(d<400){z.n++;z.sum+=d;if(d>40)z.slow++;z.worst=Math.max(z.worst,d);z.sc+=H.scale;z.tall+=H.tall||1080}}pt=t;requestAnimationFrame(tick)};
-  await wait(600);requestAnimationFrame(tick);gone=0;last=C.s.hint;t0=performance.now();
+  const real=[...Array(Z)].map(()=>({n:0,sum:0,slow:0,worst:0,sc:0,tall:0}));let pt=0;R.render=function(s,c){if(R.getRenderTarget()===null){const t=performance.now();if(pt){const d=t-pt,z=real[zone()];if(d<400){z.n++;z.sum+=d;if(d>40)z.slow++;z.worst=Math.max(z.worst,d);z.sc+=H.scale;z.tall+=H.tall||1080}}pt=t}return rr.call(this,s,c)};
+  await wait(600);gone=0;last=C.s.hint;t0=performance.now();
   while(gone<N+10&&performance.now()-t0<90000){await wait(250);const h=C.s.hint;gone+=((h-last)%N+N)%N<N/2?((h-last)%N+N)%N:0;last=h;say('Lap 2 of 2: as you play it  '+Math.min(100,Math.round(gone/N*100))+'%')}
-  on=false;info.after=H.sizes();G.demo.off();if(ui)ui.style.display='';
+  R.render=rr;info.after=H.sizes();G.demo.off();if(ui)ui.style.display='';
   // ---- the table
   const f=(v,w=5,d=1)=>(isFinite(v)?v.toFixed(d):'-').padStart(w),L=[];
   L.push('KARTEL phone test  '+(document.title||'')+'  '+location.pathname.replace(/.*\/(b\d+)\/.*/,'$1'));L.push(info.ua);L.push('chip: '+info.gpu+'   screen '+info.screen.join('x')+' @'+info.dpr);
   const S=info.sizes;L.push(`picture ${S.out.join('x')}  scene ${S.scene.join('x')}  middle ${S.middle.join('x')}  mirror ${S.mirror.join('x')}  scale ${S.scale}  height cap ${S.tall}  phone mode ${S.low}`);
-  L.push('');L.push('LAP 1, milliseconds for each step, by part of the lap (lap took '+lap1.toFixed(0)+' s)');L.push('part  n '+STEPS.map(s=>s.slice(0,6).padStart(7)).join('')+'  script   TOTAL');
+  L.push('');L.push('LAP 1, milliseconds for each step, by part of the lap (lap took '+lap1.toFixed(0)+' s)');L.push('(TRUE = a whole frame timed in one go; each step alone includes about 1 ms of waiting)'+(resized?'  PICTURE SIZE CHANGED '+resized+'x DURING THE LAP':''));L.push('part  n '+STEPS.map(s=>s.slice(0,6).padStart(7)).join('')+'  script   TOTAL    TRUE  scale');
   const tot={n:0,all:0,js:0,s:Object.fromEntries(STEPS.map(k=>[k,0]))};
-  acc.forEach((a,i)=>{if(!a.n)return;L.push(String(i).padStart(3)+String(a.n).padStart(4)+' '+STEPS.map(s=>f(a.s[s]/a.n,7)).join('')+f(a.js/a.n,8)+f(a.all/a.n,8));tot.n+=a.n;tot.all+=a.all;tot.js+=a.js;for(const s of STEPS)tot.s[s]+=a.s[s]});
+  acc.forEach((a,i)=>{if(!a.n)return;L.push(String(i).padStart(3)+String(a.n).padStart(4)+' '+STEPS.map(s=>f(a.s[s]/a.n,7)).join('')+f(a.js/a.n,8)+f(a.all/a.n,8)+f(a.tt/a.tn,8)+f(a.sc/a.n,7,2));tot.n+=a.n;tot.all+=a.all;tot.js+=a.js;for(const s of STEPS)tot.s[s]+=a.s[s]});
   if(tot.n)L.push('all'+String(tot.n).padStart(4)+' '+STEPS.map(s=>f(tot.s[s]/tot.n,7)).join('')+f(tot.js/tot.n,8)+f(tot.all/tot.n,8));
-  L.push('');L.push('LAP 2, as played: frames a second, slow frames (over 40 ms), worst frame, picture quality');L.push('part   fps  slow  worst  scale  height');
+  L.push('');L.push('LAP 2, as played: frames drawn a second, slow frames (over 40 ms), worst frame, picture quality');L.push('part   fps  slow  worst  scale  height');
   real.forEach((z,i)=>{if(z.n)L.push(String(i).padStart(3)+f(1000/(z.sum/z.n),7)+String(z.slow).padStart(6)+f(z.worst,7,0)+f(z.sc/z.n,7,2)+f(z.tall/z.n,8,0))});
   const A=info.after;L.push(`at the end: scale ${A.scale}, height cap ${A.tall}, scene ${A.scene.join('x')}`);return L.join('\n')}
 export async function bench(){

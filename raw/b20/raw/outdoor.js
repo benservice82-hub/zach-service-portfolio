@@ -55,7 +55,8 @@ float so=smoothstep(.44,.56,s1.r+e1*.35);c=mix(c,vec3(.270,.205,.145)*(.62+.8*te
 float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=vec3(.500,.430,.365)*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);q=mix(q,vec3(.52,.30,.265),smoothstep(.50,.66,m0.g*.5+m1.b*.5)*.55);q*=1.-.35*smoothstep(.62,.8,m2.g);
 #if !DRY
 {vec2 j=abs(fract(mat2(.93,.37,-.37,.93)*p/1.12)-.5);q*=1.-.55*smoothstep(.455,.49,max(j.x,j.y))*n2;q=mix(q,vec3(.40,.385,.36)*(.7+.5*m1.b),.5);}
-#endifc=mix(c,q,ap);occ=mix(occ,1.,ap);}}
+#endif
+c=mix(c,q,ap);occ=mix(occ,1.,ap);}}
 ro=.95;
 #elif KIND==1 || KIND==2 || KIND==3 || KIND==8
 vec3 A=texture2D(ta,p*1.05).rgb*2.318,B=texture2D(tb,R*p*1.05).rgb*2.318;vec3 na=texture2D(tan_,p*1.05).rgb,nb=texture2D(tbn,R*p*1.05).rgb;float w=smoothstep(.40,.60,m1.b*.7+m2.b*.3);

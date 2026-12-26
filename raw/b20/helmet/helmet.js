@@ -524,7 +524,7 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const pace={odd:false,dt:0,sum:0,n:0,cuts:0,t:0};let last=[0,0,1];
   // sixty a second comes first: how finely the scene is drawn follows the machine, a step at a time, down quickly and up carefully
   const pw={n:0,sum:0,good:0,ceil:9,wait:0,low:0};
-  const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>150||Hc.fixed||!S.run)return;pw.sum+=g;if(++pw.n<(low?24:40))return;const a=pw.sum/pw.n;pw.sum=pw.n=0;pace.ms=a;if(pw.wait>0)pw.wait--;const LO=low?.44:.42;
+  const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>150||Hc.fixed||Hc.freeze||!S.run)return;pw.sum+=g;if(++pw.n<(low?24:40))return;const a=pw.sum/pw.n;pw.sum=pw.n=0;pace.ms=a;if(pw.wait>0)pw.wait--;const LO=low?.44:.42;
     if(a>(low?35.6:18.4)&&a<200){pw.good=0;if(Hc.scale>LO+.001){if(pw.up){pw.ceil=Hc.scale*.98;pw.wait=24}pw.up=false;Hc.scale=Math.max(LO,Hc.scale*(a>(low?44:24)?.82:.91));Hc.fit()}else if(++pw.low>=2&&low&&(Hc.tall||1080)>760){const was=Hc.tall||1080;Hc.tall=was-165;pw.low=0;pw.wait=6;Hc.scale=Math.min(TOP,Hc.scale*was/Hc.tall*.96);Hc.size(...last)}}   // phones: the scene is never drawn coarser than this against the finished picture. If that is not enough the whole picture is made a size smaller, which lightens every step at once and keeps it crisp
     else{pw.low=0;if(++pw.good>=5&&!pw.wait&&Hc.scale<TOP&&Hc.scale*1.07<pw.ceil){pw.good=0;pw.up=true;Hc.scale=Math.min(TOP,Hc.scale*1.07);Hc.fit()}else if(pw.good>=5)pw.up=false}};Hc.pace=pace;
   // for the phone test (raw/bench.js): which step a drawing target belongs to, and the sizes in use

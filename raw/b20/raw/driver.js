@@ -1,4 +1,4 @@
-// The other drivers: colour slot and steering. Use with a GLTFLoader scene from driver_near/far.glb.
+// The figures in the karts: colour slot and steering. driver_near/far.glb = hire skin (dressDriver); zach_near.glb = Zach (rigDriver).
 import * as THREE from 'three';
 
 export const SLOT_COLOURS = { green: '#1fa64a', blue: '#1469b0', pink: '#e8448f', red: '#e01428' };
@@ -20,8 +20,15 @@ export function dressDriver(scene, colour) {
     }
     o.material = mat;
   });
+  rigDriver(root);
+  root.userData.rig.tint = tint;
+  return root;
+}
+
+/* For zach_near.glb (no colour slot): call once on the scene or a clone, then steerDriver works on it. */
+export function rigDriver(root) {
   const arms = ['arm_l', 'arm_r'].map(n => { const a = root.getObjectByName(n); return { node: a, rest: a.quaternion.clone() }; });
-  root.userData.rig = { arms, head: root.getObjectByName('head'), tint };
+  root.userData.rig = { arms, head: root.getObjectByName('head') };
   return root;
 }
 

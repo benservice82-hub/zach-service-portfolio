@@ -133,7 +133,7 @@ const ENTRANCE=16,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tour=null,ti=0,tt=0,te=0,leg='entrance',swap=0,asked_=false,was2=0;
 const dip=document.createElement('div');dip.style.cssText='position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s ease';root.before(dip);
 async function makeTour(){
-  if(asked_||calm||!/[?&]tour\b/.test(location.search))return;   // not switched on yet
+  if(asked_||calm||/[?&]notour\b/.test(location.search))return;
   asked_=true;
   try{const H=window.CLAY_HC;if(!H?.show||!G.lap)return;
     const m=await import('./tour.js'),v=m.VIEWS[here];if(!v)return;

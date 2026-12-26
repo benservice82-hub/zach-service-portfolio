@@ -50,9 +50,9 @@ function knockBuf(kind){const n=Math.round(SR*.16),o=new Float32Array(n),f=52+rn
     if(kind){l2+=.45*((rnd()*2-1)-l2);const r=(t%.021)<.005?1:0;s+=(l2-lp)*.55*r*Math.exp(-t*30)}o[i]=s*Math.min(1,i/48)}
   return o}
 // unburnt fuel going off in a hot exhaust when he comes off the throttle: 0 a crackle, 1 a pop, 2 a bang
-function popBuf(kind){const L=[.030,.075,.20][kind],n=Math.round(SR*L),o=new Float32Array(n),f=[620,310,150][kind]*(.8+rnd()*.5),f2=[2300,1500,980][kind]*(.8+rnd()*.5),d=[240,95,34][kind],d2=[420,170,75][kind];let a=0,b=0,p=0,q=0;
-  for(let i=0;i<n;i++){const t=i/SR,w=rnd()*2-1;a+=.62*(w-a);b+=.12*(a-b);p+=TAU*f*(1+1.1*Math.exp(-t*90))/SR;q+=TAU*f2/SR;o[i]=((a-b)*2.0*Math.exp(-t*d2)+Math.sin(p)*.75*Math.exp(-t*d)+Math.sin(q)*.40*Math.exp(-t*d2*1.2))*Math.min(1,i/7)}
-  let m=0;for(const v of o)m=Math.max(m,Math.abs(v));for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]/m*2.2)*Math.min(1,(n-i)/60);return o}
+function popBuf(kind){const L=[.030,.11,.46][kind],n=Math.round(SR*L),o=new Float32Array(n),f=[620,260,96][kind]*(.85+rnd()*.35),f2=[2300,1300,720][kind]*(.8+rnd()*.5),d=[240,60,12][kind],d2=[420,120,27][kind];let a=0,b=0,p=0,q=0;
+  for(let i=0;i<n;i++){const t=i/SR,w=rnd()*2-1;a+=.62*(w-a);b+=.12*(a-b);p+=TAU*f*(1+1.1*Math.exp(-t*90))/SR;q+=TAU*f2/SR;o[i]=((a-b)*2.0*Math.exp(-t*d2)+Math.sin(p)*.75*Math.exp(-t*d)+Math.sin(q)*(kind===2?.10:.40)*Math.exp(-t*d2*(kind===2?5:1.2)))*Math.min(1,i/7)}
+  let m=0;for(const v of o)m=Math.max(m,Math.abs(v));for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]/m*[2.2,2.8,4.2][kind])*Math.min(1,(n-i)/60);return o}
 // the ribs of a kerb: thirty knocks a second at playback rate 1
 function ribBuf(){const step=Math.round(SR/30),n=step*24,o=new Float32Array(n);for(let k=0;k<24;k++){const a=.65+rnd()*.7,f=60+rnd()*35,s=k*step+((rnd()-.5)*step*.12|0);let lp=0,p=0;for(let i=0;i<step*.9;i++){const t=i/SR;p+=TAU*f/SR;lp+=.14*((rnd()*2-1)-lp);o[(s+i+n)%n]+=a*(Math.sin(p)*Math.exp(-t*120)+lp*1.8*Math.exp(-t*170))*Math.min(1,i/32)}}return o}
 // rubber dragging: a band of noise that catches and lets go
@@ -60,7 +60,7 @@ function scrubBuf(){const n=1<<16,lv=BANDS.map(f=>f<400?-60:f<500?-34:f<=1600?-2
 
 export function voice(snd,{track='cp',engine=1,bed=BED}={}){
   const P=TRACK[track]||TRACK.cp,Hm=HARM[track]||HARM.cp,Bd=bed[track]||(P.hall?bed.cp.map(x=>x-11):bed.cp);snd.voiced=true;
-  let cx=null,N=null,last=null,told=false,T=0,gust=0,gt=0,next=0,wallS=0,over=0,popAt=0,bangAt=0,was=0,flut=0,shade=0,st=0,sn=0;
+  let cx=null,N=null,lvg=null,last=null,told=false,T=0,gust=0,gt=0,next=0,wallS=0,over=0,popAt=0,bangAt=0,was=0,flut=0,shade=0,st=0,sn=0;
   function build(){cx=snd.cx;const buf=d=>{const b=cx.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b};
     const gain=(to,v=0)=>{const g=cx.createGain();g.gain.value=v;g.connect(to);return g};
     const flt=(to,type,f,q=.7,db=0)=>{const b=cx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;b.gain.value=db;b.connect(to);return b};
@@ -68,7 +68,7 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     // the sound of the sketch off the action camera: what little gets past full scale is rounded off, never squared
     const clip=cx.createWaveShaper(),c=new Float32Array(2049);for(let i=0;i<=2048;i++){const x=(i/1024-1)*2,a=Math.abs(x),k=.27;c[i]=Math.sign(x)*(a<k?a:k+.25*Math.tanh((a-k)/.25))}
     // a WaveShaper only reads -1..1, so halve on the way in; the curve above is in real levels
-    clip.curve=c;const pre=cx.createGain();pre.gain.value=.5;pre.connect(clip);const master=cx.createGain();master.gain.value=0;if(P.hall){for(let i=0;i<=2048;i++){const x=(i/1024-1)*2;c[i]=Math.tanh(x*1.15)*.98}clip.curve=c;const lim=cx.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=14;lim.attack.value=.002;lim.release.value=.09;const lv=cx.createGain();lv.gain.value=.78;clip.connect(lim);lim.connect(lv);lv.connect(master)}else clip.connect(master);master.connect(cx.destination);
+    clip.curve=c;const pre=cx.createGain();pre.gain.value=.5;pre.connect(clip);const master=cx.createGain();master.gain.value=0;if(P.hall){for(let i=0;i<=2048;i++){const x=(i/1024-1)*2;c[i]=Math.tanh(x*1.15)*.98}clip.curve=c;const lim=cx.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=14;lim.attack.value=.002;lim.release.value=.09;const lv=cx.createGain();lv.gain.value=.78;lvg=lv;clip.connect(lim);lim.connect(lv);lv.connect(master)}else clip.connect(master);master.connect(cx.destination);
     const bus=flt(pre,'highpass',24,.6);
     // the open air gives a little of the engine back
     const L=Math.round(cx.sampleRate*.35),ir=cx.createBuffer(1,L,cx.sampleRate),d=ir.getChannelData(0);for(const[t,g]of[[.019,.5],[.033,-.36],[.061,.3],[.097,-.2],[.171,.14],[.262,-.09]]){const i0=t*cx.sampleRate|0;for(let i=0;i<40&&i0+i<L;i++)d[i0+i]+=g*Math.exp(-i/9)/9.5}
@@ -95,14 +95,15 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     // a gain that only the knocks go through, shut with the rest
     const kn=[0,0,0,1,1].map(k=>buf(knockBuf(k)));
     const pb=P.pops?[0,0,0,0,1,1,1,1,2,2,2].map(k=>buf(popBuf(k))):null;
-    const pg=pb?gain(master,.82):null;
-    N={pg,bk,pb,cv,bus,master,eg,elp,layers,low,mid,high,gb,sg,sf,sc,qg,qf,kg,ks,wet,kn,pre};
+    let pg=null;if(pb){const w=cx.createWaveShaper(),q=new Float32Array(1025);for(let i=0;i<=1024;i++)q[i]=Math.tanh((i/512-1)*2.1)*.76;w.curve=q;w.connect(master);pg=gain(w,.95)}
+    
+    N={lv:lvg,pg,bk,pb,cv,bus,master,eg,elp,layers,low,mid,high,gb,sg,sf,sc,qg,qf,kg,ks,wet,kn,pre};
     if(!P.hall)try{snd.out?.disconnect()}catch(e){}   // the old engine and wind stay shut; event sounds go their own way and are still heard
   }
   const to=(p,v,t,k)=>{if(Number.isFinite(v))p.setTargetAtTime(v,t,k)};
   function knock(t,a){const s=cx.createBufferSource(),g=cx.createGain();s.buffer=N.kn[rnd()*N.kn.length|0];s.playbackRate.value=.8+rnd()*.5;g.gain.value=clamp(a,0,.3);s.connect(g);g.connect(N.bus);s.start(t)}
   // one bang from the exhaust, dry and thrown round the building
-  function pop(t,kind,a){const i=(kind===0?0:kind===1?4:8)+(rnd()*(kind===2?3:4)|0),s=cx.createBufferSource(),g=cx.createGain(),e=cx.createGain();s.buffer=N.pb[i];s.playbackRate.value=.82+rnd()*.42;g.gain.value=a;e.gain.value=.34;s.connect(g);g.connect(N.pg);g.connect(e);e.connect(N.cv);s.start(t)}
+  function pop(t,kind,a){const i=(kind===0?0:kind===1?4:8)+(rnd()*(kind===2?3:4)|0),s=cx.createBufferSource(),g=cx.createGain(),e=cx.createGain();s.buffer=N.pb[i];s.playbackRate.value=kind===2?.80+rnd()*.30:.85+rnd()*.35;g.gain.value=a;e.gain.value=[.3,.55,.85][kind];s.connect(g);g.connect(N.pg);if(kind===2){const q=N.lv.gain;q.setTargetAtTime(.30,t,.004);q.setTargetAtTime(.78,t+.10,.09)}g.connect(e);e.connect(N.cv);s.start(t)}
   function drive(rpm,thr,slip,v,rough,live,x={}){
     if(!snd.cx)return;if(!N||cx!==snd.cx)build();const t=cx.currentTime,dt=clamp(t-(last??t),0,.1);last=t;x=x||{};
     rpm=clamp(num(rpm,1900),0,9000);thr=clamp(num(thr),0,1);slip=clamp(num(slip),0,3);v=clamp(Math.abs(num(v)),0,45);rough=clamp(num(rough),0,1);
@@ -124,9 +125,9 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     N.layers.forEach((K,k)=>{to(K.g.gain,Math.sin((k?1-on:on)*Math.PI/2),t,.025);K.L.forEach((l,i)=>{to(l.g.gain,i===j?Math.cos(m*Math.PI/2):i===j+1?Math.sin(m*Math.PI/2):0,t,.03);to(l.s.playbackRate,clamp(f/l.f,.55,1.6),t,.02)})});
     const idle=clamp((f-17)/9,0,1);to(N.eg.gain,engine*P.eng*(P.bark?.42+.58*on:.89+.11*on)*(1+.3*shade)*(.62+.38*idle)*(ob?1:.9),t,.035);if(N.bk)to(N.bk.gain,(.13+.87*on)*(.40+.60*idle),t,.03);
     if(N.pb&&live&&snd.on&&(cx.state!=='suspended'||cx.startRendering)){const hot=clamp((rpm-3000)/2300,0,1);if(thr>.45)was=Math.min(1,was+dt*2.2);
-      if(thr<.2&&was>.25&&hot>.08){over=Math.max(over,.55+.45*was);if(was>.5&&hot>.4&&t>bangAt){bangAt=t+1.1+rnd()*.9;const a=t+.05+rnd()*.09;pop(a,2,.95+.35*rnd());if(rnd()<.5)pop(a+1/s.f*(1+(rnd()*2|0)),2,.55+.3*rnd())}was=0}
+      if(thr<.2&&was>.25&&hot>.08){over=Math.max(over,.55+.45*was);if(was>.5&&hot>.35&&t>bangAt){bangAt=t+1.0+rnd()*.6;const a=t+.05+rnd()*.08;pop(a,2,1);popAt=a+.34+rnd()*.35;if(rnd()<.45){const b=a+.13+rnd()*.10;pop(b,2,.80);popAt=b+.4+rnd()*.35}}was=0}
       if(thr>.3)over*=Math.exp(-dt*9);else over*=Math.exp(-dt*.85);
-      if(over>.05&&hot>.02&&t>popAt&&rnd()<dt*(2+12*over)*(.25+.75*hot)){popAt=t+.022;const n=rnd()<.38?2+(rnd()*3|0):1;let at=t+.004+rnd()*.02;for(let i=0;i<n;i++){const k=rnd();pop(at,k<.50?0:k<.93?1:2,(.32+.55*rnd()*rnd()+.25*over)*(.86**i));at+=(rnd()<.6?1:.5)/s.f}popAt=at}}
+      if(over>.12&&hot>.10&&t>popAt&&rnd()<dt*(.8+3.4*over)*(.35+.65*hot)){popAt=t+.32+rnd()*.45;pop(t+.005,rnd()<.72?2:1,.62+.38*rnd())}}
     to(N.elp.frequency,(ob?4200:3600)+2600*on+f*20,t,.05);
     // wind and road. The camera's own level control holds them nearly level, so they lift only a few dB from corner to straight
     const w=.12+.88*Math.min(1,q/.3),sp=.62+.48*q,near=ob?1:.85,rg=1+rough*1.6;

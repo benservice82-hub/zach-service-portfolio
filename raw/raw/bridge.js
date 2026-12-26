@@ -11,8 +11,8 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 
 const asked=/[?&]c=(bournemouth|clay|southcoast)\b/.exec(location.search)?.[1];
-let here=asked?QUERY[asked]:read('raw.clay.track');if(!FILES[here])here='cp';
-if(asked)write('raw.clay.track',here);
+let here=asked?QUERY[asked]:read('raw.clay.track');if(!FILES[here])here='cp';if(window.RAW_ONLY)here=window.RAW_ONLY;
+if(asked||window.RAW_ONLY)write('raw.clay.track',here);
 
 // ---------- settings: both copies agree before the track reads its own ----------
 for(const k of SHARED){

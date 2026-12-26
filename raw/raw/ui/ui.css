@@ -174,49 +174,37 @@
 /* ---------- in the race ---------- */
 #raw-ui .hud,#raw-ui .touch{position:absolute;inset:0}
 #raw-ui .touch{touch-action:none}
-#raw-ui .timing,#raw-ui .delta,#raw-ui .speed,#raw-ui .pads,#raw-ui .lapcard{position:absolute;pointer-events:none}
-/* a plate of tarmac behind the figures: white on a flat grey sky cannot be read without it */
-#raw-ui .timing{left:var(--sl);top:var(--st);width:clamp(196px,17cqw,290px)}
-#raw-ui .now{display:flex;align-items:baseline;justify-content:space-between;background:rgba(20,23,26,.78);padding:8px 12px 7px}
-#raw-ui .h-time{font:700 clamp(32px,3.4cqw,56px)/1 var(--display);font-stretch:88%}
-#raw-ui .h-lap{font:600 clamp(13px,1.1cqw,17px)/1 var(--label);color:var(--grey)}
-#raw-ui .timing dl{display:flex;background:rgba(20,23,26,.6);padding:6px 12px 7px;gap:18px}
-#raw-ui .timing dl>div{display:flex;gap:6px;align-items:baseline}
-#raw-ui .timing dd{font:700 clamp(15px,1.4cqw,21px)/1 var(--label)}
-#raw-ui .h-msg{margin-top:6px;background:rgba(20,23,26,.82);border-left:3px solid var(--rec);padding:6px 10px;font:600 clamp(13px,1.15cqw,17px)/1.25 var(--label)}
+#raw-ui .timing,#raw-ui .pads,#raw-ui .lapcard{position:absolute;pointer-events:none}
+/* one slim line at the foot of the picture, over the kart itself: nothing is ever drawn over the road ahead */
+#raw-ui .timing{left:50%;bottom:calc(env(safe-area-inset-bottom,0px)*.5 + 6px);transform:translateX(-50%);display:flex;align-items:center;gap:0;white-space:nowrap;background:rgba(14,16,18,.62);color:var(--chalk)}
+#raw-ui .timing>*{padding:5px 9px 4px;font:700 clamp(15px,1.25cqw,21px)/1 var(--label);font-variant-numeric:tabular-nums}
+#raw-ui .h-time{min-width:3.6em;text-align:center}
+#raw-ui .h-speed{min-width:2.9em;text-align:right;color:var(--grey)}
+#raw-ui .delta{min-width:3.4em;text-align:center}
+#raw-ui .h-msg{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);background:rgba(14,16,18,.72);font-weight:600}
 #raw-ui .h-msg:empty{display:none}
-#raw-ui .delta{left:50%;top:var(--st);transform:translateX(-50%);min-width:clamp(92px,9cqw,148px);text-align:center;padding:8px 12px;font:700 clamp(24px,2.4cqw,40px)/1 var(--display);font-stretch:88%}
 #raw-ui .faster{background:var(--faster)}#raw-ui .slower{background:var(--slower)}
-#raw-ui .tools{position:absolute;right:var(--sr);top:var(--st);display:flex;gap:8px}
-#raw-ui .icon{width:46px;height:46px;display:grid;place-items:center;background:rgba(20,23,26,.6)!important}
-#raw-ui .icon svg{width:24px;height:24px;fill:none;stroke:var(--chalk);stroke-width:1.8}
+#raw-ui .tools{position:absolute;right:calc(var(--sr) - 10px);top:0}
+#raw-ui .icon{width:46px;height:46px;display:grid;place-items:center;background:none!important;opacity:.5}
+#raw-ui .icon svg{width:20px;height:20px;fill:none;stroke:var(--chalk);stroke-width:1.8;filter:drop-shadow(0 1px 2px #000)}
 #raw-ui .icon .bar{stroke-width:4}
-#raw-ui .icon .slash{display:none}#raw-ui .icon[aria-pressed=true] .slash{display:inline}
-#raw-ui .speed{right:var(--sr);top:calc(var(--st) + 54px);display:flex;align-items:baseline;gap:5px;background:rgba(20,23,26,.6);padding:6px 10px 7px}
-#raw-ui .h-speed{font:700 clamp(28px,2.8cqw,46px)/1 var(--display);font-stretch:85%;min-width:2ch;text-align:right}
-#raw-ui .unit{font:600 14px/1 var(--label);color:var(--grey)}
 
-/* lap complete: under the top edge, clear of the hands, gone in a few seconds */
-#raw-ui .lapcard{left:50%;top:var(--st);transform:translateX(-50%);width:clamp(290px,32cqw,520px);background:var(--tarmac);animation:ui-drop .18s cubic-bezier(.2,.8,.2,1)}
-#raw-ui.lapping .delta{visibility:hidden}
-@keyframes ui-drop{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
-#raw-ui .lc-head{display:flex;justify-content:space-between;gap:12px;padding:8px 14px 0;font:600 clamp(14px,1.2cqw,18px)/1.2 var(--label);color:var(--grey)}
-#raw-ui .lc-head .pb{color:var(--tarmac);background:var(--chalk);padding:0 7px;font-weight:700}
-#raw-ui .lc-head .bad{color:#ff8b80}
-#raw-ui .lc-time{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 14px 9px}
-#raw-ui .lc-time b{font:800 clamp(42px,5cqw,78px)/1 var(--display);font-stretch:85%}
-#raw-ui .chip{padding:6px 9px;font:700 clamp(18px,1.8cqw,28px)/1 var(--display);font-stretch:85%}
-#raw-ui .lapcard ol{display:flex;gap:2px;list-style:none}
-#raw-ui .lapcard li{flex:1;display:flex;justify-content:space-between;align-items:baseline;padding:7px 9px;background:#262b2f;font:600 13px/1 var(--label)}
-#raw-ui .lapcard li b{font:700 clamp(15px,1.4cqw,21px)/1 var(--label)}
-#raw-ui .lapcard li.faster{background:var(--faster)}#raw-ui .lapcard li.slower{background:#262b2f}
-#raw-ui .lapcard li.best{background:var(--chalk);color:var(--tarmac)}
+/* a finished lap takes the same line for a few seconds */
+#raw-ui .lapcard{left:50%;bottom:calc(env(safe-area-inset-bottom,0px)*.5 + 6px);transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;background:rgba(14,16,18,.86)}
+#raw-ui .lapcard[hidden]{display:none}
+#raw-ui .lapcard>*{padding:7px 11px 6px;font:700 clamp(17px,1.4cqw,24px)/1 var(--label);font-variant-numeric:tabular-nums}
+#raw-ui .lapcard .ln{color:var(--grey);font-weight:600}
+#raw-ui .lapcard .pb{background:var(--chalk);color:var(--tarmac)}
+#raw-ui .lapcard .bad{color:#ff8b80;font-weight:600}
+#raw-ui.lapping .timing{visibility:hidden}
 
 /* touch controls: kept to the bottom corners, outside where the gloves sit (about 22% to 78% across) */
 #raw-ui .pads{inset:0;display:none}
 #raw-ui.force-touch .pads{display:block}
 @media (pointer:coarse){#raw-ui .pads{display:block}}
-#raw-ui .pad{position:absolute;bottom:var(--sb);border:1.5px solid rgba(233,234,229,.5);background:rgba(20,23,26,.34)}
+/* the boxes show for the first few seconds of a run, then only where a thumb is pressing */
+#raw-ui .pad{position:absolute;bottom:var(--sb);border:1.5px solid rgba(233,234,229,.4);background:none;transition:opacity .4s;opacity:0}
+#raw-ui.learn .pad{opacity:1}#raw-ui .pad.on{opacity:.5}
 #raw-ui .pad span{position:absolute;left:0;right:0;bottom:7px;text-align:center;font:700 13px/1 var(--label);text-shadow:0 1px 2px #000}
 #raw-ui .pad.steer{left:var(--sl);width:clamp(132px,18cqw,250px);height:clamp(72px,18cqh,120px)}
 #raw-ui .pad.steer i{position:absolute;top:8px;bottom:26px;left:calc(50% - 5px);width:10px;background:var(--chalk);transform:translateX(calc(var(--x,0)*clamp(52px,7.4cqw,110px)))}
@@ -234,12 +222,8 @@
 #raw-ui.tilt:not(.manual) .pad.brake{right:auto;left:var(--sl)}
 #raw-ui.tilt .pad.brake,#raw-ui.tilt .pad.gas{width:clamp(110px,13cqw,170px);height:clamp(110px,32cqh,210px)}
 
-/* display hidden: only the way back, and the controls as faint edges */
-#raw-ui.nohud .timing,#raw-ui.nohud .delta,#raw-ui.nohud .speed,#raw-ui.nohud .lapcard{display:none}
-#raw-ui.nohud .icon{background:none!important;opacity:.45}
-#raw-ui.nohud .pad{background:none;border-color:rgba(233,234,229,.16)}
-#raw-ui.nohud .pad span,#raw-ui.nohud .pad.steer::before,#raw-ui.nohud .pad.steer::after{opacity:0}
-#raw-ui.nohud .pad.steer i{opacity:.25}
+/* display hidden: only the way to pause */
+#raw-ui.nohud .timing,#raw-ui.nohud .lapcard{display:none}
 
 /* ---------- a camera cut between screens ---------- */
 #raw-ui .cut{position:absolute;inset:0;background:#0c0e10;opacity:0;pointer-events:none}
@@ -285,9 +269,6 @@
   #raw-ui aside .hero{grid-column:1/-1}
   #raw-ui aside .hero dd{font-size:42px}
   #raw-ui aside dd{font-size:19px}
-  #raw-ui .lapcard{width:300px}
-  #raw-ui .lc-time b{font-size:42px}
-  #raw-ui .chip{font-size:19px}
 }
 @container (max-width:720px){#raw-ui .s{display:none}}
 

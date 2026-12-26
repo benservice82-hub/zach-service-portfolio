@@ -37,7 +37,7 @@ ${SKYG}${ENVS}
 void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN+vec3(0.,1e-5,0.));if(dot(g,V)<0.)g=-g;vec2 p=vP.xz,su=(p-sx.xy)*sx.zw;vec3 s1=vec3(0.),s2=s1;if(all(greaterThan(su,vec2(.001)))&&all(lessThan(su,vec2(.999)))){s1=texture2D(sa,su).rgb;s2=texture2D(sb,su).rgb;}float dp=0.;float n1=1.-smoothstep(5.,24.,d),n2=1.-smoothstep(18.,80.,d);vec3 c=vC;float ro=.85,occ=1.;vec2 sl=vec2(0.);
 vec3 m0=texture2D(nz,p*.011).rgb,m1=texture2D(nz,p*.047+.3).rgb,m2=texture2D(nz,p*.21+.7).rgb;mat2 R=mat2(.8,.6,-.6,.8);
 #if KIND==0 || KIND==6 || KIND==9
-vec3 a=texture2D(ga,p*.71).rgb,b=texture2D(gb,R*p*.93).rgb,t=mix(a,b,smoothstep(.38,.62,m1.b))*2.318;vec3 fa=texture2D(ga,R*p*.13).rgb*2.318;t=mix(mix(vec3(.72,1.10,.38)*1.3,fa,.45),t,n2);c=t*vec3(.150,.150,.120);c=mix(c,vec3(.165,.200,.058)*(.45+.6*t.g),.62);
+vec3 a=texture2D(ga,p*.71).rgb,b=texture2D(gb,R*p*.93).rgb,t=mix(a,b,smoothstep(.38,.62,m1.b))*2.318;vec3 fa=texture2D(ga,R*p*.13).rgb*2.318;t=mix(mix(vec3(.72,1.10,.38)*1.3,fa,.45),t,n2);{vec3 g3=texture2D(ga,R*p*.31+.2).rgb*2.318,g4=texture2D(gb,p*.083+.6).rgb*2.318;t=mix(t,t*(.45+.55*g3)*(.55+.45*g4),.75);}c=t*vec3(.165,.160,.115);c=mix(c,vec3(.186,.200,.072)*(.35+.68*t.g),.62);
 c=mix(c,vec3(.27,.245,.115)*(.55+.45*t.g),smoothstep(.52,.80,m0.b*.6+m1.b*.4)*.55);c*=.80+.42*m1.b;float ms=sin(dot(p,vec2(.79,.61))*1.55);c*=1.+.07*smoothstep(-.3,.3,ms)*(1.-smoothstep(90.,260.,d))*float(1-DRY);{float w1=texture2D(nz,p*.0043+.11).b*.6+texture2D(nz,p*.019+.5).b*.4;c*=.78+.44*w1;c=mix(c,c*vec3(1.16,.98,.72),smoothstep(.52,.70,w1)*.6);}occ=mix(1.,.55+.6*t.g*.6,n1);
 #if KIND==6
 {float e=1.-abs(vU.x-.5)*2.,k=smoothstep(.45,.95,e*.75+m2.b*.55+m1.g*.15);vec3 s=vec3(.155,.128,.092)*(.6+.8*texture2D(ta,p*.9).g*2.2*.45);c=mix(c,s,k*.85);}
@@ -52,7 +52,10 @@ vec3 st=vec3(.330,.262,.150)*(.50+.55*t.g+.25*m2.g);float gn=smoothstep(.50,.66,
 #if KIND!=6
 float so=smoothstep(.44,.56,s1.r+e1*.35);c=mix(c,vec3(.270,.205,.145)*(.62+.8*texture2D(tb,p*1.3).g*1.1)*(.8+.4*m1.b),so*.85);
 #endif
-float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=vec3(.500,.430,.365)*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);q=mix(q,vec3(.52,.30,.265),smoothstep(.50,.66,m0.g*.5+m1.b*.5)*.55);q*=1.-.35*smoothstep(.62,.8,m2.g);c=mix(c,q,ap);occ=mix(occ,1.,ap);}}
+float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=vec3(.500,.430,.365)*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);q=mix(q,vec3(.52,.30,.265),smoothstep(.50,.66,m0.g*.5+m1.b*.5)*.55);q*=1.-.35*smoothstep(.62,.8,m2.g);
+#if !DRY
+{vec2 j=abs(fract(mat2(.93,.37,-.37,.93)*p/1.12)-.5);q*=1.-.55*smoothstep(.455,.49,max(j.x,j.y))*n2;q=mix(q,vec3(.40,.385,.36)*(.7+.5*m1.b),.5);}
+#endifc=mix(c,q,ap);occ=mix(occ,1.,ap);}}
 ro=.95;
 #elif KIND==1 || KIND==2 || KIND==3 || KIND==8
 vec3 A=texture2D(ta,p*1.05).rgb*2.318,B=texture2D(tb,R*p*1.05).rgb*2.318;vec3 na=texture2D(tan_,p*1.05).rgb,nb=texture2D(tbn,R*p*1.05).rgb;float w=smoothstep(.40,.60,m1.b*.7+m2.b*.3);
@@ -66,7 +69,7 @@ vec3 base=mix(vec3(.172,.164,.160),vec3(.205,.190,.180),old);
 #if KIND==2
 old=max(old,.8);
 #endif
-vec3 base=mix(vec3(.176,.180,.187),vec3(.225,.196,.187),old);
+vec3 base=mix(vec3(.172,.174,.180),vec3(.203,.187,.181),old);
 #endif
 t=mix(vec3(1.),pow(t,vec3(1.75)),n2);c=base*t;c*=.82+.34*m0.b+.12*(m1.b-.5);
 if(pl>0.){float sp=smoothstep(.50,.72,texture2D(nz,p*1.93).g*.55+texture2D(nz,R*p*3.17).g*.45);vec3 q=vec3(.385,.380,.368)*(.86+.25*m1.b)*mix(.80,1.-.50*sp,n2)*mix(vec3(1.),t,.25);c=mix(c,q,pl);}

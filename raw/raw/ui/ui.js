@@ -31,6 +31,8 @@ const TRACKS=[
   {id:'cp',name:'Clay Pigeon',place:'Dorset, outdoor',sky:'Grey sky',kart:'Race kart'},
   {id:'bm',name:'TeamSport Bournemouth',place:'Indoor circuit',sky:'Indoors, floodlit hall',kart:'Hire kart'},
   {id:'sc',name:'South Coast Karting',place:'By Bournemouth Airport',sky:'Blue hour, floodlights on',kart:'Hire kart'}];
+// one track at a time while each is being finished: 'Drive' goes straight there
+const ONLY=window.RAW_ONLY||null;if(ONLY)TRACKS.splice(0,9,...TRACKS.filter(t=>t.id===ONLY));
 const SHAPES={"cp":{"w":561,"h":1000,"path":"M367,594 365,610 364,626 362,642 363,659 364,675 368,691 373,707 380,721 388,736 397,749 407,763 417,776 427,789 437,802 447,815 456,828 466,841 476,854 486,867 495,881 503,895 508,911 508,927 503,943 494,956 482,968 469,978 455,986 441,994 425,998 409,1000 392,999 376,995 361,988 348,980 335,969 324,956 315,943 306,929 297,916 287,903 276,890 268,876 262,861 264,845 271,830 281,817 292,805 303,793 311,779 317,763 318,747 314,731 307,716 299,702 290,689 280,676 270,663 260,650 250,637 239,624 229,611 219,599 209,586 199,573 189,560 179,546 170,533 160,520 151,506 141,493 131,480 122,467 112,454 102,440 92,427 83,414 73,401 63,388 53,375 43,362 33,349 23,336 13,323 5,308 1,293 1,276 6,261 17,249 31,240 46,234 62,232 78,234 93,240 105,251 114,265 120,280 125,296 130,312 135,327 140,343 145,358 150,374 155,390 160,405 166,420 173,435 181,450 189,464 198,478 208,491 219,503 232,512 248,518 264,517 279,511 292,500 302,488 312,475 322,461 329,447 334,431 335,415 331,399 325,384 318,369 309,355 300,342 291,328 282,314 273,301 264,287 255,273 246,260 237,246 232,230 231,214 230,197 232,181 236,165 244,151 254,138 266,127 279,116 292,107 305,98 319,88 333,80 347,71 361,62 374,53 388,44 401,34 414,24 428,15 442,7 457,2 474,0 490,2 505,7 520,15 533,25 543,37 552,51 557,67 560,83 560,99 560,116 560,132 558,148 556,164 553,181 550,197 546,213 542,228 538,244 532,260 526,275 519,290 512,305 504,319 496,333 486,346 477,360 468,373 458,386 448,400 439,413 430,427 421,441 413,455 405,469 398,484 391,499 384,514 379,529 374,545 371,561 369,577Z","start":[367,594,97],"sect":[[78,407,-128],[367,58,-34]],"len":815},"bm":{"w":1000,"h":752,"path":"M634,26 607,14 579,10 552,17 532,37 522,63 518,92 517,120 516,149 515,177 515,206 515,234 515,263 514,291 514,320 512,348 508,377 498,403 481,426 456,440 428,443 400,436 377,420 361,396 352,369 348,341 348,312 348,284 349,255 349,227 350,198 349,170 347,141 343,113 336,85 325,59 309,36 287,17 261,7 232,7 206,18 187,39 174,64 167,92 163,120 161,148 159,177 159,205 159,234 160,263 160,291 161,320 162,348 163,377 164,405 165,434 167,462 168,491 170,519 172,548 173,576 174,605 175,633 173,662 168,690 158,716 139,738 114,750 85,751 60,739 41,718 30,692 24,664 20,636 18,607 17,579 16,550 16,522 15,493 15,465 14,436 14,407 13,379 13,350 12,322 12,293 11,265 10,236 9,208 8,179 7,151 6,122 6,94 9,65 19,39 37,16 61,3 90,1 117,10 138,28 152,53 160,80 163,109 163,137 163,166 163,194 163,223 163,251 164,280 164,309 163,337 159,365 152,393 140,419 123,441 101,459 76,473 50,486 27,503 11,526 2,553 1,581 8,608 25,631 50,646 77,654 105,660 133,663 162,666 190,668 219,667 247,665 275,660 303,653 330,645 358,637 385,630 413,625 442,623 470,622 499,621 527,618 555,613 583,604 608,591 628,571 644,547 654,521 659,493 661,464 662,436 664,407 668,379 677,352 694,329 718,314 746,310 774,316 797,332 813,355 822,382 824,411 824,439 823,468 822,496 822,525 823,553 827,581 837,608 857,628 884,637 912,635 938,624 959,604 973,580 982,553 987,524 989,496 991,468 993,439 996,411 998,382 1000,354 999,325 992,298 980,272 964,248 944,227 923,208 900,191 876,175 852,161 827,146 803,132 778,117 754,102 730,86 706,71 683,55 658,40Z","start":[634,26,-153],"sect":[[16,522,-91],[534,617,-8]],"len":286},"sc":{"w":1000,"h":477,"path":"M510,163 522,175 533,186 545,198 557,209 569,221 581,232 592,244 605,255 618,265 632,273 648,276 664,273 678,264 687,250 689,234 687,218 686,201 689,185 699,172 714,165 730,164 747,167 762,172 778,176 794,180 811,181 827,183 843,186 859,191 875,197 890,203 905,209 920,215 936,222 950,230 964,238 977,249 986,262 991,278 993,295 993,311 994,328 995,344 996,361 997,377 998,394 999,410 1000,426 999,443 994,459 983,471 968,477 951,476 937,468 928,454 925,438 924,421 924,405 924,388 923,372 921,356 914,341 901,331 885,327 869,330 856,340 849,355 845,371 842,387 840,404 837,420 832,436 825,450 815,464 801,473 785,477 769,477 752,477 736,477 719,477 703,477 686,476 670,476 653,476 637,476 620,475 604,475 587,475 571,474 554,473 538,471 522,466 508,459 495,448 484,436 475,422 467,408 459,393 452,378 444,364 436,349 427,335 417,322 405,311 392,300 378,292 363,286 347,281 331,278 314,276 298,275 281,275 265,277 250,283 235,291 223,302 212,315 204,329 197,344 191,359 183,374 173,387 161,397 146,404 130,408 113,409 97,407 81,403 65,397 50,390 36,381 24,370 13,358 5,343 1,327 0,311 3,295 7,279 12,263 17,247 22,232 28,216 33,201 39,185 44,169 49,154 54,138 59,122 63,106 67,90 70,74 73,58 79,42 89,29 102,20 118,16 134,19 147,29 155,43 157,60 154,76 149,92 143,107 138,123 133,139 132,155 137,171 149,182 165,186 180,181 192,170 199,155 205,140 210,124 216,109 222,93 228,78 236,63 245,49 256,38 270,28 284,19 298,11 313,3 329,0 345,2 360,10 372,21 383,33 394,45 405,58 416,70 427,82 439,94 451,105 463,117 474,128 486,140 498,152Z","start":[510,163,45],"sect":[[964,477,178],[36,381,-143]],"len":445}};
 /* values: first one listed in DEF is the default. touch: only on touch screens */
 const ROWS=[
@@ -108,19 +110,13 @@ const markup=()=>`
   <header><h2 id="h-res">Your session</h2><p class="r-track"></p></header>
   <div class="sheet" tabindex="0" role="region" aria-label="Lap times"><table><thead><tr><th scope="col">Lap</th><th scope="col">Time</th><th scope="col">Gap</th><th scope="col" class="s">S1</th><th scope="col" class="s">S2</th><th scope="col" class="s">S3</th></tr></thead><tbody></tbody></table><p class="empty" hidden>No full lap this time. Cross the line twice to set one.</p></div>
   <aside><!-- the leaderboard takes this column later --><dl><div class="hero"><dt>Best lap</dt><dd class="r-best"></dd></div><div><dt>Average</dt><dd class="r-avg"></dd></div><div><dt>Top speed</dt><dd class="r-top"></dd></div></dl></aside>
-  <nav class="menu row" aria-label="What next">${btn('start','Go out again','primary')}${btn('tracks','Change track')}${btn('title','Main menu')}</nav>
+  <nav class="menu row" aria-label="What next">${btn('start','Go out again','primary')}${window.RAW_ONLY?'':btn('tracks','Change track')}${btn('title','Main menu')}</nav>
 </section>
 
 <div class="hud" hidden>
   <div class="touch" aria-hidden="true"></div>
-  <div class="timing">
-    <div class="now"><span class="h-time">0.000</span><span class="h-lap"></span></div>
-    <dl><div><dt>Last</dt><dd class="h-last">–</dd></div><div><dt>Best</dt><dd class="h-best">–</dd></div></dl>
-    <p class="h-msg" role="status"></p>
-  </div>
-  <div class="delta" hidden></div>
-  <div class="tools"><button type="button" class="icon" data-act="eye" aria-label="Hide race display" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path class="slash" d="M4 20 20 4"/></svg></button><button type="button" class="icon" data-act="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bar" d="M8 5v14M16 5v14"/></svg></button></div>
-  <div class="speed"><span class="h-speed">0</span><span class="unit">mph</span></div>
+  <div class="tools"><button type="button" class="icon" data-act="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bar" d="M8 5v14M16 5v14"/></svg></button></div>
+  <div class="timing"><span class="h-time">0.000</span><span class="delta" hidden></span><span class="h-speed">0</span><p class="h-msg" role="status"></p></div>
   <div class="pads" aria-hidden="true">
     <div class="pad steer"><i></i><span>Steer</span></div>
     <div class="pad brake"><i></i><span>Brake</span></div>
@@ -130,6 +126,7 @@ const markup=()=>`
 </div>
 <div class="cut" aria-hidden="true"></div>`;
 
+let learnT=0;
 /* ---------- screens ---------- */
 function show(name,d){
   if(!root)mount();
@@ -143,6 +140,7 @@ function show(name,d){
   root.dataset.under=name==='settings'&&from==='pause'?'race':'';
   for(const s of root.querySelectorAll('.screen'))s.hidden=s.dataset.screen!==name;
   $('.hud').hidden=name!=='race';
+  if(name==='race'&&prev!=='race'){root.classList.add('learn');clearTimeout(learnT);learnT=setTimeout(()=>root.classList.remove('learn'),prev==='pause'?1500:7000)}
   if(name!=='race'){clearTimeout(lapTimer);$('.lapcard').hidden=true;releaseAll()}
   if(name==='title')drawTitle();if(name==='tracks'){delete $('.trackmap').dataset.id;drawTracks()}if(name==='settings')drawSettings();if(name==='pause')drawPause();if(name==='results')drawResults();if(name==='race')layoutPads();
   if(changed&&prev&&!calm.matches){const c=$('.cut');c.classList.remove('go');void c.offsetWidth;c.classList.add('go')}
@@ -189,9 +187,7 @@ function drawResults(){
 }
 function lapCard(d){
   const c=$('.lapcard'),ok=d.valid!==false;
-  c.innerHTML=`<div class="lc-head"><span>${d.lap!=null?'Lap '+esc(d.lap):'Lap'}</span><span class="${ok&&d.isBest?'pb':ok?'':'bad'}">${!ok?'Not counted':d.isBest?'Your best lap':d.best!=null?'Best '+fmt(d.best):''}</span></div>
-  <div class="lc-time"><b>${fmt(d.time)}</b>${d.delta!=null&&ok?`<span class="chip ${d.delta<0?'faster':'slower'}">${sgn(d.delta,3)}</span>`:''}</div>
-  <ol>${(d.sectors||[]).map((s,i)=>`<li class="${ok?s.state||'':''}"><span>S${i+1}</span><b>${fmt(s.time)}</b></li>`).join('')}</ol>`;
+  c.innerHTML=`<span class="ln">${d.lap!=null?'Lap '+esc(d.lap):'Lap'}</span><b>${fmt(d.time)}</b>${!ok?'<span class="bad">Not counted</span>':d.delta!=null?`<span class="${d.delta<0?'faster':'slower'}">${sgn(d.delta,3)}</span>`:''}${ok&&d.isBest?'<span class="pb">Your best</span>':''}`;
   c.hidden=false;root.classList.add('lapping');
   clearTimeout(lapTimer);
   if(d.seconds!==0)lapTimer=setTimeout(()=>{c.hidden=true;root.classList.remove('lapping')},(d.seconds||4)*1000);
@@ -203,10 +199,7 @@ function put(k,sel,text){if(last[k]!==text){last[k]=text;$(sel).textContent=text
 function hud(v){
   if(!root)return;
   if('time'in v)put('time','.h-time',v.time==null?'–':fmt(v.time));
-  if('lap'in v)put('lap','.h-lap',v.lap==null?'':'Lap '+v.lap);
-  if('last'in v)put('last','.h-last',fmt(v.last));
-  if('best'in v)put('best','.h-best',fmt(v.best));
-  if('speed'in v)put('speed','.h-speed',v.speed==null?'–':String(Math.round(v.speed)));
+  if('speed'in v)put('speed','.h-speed',v.speed==null?'':Math.round(v.speed)+' mph');
   if('message'in v)put('msg','.h-msg',v.message||'');
   if('delta'in v){const e=$('.delta'),t=v.delta==null?'':sgn(v.delta);if(last.delta!==t){last.delta=t;e.textContent=t;e.hidden=!t;e.className='delta '+(v.delta<0?'faster':'slower')}}
 }
@@ -229,7 +222,6 @@ function layoutPads(){
   const tilt=opt.ctl==='tilt'&&tiltOk,man=opt.pedal==='man';
   root.classList.toggle('tilt',tilt);root.classList.toggle('manual',man);
   root.classList.toggle('nohud',!opt.hud);
-  const e=root.querySelector('[data-act="eye"]');e.setAttribute('aria-pressed',!opt.hud);e.setAttribute('aria-label',opt.hud?'Hide race display':'Show race display');
 }
 function inRect(el,x,y,m){const r=el.getBoundingClientRect(),a=pt({clientX:r.left,clientY:r.top}),b=pt({clientX:r.right,clientY:r.bottom});return r.width&&x>Math.min(a.x,b.x)-m&&x<Math.max(a.x,b.x)+m&&y>Math.min(a.y,b.y)-90}
 function bindTouch(){
@@ -300,6 +292,7 @@ function setOpt(k,v,quiet){
 
 /* ---------- actions, keyboard ---------- */
 function act(a){
+  if(ONLY&&a==='tracks')a='start';
   if(a==='tracks')show('tracks');
   else if(a==='title')show('title');
   else if(a==='settings')show('settings');
@@ -316,7 +309,7 @@ function onClick(e){
   music.unlock();
   if(b.dataset.track){const same=opt.track===b.dataset.track;setOpt('track',b.dataset.track,true);drawTracks();b.focus({preventScroll:true});if(!same)emit('track',{id:opt.track})}
   else if(b.dataset.k){const r=ROWS.find(r=>r.k===b.dataset.k);setOpt(r.k,r.o[+b.dataset.i][0])}
-  else if(b.dataset.act){act(b.dataset.act);if(b.dataset.act==='eye')b.blur()}
+  else if(b.dataset.act){act(b.dataset.act)}
 }
 const visible=el=>!el.closest('[hidden]')&&el.getClientRects().length;
 function onKey(e){

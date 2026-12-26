@@ -25,6 +25,7 @@ export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
   const vc=mat(),patches=(o)=>keep.add(new Patches(scene,vc,{...o,cast:o.shadow&&!touch}));
   const stuff=patches({shadow:true}),fine=patches({far:95*far2}),poles=patches({shadow:true}),ribbon=patches({far:110*far2});
   const bake=(P,g,L)=>L.forEach(p=>P.add(g,place(p),col.set(p.c||'#ffffff')));
+  const none=()=>({items:[]}),nob=()=>{}; // drawn by raw/props.js and raw/scenery.js instead, in the same places
   const edge=(x,y)=>{const f=T.find(x,y),i=((Math.round(f.i)%N)+N)%N;return{e:Math.abs(f.off)-(f.off>0?D.l[i]:D.r[i]),i,f}};
   const solid=(x,y,m)=>SC.solid.some(b=>x>b[0]-m&&x<b[2]+m&&y>b[1]-m&&y<b[3]+m);
   const walk=(P,step)=>{const o=[];let k=0;for(let i=1;i<P.length;i++){const[a,b]=P[i-1],[c,d]=P[i],l=Math.hypot(c-a,d-b);if(l<1e-6)continue;while(k<=l){o.push({x:a+(c-a)*k/l,y:b+(d-b)*k/l,a:Math.atan2(d-b,c-a)});k+=step}k-=l}return o};
@@ -33,10 +34,10 @@ export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
   {const n=touch?8:11,H=.20,L=[],ring=(pr,cs)=>{const g=new THREE.LatheGeometry(pr.map(p=>new THREE.Vector2(...p)),n),A=[],P=g.attributes.position,m=pr.length;for(let i=0;i<P.count;i++){const q=new THREE.Color(cs[i%m]);A.push(q.r,q.g,q.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(A,3));return g};
    for(let i=0;i<3;i++){const y=i*(H+.012),top=i===2;L.push(ring(top?[[.235,y],[.283,y+.035],[.283,y+.155],[.240,y+H],[.205,y+H],[.150,y+H-.03],[.128,y+.05]]:[[.215,y],[.283,y+.035],[.283,y+.155],[.215,y+H]],top?['#2b2b33','#5a5a68','#5a5a68','#9a9aac','#8a8a9c','#3a3a46','#0b0b0f']:['#1d1d24','#50505d','#50505d','#1d1d24']))}
    L.push(C(new THREE.CircleGeometry(.14,n).rotateX(-Math.PI/2).translate(0,.47,0),'#0a0a0d'));
-   const g=merge(L),t=SC.tyres.map(([x,y],j)=>{const h=Math.sin(j*12.9)*.5+.5;return{x:x+(h-.5)*.07,y:y+(Math.sin(j*7.3)*.5)*.07,a:h*6,rx:(h-.5)*.05,s:.98+h*.05,c:new THREE.Color().setHSL(.68,.03,.80+h*.2)}});const lo=[];for(let i=0;i<3;i++)lo.push(C(new THREE.CylinderGeometry(.275,.275,.165,6,1,true).translate(0,.10+i*.212,0),'#50505d'),C(new THREE.CylinderGeometry(.215,.215,.05,6,1,true).translate(0,.205+i*.212,0),'#1d1d24'));lo.push(C(new THREE.CircleGeometry(.27,6).rotateX(-Math.PI/2).translate(0,.61,0),'#3a3a46'));many([[g,18],[merge(lo),45],[merge([C(new THREE.CylinderGeometry(.27,.27,.61,6,1,true).translate(0,.305,0),'#40404a'),C(new THREE.CircleGeometry(.27,6).rotateX(-Math.PI/2).translate(0,.61,0),'#2a2a33')]),1e4]],mat(),t,{shadow:true});
+   const g=merge(L),t=SC.tyres.map(([x,y],j)=>{const h=Math.sin(j*12.9)*.5+.5;return{x:x+(h-.5)*.07,y:y+(Math.sin(j*7.3)*.5)*.07,a:h*6,rx:(h-.5)*.05,s:.98+h*.05,c:new THREE.Color().setHSL(.68,.03,.80+h*.2)}});const lo=[];for(let i=0;i<3;i++)lo.push(C(new THREE.CylinderGeometry(.275,.275,.165,6,1,true).translate(0,.10+i*.212,0),'#50505d'),C(new THREE.CylinderGeometry(.215,.215,.05,6,1,true).translate(0,.205+i*.212,0),'#1d1d24'));lo.push(C(new THREE.CircleGeometry(.27,6).rotateX(-Math.PI/2).translate(0,.61,0),'#3a3a46'));none([[g,18],[merge(lo),45],[merge([C(new THREE.CylinderGeometry(.27,.27,.61,6,1,true).translate(0,.305,0),'#40404a'),C(new THREE.CircleGeometry(.27,6).rotateX(-Math.PI/2).translate(0,.61,0),'#2a2a33')]),1e4]],mat(),t,{shadow:true});
    // a flat rubber strap holds each run of stacks together
    const strap=[];for(const k in SC.barriers){if(!['billys','hairpin','north','east'].includes(k))continue;for(const p of walk(SC.barriers[k],2.28)){const f=edge(p.x,p.y).f,sg=f.off>0?-1:1,i=((Math.round(f.i)%N)+N)%N,nx=T.nx[i]*sg,ny=T.ny[i]*sg;strap.push({x:p.x+nx*.295,y:p.y+ny*.295,a:p.a,h:.33,c:pick(['#ffffff','#e2e2ea','#ffffff'])})}}
-   bake(fine,merge([box(0,0,0,2.3,.075,.02,'#101014'),box(-.9,0,.0,.07,.05,.03,'#c9cad6'),box(.35,0,0,.07,.05,.03,'#c9cad6')]),strap)}
+   nob(fine,merge([box(0,0,0,2.3,.075,.02,'#101014'),box(-.9,0,.0,.07,.05,.03,'#c9cad6'),box(.35,0,0,.07,.05,.03,'#c9cad6')]),strap)}
 
   // ---- plastic blocks: rounded shoulders, a raised spine with a filler hole, moulded panels and fork slots
   {const sh=new THREE.Shape();[[-.27,0],[-.27,.10],[-.245,.40],[-.215,.50],[-.15,.555],[-.09,.565],[-.075,.625],[.075,.625],[.09,.565],[.15,.555],[.215,.50],[.245,.40],[.27,.10],[.27,0]].forEach((p,i)=>i?sh.lineTo(...p):sh.moveTo(...p));
@@ -44,7 +45,7 @@ export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
    const L=[C(e,'#ffffff'),C(new THREE.CylinderGeometry(.062,.062,.02,10).scale(1.5,1,1).translate(0,.70,0),'#26262e'),C(new THREE.TorusGeometry(.085,.016,4,12).rotateX(Math.PI/2).scale(1.4,1,1).translate(0,.698,0),'#dcdce6')];
    for(const s of[-1,1]){for(const x of[-.42,.42])L.push(box(x,.055,s*.288,.30,.10,.02,'#1b1b22'));for(const x of[-.86,-.02,.82])L.push(box(x+.02,.30,s*.281,.022,.30,.012,'#c4c4d0',0,s*.06));L.push(box(0,.165,s*.300,1.72,.018,.012,'#c4c4d0'));L.push(box(0,.455,s*.262,1.72,.014,.014,'#eeeef6'))}
    const PC=['#d8202c','#f6f4ee','#1f63d2','#f0a878'],w=['#ee7478','#e6e2d6','#6b9ae0','#f3cdb2'];
-   many([[merge(L),22],[(()=>{const e=new THREE.ExtrudeGeometry(sh,{depth:1.9,bevelEnabled:false,steps:1});e.translate(0,0,-.95);e.rotateY(Math.PI/2);return merge([C(e,'#ffffff')])})(),1e4]],mat(),SC.blocks.map(([x,y,a,l,k],i)=>{const f=Math.sin(i*5.7)*.5+.5;return{x,y,a:a,sx:l/1.98,sy:1,sz:1,rz:0,c:new THREE.Color(PC[k]).lerp(new THREE.Color(w[k]),f>.86?.7:f*.16)}}),{shadow:true})}
+   none([[merge(L),22],[(()=>{const e=new THREE.ExtrudeGeometry(sh,{depth:1.9,bevelEnabled:false,steps:1});e.translate(0,0,-.95);e.rotateY(Math.PI/2);return merge([C(e,'#ffffff')])})(),1e4]],mat(),SC.blocks.map(([x,y,a,l,k],i)=>{const f=Math.sin(i*5.7)*.5+.5;return{x,y,a:a,sx:l/1.98,sy:1,sz:1,rz:0,c:new THREE.Color(PC[k]).lerp(new THREE.Color(w[k]),f>.86?.7:f*.16)}}),{shadow:true})}
 
   // ---- grass tufts along every wall and verge, and wild flowers
   {const bl=[];for(let i=0;i<7;i++){const a=i*.9+.3,r=.02+.05*((i*37%10)/10),h=.11+.10*((i*53%10)/10),w=.016,l=.05+.05*((i*29%10)/10),x=Math.cos(a)*r,z=Math.sin(a)*r,dx=Math.cos(a)*l,dz=Math.sin(a)*l,px=-Math.sin(a)*w,pz=Math.cos(a)*w;bl.push(tri([[x-px,0,z-pz],[x+px,0,z+pz],[x+dx,h,z+dz]],i%3?'#5c9a2e':'#8cc24a'))}
@@ -53,7 +54,7 @@ export function dress({scene,SC,T,D,touch,world,grassAt,gz}){
    for(const k in SC.barriers)for(const p of walk(SC.barriers[k],touch?.85:.42)){const f=edge(p.x,p.y).f,sg=f.off>0?-1:1,i=((Math.round(f.i)%N)+N)%N,o=(k==='club'?.38:/fence/.test(k)?.16:.42)+rn()*.22;add(p.x+T.nx[i]*sg*o,p.y+T.ny[i]*sg*o,1,true);if(rn()<.25)add(p.x+T.nx[i]*sg*(o+.5+rn()),p.y+T.ny[i]*sg*(o+.5+rn()),.8)}
    for(let i=0;i<N;i+=touch?3:.8)for(const s of[-1,1]){const j=Math.floor(i)%N,e=(s>0?D.l:D.r)[j],o=e+.95+Math.pow(rn(),2)*6,p=T.pos(i,s*o);add(p.x,p.y,.8)}
    const soft=()=>{const m=mat();m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=.12;')};m.customProgramCacheKey=()=>'noink';return m};
-   many([[tuft,45]],soft(),L);
+   none([[tuft,45]],soft(),L);
    const fl=merge([cyl(0,.05,0,.004,.004,.10,'#5c9a2e',3),ball(0,.11,0,.022,'#ffffff',1,.55,1,0)]),F=[];for(let i=0;i<(touch?0:900);i++){const s=rn()<.5?-1:1,j=rn()*N,e=(s>0?D.l:D.r)[Math.floor(j)%N],p=T.pos(j,s*(e+1.6+rn()*7));for(let q=0;q<3;q++){const x=p.x+(rn()-.5)*1.3,y=p.y+(rn()-.5)*1.3,k=edge(x,y);if(k.e<1.2||solid(x,y,.2)||!grassAt(x,y))continue;F.push({x,y,s:.8+rn()*.7,c:rn()<.7?'#ffd91f':'#ffffff'})}}
    if(F.length)many([[fl,35]],soft(),F)}
 

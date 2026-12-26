@@ -2,7 +2,7 @@
 // Only loaded when that view is chosen. It takes over the materials, the light, the camera and the picture; the driving and the timing are not touched.
 import * as THREE from 'three';
 import {LOOKS,outside,shots} from '../raw/rig.js';
-import {cockpit,COCKV,cockF} from '../raw/cockpit.js';
+import {COCKV,cockF} from '../raw/cockpit.js';
 const D='helmet/',V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
 // every effect has a dial. Press G (or tap with three fingers) to see them
 export const DIAL={view:['Lens width',1,0,1.3],lens:['Barrel distortion',1,0,1.5],blur:['Motion blur',1,0,3],fringe:['Colour fringing',1,0,5],glare:['Lamp glare',1,0,4],smudge:['Smudges',1,0,5],auto:['Slow exposure',1,0,1],noise:['Shadow noise',1,0,5],wobble:['Rolling shutter',1,0,5],punch:['Contrast',1,0,2.5],sharp:['Sharpening',1,0,4],crush:['Compression',1,0,5],shake:['Vibration',1,0,3],neck:['Neck movement',1,0,2.5],polish:['Floor polish',1,0,2],ev:['Exposure',0,-2,2]};
@@ -37,8 +37,14 @@ void clipIt(vec3 P){if(uPass>.5&&uPass<1.5&&dot(uClip.xyz,P)<uClip.w)discard;}
 const VS_=`varying vec3 vP;`;
 // ---------- the two floors
 const FLOORV=`varying vec3 vP;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FLOORF=`precision highp float;varying vec3 vP,vN;uniform sampler2D ta,tn,tl,td,td2,rf;uniform vec4 box;uniform vec2 px;uniform vec4 pl;uniform float polish,uFar,rk;
+const FLOORF=`precision highp float;uniform vec4 ga[NG],gb[NG];uniform vec3 gc[NG];varying vec3 vP,vN;uniform sampler2D ta,tn,tl,td,td2,rf;uniform vec4 box;uniform vec2 px;uniform vec4 pl;uniform float polish,uFar,rk;
 ${LIGHT}
+// ga: one end of the light and how thick it is; gb: the other end and how much it counts just now; gc: its strength and colour
+vec3 streaks(vec3 P,vec3 n,vec3 V,float al,float nv){vec3 r=reflect(-V,n),s=vec3(0.);for(int i=0;i<NG;i++){if(gb[i].w<=0.)continue;vec3 a=ga[i].xyz-P,b=gb[i].xyz-P,e=b-a;float re=dot(r,e),q=clamp((dot(r,a)*re-dot(a,e))/max(dot(e,e)-re*re,1e-3),0.,1.);vec3 l=a+e*q;if(l.y<.05)continue;vec3 c=dot(l,r)*r-l;l+=c*clamp(ga[i].w/max(length(c),1e-4),0.,1.);float D2=dot(l,l),D=sqrt(D2);l/=D;vec3 h=normalize(l+V);float nh=max(dot(n,h),0.),nl=max(l.y,.02),vh=max(dot(V,h),0.),a2=al*al,k=nh*nh*(a2-1.)+1.,g=a2/(PI*k*k)*(.042+.958*pow(1.-vh,5.))/(4.*max(nv,.08)+.10);
+ // the upper floor stands between the high lamps and the ground under it
+ float o=1.;if(ga[i].y>2.75&&P.y<2.5){float x=P.x+(ga[i].x-P.x)*(2.6-P.y)/(ga[i].y-P.y);o=smoothstep(-14.9,-13.9,x);}
+ s+=gc[i]*(g/D2*gb[i].w*o);}
+ return s/(1.+max(s.r,max(s.g,s.b))*.16);}
 void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;
 ${'' /* underside of the ply is another material's business */}
 vec2 uv=(vP.xz-box.xy)/box.zw,lu=(vP.xz+vec2(33.,29.))/vec2(67.,59.);vec3 c=lin(texture2D(ta,uv).rgb);vec3 t=texture2D(tn,uv).rgb;float ro=t.r;vec2 sl=(t.gb-.502)*vec2(.77,.77);
@@ -57,13 +63,18 @@ if(uPass<.5)L=stood(L,vP,vec3(0.,1.,0.),SOFT);L*=un;L*=clamp(1.+dot(sl,vec2(.6,.
 float nv=max(dot(n,V),.0);vec3 o=c*L*.92;
 // polish: what stands on the floor and hangs above it, upside down, sharper close to where it touches
 if(uPass<1.5){float F=fres(nv,.042,ro)*.64;vec3 R=vec3(0.);float on=rk*(1.-smoothstep(.10,.30,abs(dot(pl.xyz,vP)-pl.w)));vec3 r=reflect(-V,n);r.y=abs(r.y);
- if(uPass<.5&&on>0.){vec2 s=gl_FragCoord.xy*px;vec2 off=-sl*vec2(.55,1.1)/max(d*.35,.6);float h0=textureLod(rf,s,2.5).a,far=clamp(h0*64.,.02,60.);float w=(ro*ro*1.45+.008)*(far/(far+d));w=max(w,.0012);float lod=clamp(log2(w/px.y*.75*REFK),0.,6.);vec3 a=vec3(0.);float W=0.;
+ if(uPass<.5&&on>0.){vec2 s=gl_FragCoord.xy*px;vec2 off=-sl*vec2(.30,.6)/max(d*.35,.6);float h0=textureLod(rf,s,2.5).a,far=clamp(h0*64.,.02,60.);float w=(ro*ro*1.45+.008)*(far/(far+d));w=max(w,.0012);float lod=clamp(log2(w/px.y*.75*REFK),0.,6.);vec3 a=vec3(0.);float W=0.;
   for(int i=0;i<RT;i++){float f=(float(i)+.5)/float(RT)*2.-1.,k=exp(-f*f*2.2);vec2 z=s+off+vec2(f*w*.12,f*w*1.15);a+=min(textureLod(rf,z,lod).rgb,vec3(42.))*k;W+=k;}R=a/W;}
  if(on<1.){vec3 e=envR(r,ro);R=mix(e*.8,R,on);}
  #if WOOD
  F*=.55;
  #endif
- o=o*(1.-F)+R*F*mix(.35,1.,un);}
+ o=o*(1.-F)+R*F*mix(.35,1.,un);
+ if(uPass<.5){vec3 ns=normalize(vec3(-sl.x*.35,1.,-sl.y*.35)+vec3(vN.x,0.,vN.z)/max(vN.y,.5));float al=mix(.105,clamp(ro*ro,.03,.40),.30);
+ #if WOOD
+ al+=.07;
+ #endif
+ o+=streaks(vP,ns,V,al,nv)*mix(.35,1.,un)*polish*GSTR;}}
 gl_FragColor=vec4(o,d/64.);}`;
 // ---------- the building
 const HALLV=`attribute vec4 pk;attribute vec2 u2;attribute vec2 l2;attribute vec4 cl;varying vec3 vP,vC;varying vec2 vU,vL;varying float vK;
@@ -104,7 +115,7 @@ else {float l=max(c.r,max(c.g,c.b));c*=1.+.30*(a1.b-.5)+.16*(a2.g-.5)*near;c=mix
 n=normalize(n+T*b.x+B*b.y);
 vec3 L=dc(texture2D(tl,vL).rgb);if(uPass<.5&&d<9.&&vP.y-kp.y<1.4)L=stood(L,vP,gn,SOFT);
 {vec3 up=normalize(vec3(.15,1.,.1));L*=clamp(1.+(dot(n,up)-dot(gn,up))*.9,.35,1.7);}
-if(uPass>1.5&&K==6)E=min(E,vec3(30.));vec3 o=c*L+E;
+if(uPass>.5&&(K==9||(K==6&&vP.y>2.2)))E*=uPass<1.5?0.:min(1.,9./max(E.r,.01));else if(uPass>.5&&uPass<1.5)E=min(E,vec3(7.));vec3 o=c*L+E;
 if(uPass<.5&&K!=6&&K!=9){vec3 r=reflect(-V,n);float F=fres(max(dot(n,V),0.),f0,ro);vec3 e=mix(amb(vP,r)*1.1,envR(r,ro),smoothstep(9.,2.,length(vP.xz-kp.xz))*.75);o=o*(1.-F)+e*F*clamp(dot(L,vec3(.4))+.25,0.,1.)*(K==2?.55:1.);}
 gl_FragColor=vec4(o,d/64.);}`;
 // ---------- small things in great number: the tyres in the barriers, the helmets on their shelves
@@ -172,13 +183,13 @@ void main(){clipIt(vP);vec4 t=hasMap>.5?texture2D(map,vU):vec4(1.);if(t.a<.02)di
 const FSV='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
 // 1. the shutter: everything but the kart smears by how far it moved while the shutter was open
 const BLURF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform mat4 iv,pv;uniform vec3 cp;uniform float amt;
-void main(){vec4 c=texture2D(t,q);if(!(c.r+c.g+c.b<4000.))c.rgb=vec3(.02);if(amt<.01||c.a<0.||min(min(texture2D(t,q+vec2(px.x,0.)).a,texture2D(t,q-vec2(px.x,0.)).a),min(texture2D(t,q+vec2(0.,px.y)).a,texture2D(t,q-vec2(0.,px.y)).a))<0.){gl_FragColor=c;return;}vec4 w=iv*vec4(q*2.-1.,1.,1.);vec3 r=normalize(w.xyz/w.w-cp);vec4 p=pv*vec4(cp+r*c.a*64.,1.);vec2 v=(q-(p.xy/p.w*.5+.5))*amt;float l=length(v);if(l>.09)v*=.09/l;if(l<.0007){gl_FragColor=c;return;}
+void main(){vec4 c=texture2D(t,q);if(!(c.r+c.g+c.b<4000.))c.rgb=vec3(.02);c.rgb=max(c.rgb,vec3(0.));if(amt<.01||c.a<0.||min(min(texture2D(t,q+vec2(px.x,0.)).a,texture2D(t,q-vec2(px.x,0.)).a),min(texture2D(t,q+vec2(0.,px.y)).a,texture2D(t,q-vec2(0.,px.y)).a))<0.){gl_FragColor=c;return;}vec4 w=iv*vec4(q*2.-1.,1.,1.);vec3 r=normalize(w.xyz/w.w-cp);vec4 p=pv*vec4(cp+r*c.a*64.,1.);vec2 v=(q-(p.xy/p.w*.5+.5))*amt;float l=length(v);if(l>.09)v*=.09/l;if(l<.0007){gl_FragColor=c;return;}
 float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;vec3 s=vec3(0.);float n=0.;const int N=BT;for(int i=0;i<N;i++){vec4 e=texture2D(t,q+v*((float(i)+.5+j)/float(N)-.5));float k=e.a<0.?0.:1.;if(!(e.r+e.g+e.b<4000.)){e.rgb=vec3(0.);k=0.;}s+=min(e.rgb,vec3(120.))*k;n+=k;}gl_FragColor=vec4(n>0.?s/n:c.rgb,c.a);}`;
 // 2. light spilling about inside the lens
 const DOWNF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 px;uniform float thr;vec3 g(vec2 o){vec3 c=texture2D(t,q+o*px).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(0.);c=clamp(c,vec3(0.),vec3(220.));if(thr>0.){float m=max(c.r,max(c.g,c.b));c*=max(0.,m-thr)/max(m,1e-4);}return c;}vec4 k(vec2 o,float w){vec3 c=g(o);w*=thr>0.?1./(1.+max(c.r,max(c.g,c.b))*.08):1.;return vec4(c*w,w);}void main(){if(thr>0.){vec4 s=k(vec2(0.),.25)+k(vec2(-1.,-1.),.125)+k(vec2(1.,-1.),.125)+k(vec2(-1.,1.),.125)+k(vec2(1.,1.),.125)+k(vec2(-2.,0.),.0625)+k(vec2(2.,0.),.0625)+k(vec2(0.,-2.),.0625)+k(vec2(0.,2.),.0625);gl_FragColor=vec4(s.rgb/s.w,1.);return;}gl_FragColor=vec4(g(vec2(0.))*.25+(g(vec2(-1.,-1.))+g(vec2(1.,-1.))+g(vec2(-1.,1.))+g(vec2(1.,1.)))*.125+(g(vec2(-2.,0.))+g(vec2(2.,0.))+g(vec2(0.,-2.))+g(vec2(0.,2.)))*.0625,1.);}`;
 const UPF=`precision highp float;varying vec2 q;uniform sampler2D t,t2;uniform vec2 px;uniform float k;void main(){vec3 s=texture2D(t,q).rgb*.25;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);s+=texture2D(t,q+o*px).rgb*.125+texture2D(t,q+(i<2?vec2(o.y*1.4,0.):vec2(0.,o.y*1.4))*px).rgb*.0625;}gl_FragColor=vec4(texture2D(t2,q).rgb*(1.-k)+s*k,1.);}`;
-const LUMF=`precision highp float;varying vec2 q;uniform sampler2D t;void main(){vec3 c=texture2D(t,q).rgb;float l=dot(min(c,vec3(6.)),vec3(.2126,.7152,.0722));vec2 d=(q-vec2(.5,.45))*vec2(1.5,1.7);gl_FragColor=vec4(log2(l+.0006)*exp(-dot(d,d)*1.4),exp(-dot(d,d)*1.4),0.,1.);}`;
-const ADAPTF=`precision highp float;uniform sampler2D t,t2;uniform float k;void main(){vec2 l=textureLod(t,vec2(.5),6.).rg;float a=l.x/max(l.y,1e-4),b=texture2D(t2,vec2(.5)).r;gl_FragColor=vec4(mix(b,a,k),0.,0.,1.);}`;
+const LUMF=`precision highp float;varying vec2 q;uniform sampler2D t;void main(){vec3 c=texture2D(t,q).rgb;if(!(c.r+c.g+c.b<4000.))c=vec3(.05);float l=dot(clamp(c,vec3(0.),vec3(6.)),vec3(.2126,.7152,.0722));vec2 d=(q-vec2(.5,.45))*vec2(1.5,1.7);gl_FragColor=vec4(log2(l+.0006)*exp(-dot(d,d)*1.4),exp(-dot(d,d)*1.4),0.,1.);}`;
+const ADAPTF=`precision highp float;uniform sampler2D t,t2;uniform float k;void main(){vec2 l=textureLod(t,vec2(.5),6.).rg;float a=l.x/max(l.y,1e-4),b=texture2D(t2,vec2(.5)).r;if(!(a>-14.&&a<8.))a=-3.;if(!(b>-14.&&b<8.))b=a;gl_FragColor=vec4(mix(b,a,k),0.,0.,1.);}`;
 // 3. lens, then sensor
 const LENSF=`precision highp float;varying vec2 q;uniform sampler2D t,gl,ex,nz,sm;uniform vec2 res,tn;uniform float th,uBar,uFr,uGl,uSm,uAuto,uNo,uPu,ev,tm;uniform vec4 wob[3];
 float h1(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -231,13 +242,14 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const HF=THREE.HalfFloatType,rt=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:HF,depthBuffer:false,...o}),env0=new THREE.WebGLCubeRenderTarget(4,{type:HF}),EN=low?64:96,envT=new THREE.WebGLCubeRenderTarget(EN,{type:HF,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),cube=new THREE.CubeCamera(.15,70,envT);
   const SS=low?512:1024,shT=[0,1].map(()=>{const t=rt(SS,SS,{type:THREE.UnsignedByteType,depthBuffer:true});t.depthTexture=new THREE.DepthTexture(SS,SS,THREE.UnsignedIntType);return t}),shC=[0,1].map(()=>new THREE.PerspectiveCamera(30,1,.5,14));
   const v4=()=>new THREE.Vector4(),G={air:{value:air},nz:{value:nz},env:{value:env0.texture},uPass:{value:0},uLv:{value:0},uEnv:{value:0},uClip:{value:v4()},sh0:{value:shT[0].depthTexture},sh1:{value:shT[1].depthTexture},sm0:{value:new THREE.Matrix4()},sm1:{value:new THREE.Matrix4()},sl0:{value:v4()},sl1:{value:v4()},kt:{value:v4()},kp:{value:new V3()},lp:{value:[v4(),v4(),v4(),v4()]},time:U.time,tube:U.nTb||{value:new THREE.Color(.08,1,.27)},simc:U.nSm||{value:new THREE.Color(1,.05,.03)}};
-  const defs={SHT:low?6:14,SOFT:low?'.010':'.012',RT:low?5:9,REFK:low?'.30':'.5'},mat=(vertexShader,fragmentShader,uniforms,defines={},o={})=>new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms:{...G,...uniforms},defines:{...defs,...defines},side:THREE.DoubleSide,...o});
+  const NG=low?14:18,gA=[...Array(NG)].map(()=>new THREE.Vector4()),gB=[...Array(NG)].map(()=>new THREE.Vector4()),gC=[...Array(NG)].map(()=>new V3()),GL=[...J.lamps.map(l=>l.t==='strip'?{a:[l.x-.7,l.y,l.z],b:[l.x+.7,l.y,l.z],r:.05,c:[6.6,5.94,4.9]}:{a:[l.x-.05,l.y,l.z],b:[l.x+.05,l.y,l.z],r:.19,c:[26,24.2,21.3]}),...J.tubes.map(q=>({a:[q.x,q.a+.05,q.z],b:[q.x,q.b-.05,q.z],r:.028,tube:1}))].map(l=>({...l,x:(l.a[0]+l.b[0])/2,z:(l.a[2]+l.b[2])/2}));
+  const defs={NG,GSTR:'.62',SHT:low?6:14,SOFT:low?'.010':'.012',RT:low?5:9,REFK:low?'.30':'.5'},mat=(vertexShader,fragmentShader,uniforms,defines={},o={})=>new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms:{...G,...uniforms},defines:{...defs,...defines},side:THREE.DoubleSide,...o});
   // ---------- take the drawn hall off the stage and put this one on
   const gone=[];for(const o of scene.children.slice())if(o.isLight||o===me||o===marks)continue;else if(o.isMesh||o.isGroup||o.isPoints)gone.push(o);
   const floorO=gone.find(o=>o.name==='floor'),plyO=gone.find(o=>o.name==='ply'),signs=gone.filter(o=>o.name==='sign'),wires=gone.filter(o=>o.name==='wire');for(const o of gone)scene.remove(o);
   const H=new THREE.Group();H.name='helmet';scene.add(H);
   const plane={rf:{value:null},px:{value:new THREE.Vector2()},pl:{value:v4()},polish:{value:1},rk:{value:1}};
-  const fl=new THREE.Mesh(floorO.geometry,mat(FLOORV,FLOORF,{...plane,ta:{value:fa},tn:{value:fn},tl:{value:lF},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-29,67,59)}},{WOOD:0,WOODF:'13.'}));fl.position.copy(floorO.position);const pg=plyO.geometry,ply=new THREE.Mesh(pg,mat(FLOORV,FLOORF,{...plane,ta:{value:pa},tn:{value:pn},tl:{value:lP},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-27,36,46)}},{WOOD:1,WOODF:'11.'}));H.add(fl,ply);
+  const fl=new THREE.Mesh(floorO.geometry,mat(FLOORV,FLOORF,{...plane,ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:fa},tn:{value:fn},tl:{value:lF},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-29,67,59)}},{WOOD:0,WOODF:'13.'}));fl.position.copy(floorO.position);const pg=plyO.geometry,ply=new THREE.Mesh(pg,mat(FLOORV,FLOORF,{...plane,ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:pa},tn:{value:pn},tl:{value:lP},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-27,36,46)}},{WOOD:1,WOODF:'11.'}));H.add(fl,ply);
   {const h=J.hall,[p,u,c,l,ix]=await Promise.all([gun(h.p,Int16Array),gun(h.u,Int16Array),gun(h.c,Uint8Array),gun(h.l,Uint16Array),gun(h.i,Uint32Array)]),A={pk:new THREE.BufferAttribute(p,4,true),u2:new THREE.BufferAttribute(u,2,true),cl:new THREE.BufferAttribute(c,4,true),l2:new THREE.BufferAttribute(l,2,true)},M=mat(HALLV,HALLF,{tl:{value:lH}});
    for(const[a,n]of h.r){const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new THREE.BufferAttribute(ix.subarray(a,a+n),1));const b=new THREE.Box3(),q=new V3();for(let i=a;i<a+n;i++)b.expandByPoint(q.set(p[ix[i]*4],p[ix[i]*4+1],p[ix[i]*4+2]).multiplyScalar(40/32767));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());H.add(new THREE.Mesh(g,M))}}
   for(const s of J.small){const g=new THREE.BufferGeometry(),v=dec(s.v,Float32Array),n=v.length/3;g.setAttribute('position',new THREE.BufferAttribute(v,3));g.setAttribute('normal',new THREE.BufferAttribute(dec(s.nr,Float32Array),3));g.setAttribute('co',new THREE.BufferAttribute(s.c?dec(s.c,Float32Array):new Float32Array(n*3).fill(1),3));g.setAttribute('ic',new THREE.InstancedBufferAttribute(dec(s.ic,Float32Array),3));g.setIndex(new THREE.BufferAttribute(dec(s.i,Uint16Array),1));
@@ -276,6 +288,8 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     G.sh0.value=shT[0].depthTexture;G.sh1.value=shT[1].depthTexture};
   Hc.around=()=>{ // one side of the kart's surroundings each frame, for its reflections
     G.env.value=env0.texture;G.uEnv.value=0;G.uPass.value=2;const mv=me.visible;me.visible=false;cube.position.set(me.position.x,me.position.y+.75,me.position.z);cube.updateMatrixWorld(true);if(first){cube.update(R,scene);first=false}else{const c=cube.children[face];R.setRenderTarget(envT,face);R.render(scene,c);face=(face+1)%6}me.visible=mv;G.env.value=envT.texture;G.uEnv.value=1};
+  const GF=new V3();Hc.streaks=()=>{cam.getWorldDirection(GF);const q=Math.hypot(GF.x,GF.z)||1,fx=GF.x/q,fz=GF.z/q,X=cam.position.x,Z=cam.position.z;for(const l of GL){const x=l.x-X,z=l.z-Z,D=Math.hypot(x,z);l.e=D+Math.max(0,1.5-(x*fx+z*fz))*1.4-(l.tube?7:0)}GL.sort((a,b)=>a.e-b.e);const E=GL[NG].e,tb=G.tube.value;
+    for(let i=0;i<NG;i++){const l=GL[i];gA[i].set(...l.a,l.r);gB[i].set(...l.b,clamp((E-l.e)/(E*.22),0,1)*clamp((36-l.e)/9,0,1));if(l.tube)gC[i].set(tb.r*.82+.18,tb.g*.82+.18,tb.b*.82+.18).multiplyScalar(3.2);else gC[i].set(...l.c)}};
   const MS={s:null,f:1};
   Hc.mirror=()=>{ // the hall upside down in the polish
     const m=me.position,h=me.rotation.y,by=m.y-(me.userData.hop||0),flat=by<.04||by>2.67,st=flat?0:Math.atan(me.userData.sf||0);MS.s=MS.s===null?st:MS.s+(st-MS.s)*Math.min(1,Hc.ldt*9);if(flat&&Math.abs(MS.s)<.006)MS.s=0;const sx=MS.s,yt=by<.04?0:by>2.67?2.7:by;MS.f+=((Math.abs(st-sx)<.02?1:0)-MS.f)*Math.min(1,Hc.ldt*7);plane.rk.value=MS.f;nrm.set(-Math.sin(sx)*Math.cos(h),Math.cos(sx),Math.sin(sx)*Math.sin(h)).normalize();const y0=yt,w=nrm.x*m.x+nrm.y*y0+nrm.z*m.z,n=nrm;plane.pl.value.set(n.x,n.y,n.z,w);G.uClip.value.set(n.x,n.y,n.z,w-.03);
@@ -283,8 +297,8 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     cam.updateMatrixWorld();mcam.projectionMatrix.copy(cam.projectionMatrix);mcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mcam.matrixWorld.multiplyMatrices(RM,cam.matrixWorld);mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();mcam.near=cam.near;mcam.far=cam.far;
     G.uPass.value=1;const f=fl.visible,pv=ply.visible;fl.visible=false;ply.visible=by<1.8;const mk=marks?.visible;if(marks)marks.visible=false;R.setRenderTarget(refl);R.render(scene,mcam);fl.visible=f;ply.visible=pv;if(marks)marks.visible=mk;G.uPass.value=0};
   // the old kart still throws the shadow; what he sees is the new one
-  const oldk=me.children.slice(),ck=await cockpit({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});ck.visible=false;Hc.ck=ck;
-  Hc.scene=()=>{for(const o of oldk)o.visible=false;ck.visible=Hc.follow!==false&&!out?.visible;if(out?.on){out.visible=true;ck.visible=false;out.userData.pose(clamp(K.steer*2.6,-1.7,1.7),K.steer,Math.hypot(K.vx,K.vy)*Hc.ldt/.121,clamp(K.steer*.8,-.35,.35))}if(!Hc.follow)for(const o of oldk)o.visible=true;ck.userData.pose(clamp(K.steer*2.6,-1.7,1.7),K.steer,S.run?Math.hypot(K.vx,K.vy)*Hc.ldt/.121:0);scene_();for(const o of oldk)o.visible=true;ck.visible=false;if(out)out.visible=false};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
+  const oldk=me.children.slice();
+  Hc.scene=()=>{if(out?.on){for(const o of oldk)o.visible=false;out.visible=true;out.userData.pose(clamp(K.steer*2.6,-1.7,1.7),K.steer,Math.hypot(K.vx,K.vy)*Hc.ldt/.121,clamp(K.steer*.8,-.35,.35));scene_();for(const o of oldk)o.visible=true;out.visible=false}else scene_()};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
   const scene_=()=>{G.uPass.value=0;R.setRenderTarget(main);R.render(scene,cam);R.setRenderTarget(null)};
   // ---------- the picture
   const FS=new THREE.Scene(),FC=new THREE.OrthographicCamera(-1,1,1,-1,0,1),FQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2));FQ.frustumCulled=false;FS.add(FQ);
@@ -321,11 +335,11 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const pace={odd:false,dt:0,sum:0,n:0,cuts:0,t:0};let last=[0,0,1];
   const keepUp=()=>{const t=performance.now(),g=t-(pace.t||t);pace.t=t;if(g>200||Hc.fixed||!S.run)return;pace.sum+=g;if(++pace.n<90)return;const a=pace.sum/pace.n;pace.sum=pace.n=0;pace.ms=a;if(a>(low?39:23)&&pace.cuts<4){pace.cuts++;Hc.scale=Math.max(low?.62:.75,Hc.scale*.84);Hc.size(...last)}};Hc.pace=pace;
   Hc.draw=(dt,run)=>{hear(dt,run);pace.dt+=dt;if(low&&!Hc.fixed&&(pace.odd=!pace.odd))return;dt=pace.dt;pace.dt=0;keepUp();plane.polish.value=DIAL.polish[1];cam.updateMatrixWorld();if(!Hc.follow){cam.near=.12;cam.far=90;cam.updateProjectionMatrix()}
-    Hc.ldt=dt;Hc.light();Hc.around();Hc.mirror();Hc.scene();
+    Hc.ldt=dt;Hc.light();Hc.streaks();Hc.around();Hc.mirror();Hc.scene();
     if(Hc.plain){mP.uniforms.t.value=Hc.dbg?refl.texture:main.texture;mP.uniforms.ev.value=Hc.pev??1.2;pass(mP,null);return}
     const c=k=>DIAL[k][1],still=calm?0:1;nPV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);let src=main.texture;
     if(aFirst){pPV.copy(nPV)}
-    {const Q=mB.uniforms;Q.t.value=main.texture;Q.iv.value.copy(nPV).invert();Q.pv.value.copy(pPV);Q.cp.value.setFromMatrixPosition(cam.matrixWorld);const sl=Hc.shot?LOOKS[Hc.shot.kind].night:null;Hc.sl=sl;Q.amt.value=Hc.cut?0:c('blur')*still*clamp((sl?sl.blur:.0100)/Math.max(dt,.004),0,1.4);if(c('blur')>0&&still){pass(mB,mbT);src=mbT.texture}}pPV.copy(nPV);Hc.cut=false;
+    {const Q=mB.uniforms;Q.t.value=main.texture;Q.iv.value.copy(nPV).invert();Q.pv.value.copy(pPV);Q.cp.value.setFromMatrixPosition(cam.matrixWorld);const sl=Hc.shot?LOOKS[Hc.shot.kind].hall:null;Hc.sl=sl;Q.amt.value=Hc.cut?0:c('blur')*still*clamp((sl?sl.blur:.0100)/Math.max(dt,.004),0,1.4);if(c('blur')>0&&still){pass(mB,mbT);src=mbT.texture}}pPV.copy(nPV);Hc.cut=false;
     let s=src,sw=W,sh=Hh;for(const[i,t]of chain.entries()){mD.uniforms.t.value=s;mD.uniforms.px.value.set(1/sw,1/sh);mD.uniforms.thr.value=i?0:.9;pass(mD,t);s=t.texture;sw=t.width;sh=t.height}
     for(let i=chain.length-2;i>=0;i--){mU.uniforms.t.value=i===chain.length-2?chain[i+1].texture:ups[i+1].texture;mU.uniforms.t2.value=chain[i].texture;mU.uniforms.px.value.set(1/chain[i+1].width,1/chain[i+1].height);mU.uniforms.k.value=.60;pass(mU,ups[i])}
     mL.uniforms.t.value=src;pass(mL,lumT);mA.uniforms.t.value=lumT.texture;mA.uniforms.t2.value=adT[ai].texture;mA.uniforms.k.value=aFirst||Hc.meter?1:1-Math.exp(-dt*1.15);ai^=1;pass(mA,adT[ai]);aFirst=false;Hc.meter=false;
@@ -340,5 +354,5 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   {const d=document.createElement('div');d.id='hcd';d.hidden=true;d.style.cssText='position:absolute;right:10px;top:10px;z-index:60;width:250px;max-height:92%;overflow:auto;background:rgba(12,14,18,.9);color:#eef;font:13px/1.25 Archivo,Arial,sans-serif;padding:10px 12px;border-radius:8px';d.innerHTML='<b>Helmet cam dials</b>'+Object.entries(DIAL).map(([k,[n,v,a,b]])=>`<label style="display:grid;grid-template-columns:104px 1fr 34px;gap:6px;align-items:center;margin-top:5px">${n}<input type="range" data-k="${k}" min="${a}" max="${b}" step=".05" value="${v}" style="width:100%"><i style="font-style:normal;text-align:right">${v}</i></label>`).join('');
    (document.getElementById('stage')||document.body).append(d);d.oninput=e=>{const k=e.target.dataset.k;DIAL[k][1]=+e.target.value;e.target.nextElementSibling.textContent=(+e.target.value).toFixed(2)};for(const k of['pointerdown','touchstart','keydown'])d.addEventListener(k,e=>e.stopPropagation(),{passive:true});
    addEventListener('keydown',e=>{if(e.key.toLowerCase()==='g'&&!/INPUT|TEXTAREA/.test(e.target?.tagName))d.hidden=!d.hidden});addEventListener('touchstart',e=>{if(e.touches.length===3)d.hidden=!d.hidden},{passive:true})}
-  Hc.H=H;Hc.G=G;Hc.plane=plane;Hc.inDeck=inDeck||(()=>false);Hc.S=S;
+  Hc.ad=()=>adT[ai];Hc.lum=lumT;Hc.H=H;Hc.G=G;Hc.plane=plane;Hc.inDeck=inDeck||(()=>false);Hc.S=S;
   return Hc}

@@ -17,7 +17,7 @@ import {Sound,Music} from './sound.js';
 import {Stick,travelPx,Brake,keyBrake} from './control.js';
 import {Tilt,RANGE} from './tilt.js';
 import {Quality,gfxPref} from './quality.js';
-import {hall} from './hall.js';import {Arcade} from './arcade.js';
+import {hall} from './hall.js';import {Arcade,floorAt} from './arcade.js';
 import {badName,cleanName,nameKey} from './board.js';
 import {firstGo} from './hint.js';
 import './scale.js';
@@ -236,9 +236,9 @@ function ride(){const v=Math.hypot(K.vx,K.vy),c=Math.cos(K.yaw),s=Math.sin(K.yaw
   const q=Math.min(1.6,Math.abs(m));jolt+=(q-jolt)*(q>jolt?.5:.045);if(q>.42){K.bd+=clamp(-tw*.05,-.11,.11);shake=Math.max(shake,Math.min(.15,.025+q*.055));if(m>.42&&hop<=0){hopV=Math.min(.34,.07+m*.14);hop=.001}if(q>.62)snd.cue('bump',q)}}
 function sim(dt){
   acc+=Math.min(dt,.15);let n=0;
-  while(acc>=H){acc-=H;n++;read(H);if(n%6===1){ctx=hint;K.aim=T.heading((hint+3)%N);K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
+  while(acc>=H){acc-=H;n++;read(H);if(n%6===1){ctx=hint;K.aim=T.heading((hint+3)%N);floorAt(K,hint,T.find(K.x,K.y,hint).off,T.at(D.line,hint));K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down
     K.step(H,inp,surfAt);
-    if(n%6===2)ride();
+    if(n%6===2){ride();if(K.thud){const q=K.thud;K.thud=0;shake=Math.max(shake,.018+.045*q);if(hop<=0){hopV=.05+.09*q;hop=.001}snd.cue('bump',.30*q)}}
     const f=T.find(K.x,K.y,hint);let d=f.i-hint;if(d>N/2)d-=N;if(d<-N/2)d+=N;hint=((f.i%N)+N)%N;const p0=prog;prog+=d;lapT+=H;if(lapOn&&prog>=0)mine.put(p0,prog,lapT,f.off);
     if(p0<0&&prog>=0&&!lapOn)line(clamp((prog)/Math.max(1e-4,d),0,1)*H);else if(p0<N&&prog>=N)line(clamp((prog-N)/Math.max(1e-4,d),0,1)*H);
     if(lapOn){while(sIdx<2&&prog>=D.sect[sIdx]*N){secs.push(lapT);const m=lapT-(sIdx?secs[sIdx-1]:0);secDone(sIdx,m);sIdx++}}

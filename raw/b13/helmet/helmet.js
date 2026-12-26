@@ -163,7 +163,13 @@ else if(K==17){float rb=sin(vU.y*160.)*.5+.5,du=smoothstep(.6,1.,n.y)*smoothstep
 else if(K==9){c=vec3(0.);E=mix(tube,vec3(1.),.18)*9.;}
 else if(K==10){float e=abs(vU.x-.5)*2.;c=vec3(.02);E=simc*(.4+1.4*smoothstep(.2,1.,e));}
 else if(K==11){c=vec3(0.);E=race(vU,vC.r*9.)*1.3;ro=.1;}
-else if(K==12){vec2 p=vU;float sd=floor(vP.z*.7);vec3 w=mix(vec3(1.,.40,.12),vec3(1.,.64,.30),smoothstep(.2,1.5,p.y))*.55;for(int i=0;i<4;i++){vec2 q=vec2(.34+float(i)*.63,1.12+.1*sin(float(i)*2.+sd));w+=vec3(1.,.72,.40)*(9.*(1.-smoothstep(.05,.09,length(p-q)))+.4*exp(-dot(p-q,p-q)*20.));}float hd=0.;for(int i=0;i<3;i++){float h=fract(sin(float(i)*12.9+sd*7.7)*437.5),x=.3+float(i)*.78+.55*h;vec2 q=p-vec2(x,.34+.16*h);hd=max(hd,1.-smoothstep(.08,.13,length(q)));hd=max(hd,step(q.y,-.08)*(1.-smoothstep(.17,.24,abs(q.x))));}E=mix(w,vec3(.05,.03,.02),hd*.85)*1.1;c=vec3(.02);ro=.08;}
+else if(K==12){        // the restaurant upstairs, looked into for real: the eye's line is followed to the tiled ceiling with its light tubes, or to the far wall
+ vec3 dr=-V;float up=max(dr.y,1e-3),hh=1.66-vU.y,t0=dr.y>1e-3?hh/up:99.,t1=7.5/max(abs(dr.x),1e-3),tt=min(t0,t1);vec3 q=vP+dr*tt;float in_=abs(q.x-vP.x);
+ if(t0<t1){vec2 g=vec2(in_,q.z),tl_=abs(fract(g/.6)-.5)*.6;float w_=max(fwidth(g.x),fwidth(g.y)),ln_=smoothstep(.284-w_,.292,max(tl_.x,tl_.y));vec2 c2=vec2(abs(fract((in_+.4)/1.8)-.5)*1.8,abs(fract(q.z/2.4)-.5)*2.4);
+  float tb=(1.-smoothstep(.045,.045+w_+.02,abs(c2.x)))*(1.-smoothstep(.60,.60+w_+.02,c2.y)),gl=exp(-c2.x*c2.x*7.)*(1.-smoothstep(.5,1.25,c2.y));
+  E=vec3(1.,.84,.62)*(.40+1.5*gl)*(1.-.42*ln_)*(1.+.10*(hsh(floor(g/.6))-.5))*mix(1.,.72,in_/7.5)+vec3(1.,.95,.86)*34.*tb;}
+ else E=mix(vec3(1.,.62,.32)*.42,vec3(1.,.78,.52)*1.0,smoothstep(-.6,1.5,q.y-vP.y+vU.y));
+ E+=vec3(1.,.78,.50)*.16;c=vec3(.02);ro=.08;}
 else if(K==13){c=vec3(.05);}
 else if(K==14){float s=fract(vU.y/.095);c=vec3(.13,.14,.155)*(1.+.4*(a1.b-.5));b.y=(s-.5)*1.1*near;c*=1.-.5*ln(vU.y,.095,.008);c=mix(c,vec3(.16,.12,.085),smoothstep(.6,.74,a4.b)*.6);ro=.42;f0=.2;}
 else if(K==15){float g8=texture2D(nz,vec2(vU.x*.10,vU.y*.03)).b;E=mix(vec3(.055,.10,.27),vec3(.10,.17,.40),g8)*mix(1.,.45,smoothstep(.45,.70,a3.b))*(1.-.6*ln(vU.y+.2,1.45,.05))*(1.-.12*ln(vU.x,.183,.03));c=vec3(.12);ro=.35;}

@@ -154,7 +154,7 @@ else if(K==2){                  // the barrier: thick dark rubber board, bolted.
  ro=mix(mix(.46,.68,max(ru*zone*.7,big*hs)),.76,smoothstep(.36,.45,t)*.7)-.05*s3;ro=mix(ro,.17+.14*s1,pz*.92);f0=mix(mix(.045,.065,pz),.5,bo);b=vec2((a2.g-.5)*.12+(s5-.5)*.10,(s2-.5)*(.22+.5*hs)+(s3-.2)*(.08+.30*hs)-go*band*hs*.8)*near*(1.-.75*pz);b.x+=(nx-.5)*.35*hs;b.x+=sin(vU.x*1.9+h*9.)*.035;}
 else if(K==3){float f=ln(vP.x,.34,.10);c=vec3(.30,.305,.32)*(1.-.45*f)*(1.+.3*(a1.b-.5));b.x=(fract(vP.x/.34)-.5)*.35*near;c=mix(c,c*vec3(.8,.62,.45),smoothstep(.6,.75,a3.b)*.6);ro=.5;}
 else if(K==4){c=vec3(.52,.515,.49)*(1.+.24*(a1.b-.5));c=mix(c,c*vec3(.78,.68,.50),smoothstep(.50,.72,a3.b)*.8);c*=1.-.5*ln(vU.y,1.45,.03);c*=1.-.30*ln(vU.x,1.07,.012);b.x=sin(vU.x/.183*6.283)*.10*near;ro=.6;}
-else if(K==5){c=mix(vec3(.60,.42,.03),vec3(.014),step(.5,fract((vU.x+vU.y)/.42)));c*=1.-.5*smoothstep(.5,.7,a2.g)*.8;ro=.5;}
+else if(K==5){c=mix(vec3(.90,.70,.05),vec3(.016),step(.5,fract((vU.x+vU.y)/.42)));c*=1.-.35*smoothstep(.5,.7,a2.g);ro=.42;}
 else if(K==6){float w=min(c.r,min(c.g,c.b));c=vec3(0.);E=w>.7?(vP.y>4.?vec3(1.,.93,.82)*210.:vec3(1.,.90,.74)*44.):vC*2.6;if(w>.7&&vP.y<1.4)E=vC*1.6;}
 else if(K==7){vec2 pn=floor(vU/vec2(.31,.29)),pf=fract(vU/vec2(.31,.29));float bar=max(ln(vU.x,.31,.011),ln(vU.y,.29,.011)),h=hsh(pn+floor(vP.x*.7)),e=max(abs(pf.x-.5),abs(pf.y-.5));vec3 g=mix(vec3(.26,.36,.62),vec3(.10,.21,.60),smoothstep(-.05,.30,-V.y+(h-.5)*.06));g*=(.7+.5*h)*(1.-.5*smoothstep(.45,.7,a1.b))*mix(1.,.55,smoothstep(.36,.5,e+.15*(a2.g-.5)));E=g*1.15*(1.-bar);c=vec3(.05)*bar;ro=.16;}
 else if(K==8){c=vec3(.016)+vec3(.02)*smoothstep(.45,.7,a2.g);b=vec2(a2.g-.5,a2.b-.5)*.55*near+(a1.gb-.5)*.7;ro=.36;}

@@ -1,10 +1,10 @@
 // Zach's Honda Cadet at TeamSport: how it differs from the hire kart. Chosen in Settings; bridge.js sets window.RAW_HONDA before the track loads.
 // It is light, on sticky racing tyres and pulls hard to the top: about 33 mph along the straight against 28, and some three seconds a lap quicker.
 export const HONDA={grip:[11.3,12.6],nat:[.24,.15],deep:[.60,.44],drift:[14.6,15.0],brake:[12.4,13.4],scrub:[.95,1.0],top:16.1,push:5.1,tight:1.95,quick:1.5};
-export const DRIVE={circ:.878,gear:5.55};          // rear tyre, and engine turns for one of the axle
+export const DRIVE={circ:.878,gear:6.65};          // rear tyre, and engine turns for one of the axle. A very big rear sprocket for a short lap (Ben, 26 December): 6,400 at the end of every fast bit
 export function honda(K){K.A={...K.A,...HONDA};K.P={...K.P,...DRIVE}}
 // the clutch bites at about 2,600: below that the engine sits there and slips it
-export const revs=(rpm,thr,cnt)=>Math.min(6700,Math.max(1900+(cnt?900*thr:1500*thr),rpm));
+export const revs=(rpm,thr,cnt)=>Math.min(6600,Math.max(1900+(cnt?900*thr:1500*thr),rpm>6400?6400+(rpm-6400)*.35:rpm));   // it runs out of breath just past 6,400
 
 // ---------- the Alfano on the wheel: a lit grey screen with the lap, the last one, the best, the gap, speed and engine speed, and a row of lights over it
 import * as THREE from 'three';
@@ -15,7 +15,7 @@ export function alfano(lcd,leds,low){
   const INK='#0d1512',txt=(s,X,Y,sz,al='left',wt=700,f=INK)=>{x.fillStyle=f;x.font=`${wt} ${sz}px ${F}`;x.textAlign=al;x.fillText(s,X,Y)};
   let was='',at=-1e9,ls='',temp=52,tl=0;
   return{tx,draw(s,now,force){
-    const rpm=s.rpm||0,lim=6100,n=rpm<4300?0:Math.min(8,1+Math.floor((rpm-4300)/(lim-4300)*7.99)),fl=rpm>lim&&Math.floor(now/70)%2,lk=s.on||s.live?(fl?'f':n):0;
+    const rpm=s.rpm||0,lim=6300,n=rpm<4700?0:Math.min(8,1+Math.floor((rpm-4700)/(lim-4700)*7.99)),fl=rpm>lim&&Math.floor(now/70)%2,lk=s.on||s.live?(fl?'f':n):0;
     if(String(lk)!==ls){ls=String(lk);y.fillStyle='#030403';y.fillRect(0,0,192,24);for(let i=0;i<8;i++){const on=fl?1:i<n;y.fillStyle=on?(i<3?'#23ff5a':i<6?'#ffc21a':'#ff2a1c'):'#10130f';y.beginPath();y.arc(12+i*24,12,8,0,7);y.fill()}ty.needsUpdate=true}
     if(!force&&now-at<(low?90:60))return;const dt=Math.min(1,(now-tl)/1000);tl=now;temp+=((s.live?108+(s.thr||0)*14:60)-temp)*dt*.012;
     const L=s.laps||[],last=L[L.length-1],good=L.filter(l=>l.ok),best=good.length?Math.min(...good.map(l=>l.t)):null,hold=s.on&&s.t<4&&last;

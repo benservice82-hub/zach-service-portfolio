@@ -10,7 +10,7 @@ import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
 const D='helmet/',V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
 // every effect has a dial. Press G (or tap with three fingers) to see them
 export const DIAL={ // name, where it starts, lowest, highest
- tilt:['Camera tilt',0.095,-.15,.50],high:['Camera height',-0.04,window.RAW_HONDA?-.34:-.45,.20],view:['Lens width',1.03,.7,1.3],lens:['Fisheye bend',0.748,0,1.5],vig:['Vignette',0.803,0,1],fringe:['Colour fringing',0.647,0,1],centre:['Sharp middle',0.633,0,.9],soft:['Soft edges',0.604,0,1],glare:['Lamp glare',1.609,0,4],smudge:['Smudges on the lens',1,0,5],
+ tilt:['Camera tilt',0.095,-.15,.50],high:['Camera height',-0.04,window.RAW_HONDA?-.22:-.45,.20],view:['Lens width',1.03,.7,1.3],lens:['Fisheye bend',0.748,0,1.5],vig:['Vignette',0.803,0,1],fringe:['Colour fringing',0.647,0,1],centre:['Sharp middle',0.633,0,.9],soft:['Soft edges',0.604,0,1],glare:['Lamp glare',1.609,0,4],smudge:['Smudges on the lens',1,0,5],
  blur:['Motion blur',1.797,0,3],edgeblur:['Extra blur at the edges',0.802,0,1],shake:['Vibration',1.496,0,3],neck:['Head movement',1.511,0,2.5],turn:['Looking into corners',1,0,2],wobble:['Rolling shutter',1,0,5],
  ev:['Exposure',0.796,-2,2],auto:['Auto exposure',0.357,0,1],punch:['Contrast',1,0,2.5],sat:['Colour',0.805,0,2],warm:['Warmth',0.096,-1,1],grain:['Film grain',0.298,0,1],gsize:['Grain size',0.202,0,1],noise:['Noise in the shadows',2.51,0,5],sharp:['Sharpening',2.01,0,4],crush:['Video compression',0.987,0,5],
  polish:['Floor shine',0.829,.2,2],relief:['Floor bumps',1,0,2]};
@@ -510,9 +510,9 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     mS.uniforms.res.value.set(w0,h0);mF.uniforms.res.value.set(w0,h0)};
   // ---------- the helmet
   const S={y:0,p:0,r:0,x:0,py:0,vy:0,vp:0,vr:0,vx:0,vpy:0,look:0,t:0,j:0,dt:.016,run:false},q0=new THREE.Quaternion(),e0=new THREE.Euler(0,0,0,'YXZ'),pPV=new THREE.Matrix4(),nPV=new THREE.Matrix4(),mvT=new THREE.Matrix4(),box=new THREE.Box3();
-  const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:.075,y:HONDA?.927:1.06,box:box.clone()}})();   // moved forward and up on 26 December so that the true nose shows its number panel as in the onboard video Ben sent; from further back it is seen edge-on. Never tilt the model to suit the camera
+  const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:HONDA?.03:.075,y:HONDA?.775+.04:1.06,box:box.clone()}})();   // moved forward and up on 26 December so that the true nose shows its number panel as in the onboard video Ben sent; from further back it is seen edge-on. Never tilt the model to suit the camera. The Honda: from Zach's own onboards of it, lower and further back, so the nose stands over the wheel and the ends of the bumper sit up by the front tyres; from higher up it looks sunk in the floor
  Hc.mount=mount;
-  Hc.pitch=-.645;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]].map(w=>HONDA?[w[0]*1.8,w[1]*1.8,w[2],w[3]]:w);   // a petrol engine bolted beside the seat shakes him more
+  Hc.pitch=HONDA?-.61:-.645;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]].map(w=>HONDA?[w[0]*1.8,w[1]*1.8,w[2],w[3]]:w);   // a petrol engine bolted beside the seat shakes him more
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),spring=(k,to,f,z,dt)=>{const w=f*6.283,a=w*w*(to-S[k])-2*z*w*S['v'+k];S['v'+k]=clamp(S['v'+k]+a*dt,-9,9);S[k]+=S['v'+k]*dt};S.vlook=0;
   // a shot from anywhere else: Hc.shot is one of rig.js's, Hc.show(true) puts the whole kart in the picture
   const so={pos:new V3(),look:new V3(),fov:60,roll:0};Hc.shot=null;

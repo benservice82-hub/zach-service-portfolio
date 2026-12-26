@@ -508,9 +508,9 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     mS.uniforms.res.value.set(w0,h0);mF.uniforms.res.value.set(w0,h0)};
   // ---------- the helmet
   const S={y:0,p:0,r:0,x:0,py:0,vy:0,vp:0,vr:0,vx:0,vpy:0,look:0,t:0,j:0,dt:.016,run:false},q0=new THREE.Quaternion(),e0=new THREE.Euler(0,0,0,'YXZ'),pPV=new THREE.Matrix4(),nPV=new THREE.Matrix4(),mvT=new THREE.Matrix4(),box=new THREE.Box3();
-  const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:-.02,y:.99,box:box.clone()}})();   // horizon, nose and wheel spaced down the picture as in the onboard video Ben sent (26 December). That camera itself was at .219 forward, 1.031 up, 35 degrees down: right for a tall picture, not a wide one
+  const mount=(()=>{me.updateMatrixWorld(true);const iv=me.matrixWorld.clone().invert();box.setFromObject(P.head).applyMatrix4(iv);return{x:.075,y:1.06,box:box.clone()}})();   // moved forward and up on 26 December so that the true nose shows its number panel as in the onboard video Ben sent; from further back it is seen edge-on. Never tilt the model to suit the camera
  Hc.mount=mount;
-  Hc.pitch=-.585;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]];
+  Hc.pitch=-.645;const wob=[[.0016,.0021,151,0],[.0012,.0015,233,1.3],[.0009,.0011,337,2.1]];
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),spring=(k,to,f,z,dt)=>{const w=f*6.283,a=w*w*(to-S[k])-2*z*w*S['v'+k];S['v'+k]=clamp(S['v'+k]+a*dt,-9,9);S[k]+=S['v'+k]*dt};S.vlook=0;
   // a shot from anywhere else: Hc.shot is one of rig.js's, Hc.show(true) puts the whole kart in the picture
   const so={pos:new V3(),look:new V3(),fov:60,roll:0};Hc.shot=null;

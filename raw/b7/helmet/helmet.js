@@ -36,7 +36,9 @@ float give(vec4 L,vec3 P,vec3 n){vec3 e=L.xyz-P;float d2=dot(e,e),d=sqrt(d2);vec
 vec3 stood(vec3 B,vec3 P,vec3 n,float soft){vec3 b=B;float t=max(B.r,max(B.g,B.b))+1e-4,g0=min(give(sl0,P,n),t*.7),g1=min(give(sl1,P,n),t*.7),k=1.;if(g0>.002)k-=g0/t*(1.-lit(sh0,sm0,P,n,soft));if(g1>.002)k-=g1/t*(1.-lit(sh1,sm1,P,n,soft));return b*max(k,.10);}
 // under and beside the kart less of the hall can be seen
 float under(vec3 P){vec2 d=P.xz-kt.xy;if(abs(P.y-kp.y)>.5||dot(d,d)>9.)return 1.;vec2 q=vec2(d.x*kt.z+d.y*kt.w,-d.x*kt.w+d.y*kt.z);q.x-=.02;vec2 b=abs(q)-vec2(.74,.42);float s=length(max(b,0.))+min(max(b.x,b.y),0.);float a=mix(.10,1.,smoothstep(-.22,.12,s))*mix(.62,1.,smoothstep(0.,.75,s));
- for(int i=0;i<4;i++){vec2 w=q-vec2(i<2?.455:-.495,(i==0||i==2)?.43:-.43);w=abs(w)-vec2(.03,.05);a*=mix(.30,1.,smoothstep(0.,.10,length(max(w,0.))));}return a;}
+ // the low strip round it: a tight dark line where it hangs just clear of the floor, dimmer inside than out
+ {float e=(length(vec2(max(q.x-.58,0.)/.645,q.y/.662))-1.)*.65;e=max(e,-.80-q.x);a*=1.-.62*exp(-e*e/(e<0.?.012:.0022));a*=mix(.70,1.,smoothstep(-.06,.10,e));}
+ for(int i=0;i<4;i++){vec2 w=q-vec2(i<2?.66:-.495,(i==0||i==2)?.48:-.48);w=abs(w)-vec2(.03,.05);a*=mix(.30,1.,smoothstep(0.,.10,length(max(w,0.))));}return a;}
 void clipIt(vec3 P){if(uPass>.5&&uPass<1.5&&dot(uClip.xyz,P)<uClip.w)discard;}
 `;
 const VS_=`varying vec3 vP;`;

@@ -77,7 +77,7 @@ float near=1.-smoothstep(3.,WOODF,d);vec2 p=vP.xz;
 vec3 n1=texture2D(nz,p*vec2(1.7,.16)).rgb,n2=texture2D(nz,p*vec2(.31,.11)+.3).rgb,n3=texture2D(nz,p*3.1).rgb;c*=1.+((n1.g-.5)*.20+(n3.g-.5)*.12)*near+(n2.b-.5)*.12;ro+=.05+(n2.b-.5)*.30+(n1.g-.5)*.10*near;sl+=(n1.rg-.5)*vec2(.022,.008)*near;
 #else
 float bare=smoothstep(.36,.52,ro);vec2 q=mat2(.8,.6,-.6,.8)*p;{float bl=smoothstep(.02,.30,(c.b-c.r)/max(c.b,.02)-.18);if(bl>.01&&bl<.995&&near>.01){float k=texture2D(nz,q*1.35+.11).b*.5+texture2D(nz,p*4.3).g*.3+texture2D(nz,q*11.).b*.2,m=smoothstep(-.05,.05,bl-.5+(k-.5)*1.1);vec3 pc=vec3(.018,.115,.315),cc=vec3(.215,.205,.190);c=max(c+(m-bl)*(pc-cc)*near,vec3(.01));c*=1.-.13*near*(1.-abs(2.*clamp(smoothstep(-.11,.11,bl-.5+(k-.5)*1.1),0.,1.)-1.));}}vec3 g1=texture2D(td,p*.83).rgb*2.,g2=texture2D(td2,q*1.1).rgb*2.,n1=texture2D(nz,q*1.9).rgb,n2=texture2D(nz,p*.17).rgb,n3=texture2D(nz,q*.55+.4).rgb;
-c*=mix(vec3(1.),mix(g1,g2,bare),near);c*=1.+(n2.b-.5)*.20+(n3.b-.5)*.16;c*=1.+n1.r*.025*near;
+c*=mix(vec3(1.),mix(g1,g2,bare),near);c*=1.+(n2.b-.5)*.20+(n3.b-.5)*.16;c*=1.+n1.r*.025*near;{float lm=dot(c,vec3(.3,.59,.11)),bw=smoothstep(.02,.10,c.b-c.r);c=mix(mix(vec3(lm)*vec3(.985,1.,.985),c,.42),c,bw);}
 ro+=(n2.b-.5)*.20+(n3.b-.5)*.18+(g1.g-1.)*.22*near+n1.r*.03*near;sl+=(n1.gb-.5)*.014*near*(1.+3.*bare)+(n3.bg-.5)*vec2(.012,.008);
 #endif
 ro=clamp((ro-.055)/max(polish,.05),.10,.95);sl*=1.-smoothstep(12.,34.,d);
@@ -94,7 +94,7 @@ if(uPass<1.5){float F=fres(nv,.042,ro)*.64;vec3 R=vec3(0.);float on=rk*(1.-smoot
  F*=.55;
  #endif
  o=o*(1.-F)+R*F*mix(.35,1.,un);
- if(uPass<.5){float fd=1.-smoothstep(7.,26.,d);vec2 rs=sl*1.7;{float q9=length(rs);rs*=.13*tanh(q9/.13)/max(q9,1e-4);}
+ if(uPass<.5){float fd=1.-smoothstep(7.,26.,d);vec2 rs=sl*1.7;{float q9=length(rs);rs*=.095*tanh(q9/.12)/max(q9,1e-4);}
  #if WOOD
  vec3 g3=texture2D(nz,p*vec2(9.,.7)).rgb;rs+=(g3.rg-.5)*vec2(.16,.03)*near;float al=mix(.13,clamp(ro*ro*1.15,.05,.46),.62);
  #else
@@ -160,7 +160,20 @@ if(uPass<.5&&K!=6&&K!=9){vec3 r=reflect(-V,n);float F=fres(max(dot(n,V),0.),f0,r
 if(uPass<.5&&K==2){float rel,nv2=max(dot(n,V),0.);vec3 st=streaks(vP,gn,n,V,clamp(ro*ro,.03,.5),nv2,rel);o*=mix(1.,rel,.7*near);o+=st*mix(.85,.22,smoothstep(.22,.55,ro))*mix(.6,1.,near);}
 gl_FragColor=vec4(o,d/64.);}`;
 // ---------- small things in great number: the tyres in the barriers, the helmets on their shelves
-const MANYV=`attribute vec3 co;attribute vec3 ic;uniform sampler2D tl;uniform vec2 ts;varying vec3 vP,vN,vL,vQ,vC;varying float vI;void main(){vI=float(gl_InstanceID);vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(instanceMatrix)*normal;vQ=position+vec3(float(gl_InstanceID)*.37,0.,0.);vC=co*ic;vec3 e=texelFetch(tl,ivec2(gl_VertexID,gl_InstanceID),0).rgb;vec3 p=pow(e,vec3(2.2));vL=p/max(1.-p,vec3(.004));gl_Position=projectionMatrix*viewMatrix*w;}`;
+// the tyres close by are drawn again rounder (FINE): every point still takes its light from the two baked points either side of it
+const MANYV=`attribute vec3 co;attribute vec3 ic;uniform sampler2D tl;uniform vec2 ts;uniform vec3 nk;varying vec3 vP,vN,vL,vQ,vC;varying float vI;
+vec3 lt(int v,int i){vec3 p=pow(texelFetch(tl,ivec2(v,i),0).rgb,vec3(2.2));return p/max(1.-p,vec3(.004));}
+#if FINE
+attribute vec3 pr;attribute float iid;
+void main(){int I=int(iid+.5);vL=mix(lt(int(pr.x+.5),I),lt(int(pr.y+.5),I),pr.z);
+#else
+void main(){int I=gl_InstanceID;vL=lt(gl_VertexID,I);
+#endif
+vI=float(I);vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(instanceMatrix)*normal;vQ=position+vec3(vI*.37,0.,0.);vC=co*ic;gl_Position=projectionMatrix*viewMatrix*w;
+#if TYRE && !FINE
+vec2 q=instanceMatrix[3].xz-nk.xy;if(dot(q,q)<nk.z)gl_Position=vec4(2.,2.,2.,1.);
+#endif
+}`;
 const MANYF=`precision highp float;varying vec3 vP,vN,vL,vQ,vC;varying float vI;
 ${LIGHT}
 ${LAMPS_}
@@ -256,9 +269,9 @@ void main(){vec2 as=vec2(res.x/res.y,1.);as/=length(as);vec2 p=(q*2.-1.)*as;
  // the sensor: grain where it is dark, coloured blotches the camera has half cleaned up, and a hard ceiling
  vec2 gp=floor(gl_FragCoord.xy/max(1.,res.y/900.));float t1=fract(tm*7.13)*91.;float n=h1(gp+t1)+h1(gp*1.7+t1*1.3)-1.;vec3 bl=texture2D(sm,gp/310.+vec2(fract(tm*3.7),fract(tm*5.3))).rgb-.5;vec3 ng=vec3(n)*.6+vec3(bl.g,-(bl.g+bl.b)*.5,bl.b)*1.1;
  float ga=sqrt(clamp(e*.55,.05,9.));c=max(vec3(0.),c+ng*uNo*.0135*ga*sqrt(c*.55+.010)*2.2);
- c=min(c,vec3(3.));c=c*(1.+c*.12)/(1.+c*.52);c=min(c,vec3(1.));
+ c=min(c,vec3(3.));c=c*(1.+c*.12)/(1.+c*.47);c=min(c,vec3(1.));
  vec3 d=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41667))-.055,step(.0031308,c));
- vec3 pu=d*d*(3.-2.*d);d=mix(d,pu,.33*uPu);float y=dot(d,vec3(.3,.59,.11));d=mix(vec3(y),d,(.83+.05*uPu)*uSa);d*=1.+uWa*vec3(.10,.01,-.13);d=d*vec3(.925,.935,.93)+vec3(.036,.040,.040);
+ vec3 pu=d*d*(3.-2.*d);d=max(vec3(0.),d-.030*uPu)/(1.-.030*uPu);pu=d*d*(3.-2.*d);d=mix(d,pu,.50*uPu);float y=dot(d,vec3(.3,.59,.11));d=mix(vec3(y),d,(1.06+.05*uPu)*uSa);d*=1.+uWa*vec3(.10,.01,-.13);d=d*vec3(.972,.980,.970)+vec3(.013,.016,.015);
  gl_FragColor=vec4(d,1.);}`;
 // 4. what its processor does before it writes the file
 const FILEF=`precision highp float;varying vec2 q;uniform sampler2D t;uniform vec2 res;uniform float uSh,uCr,fast,uGr,uGs,uCe,uSo,tm;float h2(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -309,8 +322,13 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   const fl=new THREE.Mesh(floorO.geometry,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:fa},tn:{value:fn},tl:{value:lF},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-29,67,59)}},{WOOD:0,WOODF:'13.'}));fl.position.copy(floorO.position);const pg=plyO.geometry,ply=new THREE.Mesh(pg,mat(FLOORV,FLOORF,{...plane,tg:{value:tG},ts:{value:tS},ga:{value:gA},gb:{value:gB},gc:{value:gC},ta:{value:pa},tn:{value:pn},tl:{value:lP},td:{value:sl},td2:{value:ag},box:{value:new THREE.Vector4(-33,-27,36,46)}},{WOOD:1,WOODF:'11.'}));H.add(fl,ply);
   {const h=J.hall,[p,u,c,l,ix]=await Promise.all([gun(h.p,Int16Array),gun(h.u,Int16Array),gun(h.c,Uint8Array),gun(h.l,Uint16Array),gun(h.i,Uint32Array)]),A={pk:new THREE.BufferAttribute(p,4,true),u2:new THREE.BufferAttribute(u,2,true),cl:new THREE.BufferAttribute(c,4,true),l2:new THREE.BufferAttribute(l,2,true)},M=mat(HALLV,HALLF,{tl:{value:lH},th:{value:hT},ga:{value:gA},gb:{value:gB},gc:{value:gC}});
    for(const[a,n]of h.r){const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new THREE.BufferAttribute(ix.subarray(a,a+n),1));const b=new THREE.Box3(),q=new V3();for(let i=a;i<a+n;i++)b.expandByPoint(q.set(p[ix[i]*4],p[ix[i]*4+1],p[ix[i]*4+2]).multiplyScalar(40/32767));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere());H.add(new THREE.Mesh(g,M))}}
+  let fineF=null;const NKT={value:new V3(0,0,0)},fineTyres=(s,v,a,base)=>{const S=low?2:3,MX=low?26:70,pos=[],nor=[],pr=[],I=[],nr=dec(s.nr,Float32Array),P=8,R=18,rows=R*S+1;
+    for(let k=0;k<rows;k++){const f=k/S,A=Math.min(R-1,Math.floor(f)),w=f-A;for(let j=0;j<P;j++){const o=(A*P+j)*3,x=v[o],y=v[o+1],c=Math.cos(w*Math.PI*2/R),q=Math.sin(w*Math.PI*2/R);pos.push(x*c-y*q,x*q+y*c,v[o+2]);nor.push(nr[o]*c-nr[o+1]*q,nr[o]*q+nr[o+1]*c,nr[o+2]);pr.push(A*P+j,(A+1)*P+j,w);if(k<rows-1&&j<P-1){const e=k*P+j;I.push(e,e+P,e+1,e+1,e+P,e+P+1)}}}
+    const g=new THREE.BufferGeometry(),F=(x,n)=>new THREE.BufferAttribute(new Float32Array(x),n),n=pos.length/3;g.setAttribute('position',F(pos,3));g.setAttribute('normal',F(nor,3));g.setAttribute('pr',F(pr,3));g.setAttribute('co',new THREE.BufferAttribute(new Float32Array(n*3).fill(1),3));g.setIndex(I);const id=new THREE.InstancedBufferAttribute(new Float32Array(MX),1),ic=new THREE.InstancedBufferAttribute(new Float32Array(MX*3).fill(1),3),src=dec(s.ic,Float32Array);g.setAttribute('iid',id);g.setAttribute('ic',ic);
+    const b=base.material,m=new THREE.InstancedMesh(g,mat(MANYV,MANYF,{...b.uniforms},{...b.defines,FINE:1}),MX);for(const k in b.uniforms)m.material.uniforms[k]=b.uniforms[k];m.frustumCulled=false;m.count=0;H.add(m);const M=new THREE.Matrix4(),C=[];for(let i=0;i<s.k;i++)C.push([a[i*12+3],a[i*12+11],0,i]);let lx=1e9,lz=1e9;const R2=low?25:64;
+    return()=>{const X=cam.position.x,Z=cam.position.z;if(Math.hypot(X-lx,Z-lz)<.35)return;lx=X;lz=Z;for(const c of C)c[2]=(c[0]-X)**2+(c[1]-Z)**2;const L=C.filter(c=>c[2]<R2).sort((p,q)=>p[2]-q[2]);const cut=L.length>MX?L[MX][2]:R2;let k=0;for(const c of L){if(c[2]>=cut)break;const q=a.subarray(c[3]*12,c[3]*12+12);M.set(...q,0,0,0,1);m.setMatrixAt(k,M);id.array[k]=c[3];ic.array.set(src.subarray(c[3]*3,c[3]*3+3),k*3);k++}m.count=k;m.instanceMatrix.needsUpdate=id.needsUpdate=ic.needsUpdate=true;NKT.value.set(X,Z,k?cut:0)}};
   for(const s of J.small){const g=new THREE.BufferGeometry(),v=dec(s.v,Float32Array),n=v.length/3;g.setAttribute('position',new THREE.BufferAttribute(v,3));g.setAttribute('normal',new THREE.BufferAttribute(dec(s.nr,Float32Array),3));g.setAttribute('co',new THREE.BufferAttribute(s.c?dec(s.c,Float32Array):new Float32Array(n*3).fill(1),3));g.setAttribute('ic',new THREE.InstancedBufferAttribute(dec(s.ic,Float32Array),3));{let I=dec(s.i,Uint16Array);if(low&&s.n==='tyres'&&n===152){I=[];const q=[0,2,5,7];for(let a=0;a<18;a+=2)for(let j=0;j<3;j++){const o=a*8+q[j],p=a*8+q[j+1],o2=o+16,p2=p+16;I.push(o,o2,p,p,o2,p2)}I=new Uint16Array(I)}g.setIndex(new THREE.BufferAttribute(I,1))}   // phones: the same tyre with every other corner
-   const m=new THREE.InstancedMesh(g,mat(MANYV,MANYF,{tl:{value:s.n==='tyres'?lT:lM},ga:{value:gA},gb:{value:gB},gc:{value:gC}},{TYRE:s.n==='tyres'?1:0,TYRE_S:s.n==='tyres'?'1.':'0.',TH:'.095',RT_:'.30'}),s.k),a=dec(s.m,Float32Array),M=new THREE.Matrix4();for(let i=0;i<s.k;i++){const q=a.subarray(i*12,i*12+12);M.set(...q,0,0,0,1);m.setMatrixAt(i,M)}m.frustumCulled=false;H.add(m)}
+   const m=new THREE.InstancedMesh(g,mat(MANYV,MANYF,{tl:{value:s.n==='tyres'?lT:lM},ga:{value:gA},gb:{value:gB},gc:{value:gC}},{FINE:0,TYRE:s.n==='tyres'?1:0,TYRE_S:s.n==='tyres'?'1.':'0.',TH:'.095',RT_:'.30'}),s.k),a=dec(s.m,Float32Array),M=new THREE.Matrix4();m.material.uniforms.nk=NKT;if(s.n==='tyres'&&n===152)fineF=fineTyres(s,v,a,m);for(let i=0;i<s.k;i++){const q=a.subarray(i*12,i*12+12);M.set(...q,0,0,0,1);m.setMatrixAt(i,M)}m.frustumCulled=false;H.add(m)}
   for(const s of signs){const o=s.material,m=new THREE.Mesh(s.geometry,mat(SIGNV,SIGNF,{map:{value:o.map},col:{value:o.color},hasMap:{value:o.map?1:0}},{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.FrontSide}));if(!s.geometry.attributes.normal)s.geometry.computeVertexNormals();s.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrix.copy(s.matrixWorld);m.renderOrder=1;H.add(m)}
   // ---------- the kart: real plastic, cloth and rubber, in its own colours
   const P=me.userData.p,own=o=>{for(const n of['wheel_fl','wheel_fr','axle_r','steer','driver','head','arms','dash'])for(let q=o;q&&q!==me;q=q.parent)if(q===P[n])return n;return'body'};
@@ -348,8 +366,8 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   Hc.around=()=>{ // one side of the kart's surroundings each frame, for its reflections
     G.env.value=env0.texture;G.uEnv.value=0;G.uPass.value=2;const mv=me.visible;me.visible=false;cube.position.set(me.position.x,me.position.y+.75,me.position.z);cube.updateMatrixWorld(true);if(first){cube.update(R,scene);first=false}else{const c=cube.children[face];R.setRenderTarget(envT,face);R.render(scene,c);face=(face+1)%6}me.visible=mv;G.env.value=envT.texture;G.uEnv.value=1};
   // which lights count where. All of it follows from where the camera is, and nothing from which way it looks, so nothing can jump when he turns his head
-  Hc.streaks=()=>{const X=cam.position.x,Y=cam.position.y,Z=cam.position.z,tb=G.tube.value,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};for(const s of slc)s.length=0;
-    for(const l of GL){const x=l.x-X,z=l.z-Z,D=Math.hypot(x,z)+.01,h=Math.max(.6,Y)+Math.max(.4,l.top),w=1-sm(38,50,D);l.e=Math.hypot(D,l.top-Y);if(l.tube)gD.set([tb.r*.82+.18,tb.g*.82+.18,tb.b*.82+.18].map(v=>v*3.2),l.id*12+8);if(w<=0)continue;
+  Hc.streaks=()=>{fineF?.();const X=cam.position.x,Y=cam.position.y,Z=cam.position.z,tb=G.tube.value,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};for(const s of slc)s.length=0;
+    for(const l of GL){const x=l.x-X,z=l.z-Z,D=Math.hypot(x,z)+.01,h=Math.max(.6,Y)+Math.max(.4,l.top),w=1-sm(38,50,D);l.e=Math.hypot(D,l.top-Y);if(l.tube)gD.set([tb.r*.94+.06,tb.g*.94+.06,tb.b*.94+.06].map(v=>v*5.2),l.id*12+8);if(w<=0)continue;
       const az=Math.atan2(z,x),W=Math.min(3.2,.14+1.7*h/Math.hypot(D,h)+(l.tube?0:.8/D)+Math.max(0,1.6-D*.4)),im=l.pw*w/(D*D+h*h),n0=Math.floor((az-W+Math.PI)/6.2831853*NS),n1=Math.floor((az+W+Math.PI)/6.2831853*NS);
       for(let i=n0;i<=n1&&i<n0+NS;i++){const j=((i%NS)+NS)%NS,m=(j+.5)/NS*6.2831853-Math.PI;let d=Math.abs(m-az);d=Math.min(d,6.2831853-d);slc[j].push([im*(1.02-clamp(d/W,0,1)**2),l.id,az,W,w])}}
     let mx=0;for(let j=0;j<NS;j++){const s=slc[j];mx=Math.max(mx,s.length);s.sort((a,b)=>b[0]-a[0]);const cut=s.length>NK?s[NK][0]:0;for(let i=0;i<NK;i++){const o=(j*NK+i)*4,q=s[i];if(!q){sD[o+3]=0;continue}sD[o]=q[1];sD[o+1]=q[2];sD[o+2]=q[3];sD[o+3]=q[4]*(cut?clamp((q[0]-cut)/(cut*.6+1e-9),0,1):1)}}Hc.mx=mx;tG.needsUpdate=tS.needsUpdate=true;

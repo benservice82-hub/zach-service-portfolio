@@ -1,13 +1,14 @@
-// The opening screen: the way into TeamSport at night, with The Kartel's red neon hung across the white TS.
+// The opening screen: the way into TeamSport at night, with The Kartel's red neon on the living wall. (The white TS that hung behind it is switched off: LOOK.ts and SHOW_TS bring it back.)
 // const e = await makeEntrance({THREE, R, low, calm, quality});  see USE.md next to this file.
 import SIGN from './entrance/sign.js';        // the tube paths (assets/entrance/sign.py writes them; the small words are set there)
 import PLACE from './entrance/place.js';      // where the signs hang and how wide they are (bake.py reads it too)
 
 // ---------------------------------------------------------------- the dials
+export const SHOW_TS = false;
 export const RED = {move: [0, 0, 0], scale: 1};   // nudge the red sign (metres right, up, out; size). A big move wants a re-bake: see place.js
 export const LOOK = {
   room: 1.0, roomColour: [1.0, .93, .84],
-  ts: .32, tsColour: [.68, .82, 1.0], tsTube: .78,       // the white one is old and tired
+  ts: 0, tsColour: [.68, .82, 1.0], tsTube: .78,       // the white TS behind: off (it was .32)
   red: 2.4, redColour: [1.0, .022, .018], redTube: 7.0,
   exposure: 1.0, bloom: 1.0, haze: 1.0, grain: 1.0, reflect: 1.0,
 };
@@ -218,7 +219,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
   }));
   const redTube = new THREE.Mesh(tubeGeo(redPaths, PLACE.red.radius * RED.scale, lite ? 6 : 8), neonMat(V3(...LOOK.redColour), V3(1.0, .50, .36), LOOK.redTube, .12));
   const tsTube = new THREE.Mesh(tubeGeo(tsPaths, PLACE.ts.radius, lite ? 6 : 8), neonMat(V3(...LOOK.tsColour), V3(.95, .98, 1.0), LOOK.tsTube, .5));
-  redTube.frustumCulled = tsTube.frustumCulled = false; room.add(redTube, tsTube);
+  redTube.frustumCulled = tsTube.frustumCulled = false; room.add(redTube, tsTube); tsTube.visible = SHOW_TS;
 
   // two motes of dust in the light
   const moteG = keep(new THREE.BufferGeometry()); moteG.setAttribute('position', new THREE.Float32BufferAttribute([-2.4, 1.7, -5.2, -3.6, 1.1, -5.6], 3));
@@ -385,7 +386,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
       set(v) { on = !!v; if (!on) master.gain.setTargetAtTime(0, ctx.currentTime, .05); },
       tick() {
         if (ctx.state !== 'running') { sparks.length = 0; return; }
-        const now = ctx.currentTime, level = lev.red * .8 + lev.ts * .2, sag = 1 + (1 - lev.red) * 1.4;   // it rasps as it dips
+        const now = ctx.currentTime, level = SHOW_TS ? lev.red * .8 + lev.ts * .2 : lev.red, sag = 1 + (1 - lev.red) * 1.4;   // it rasps as it dips
         master.gain.setTargetAtTime(on ? .045 * level * sag : 0, now, .012);
         to.copy(redAt).project(camera); if (pan.pan) pan.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, to.x * .7)), now, .1);
         for (const s of sparks.splice(0)) {

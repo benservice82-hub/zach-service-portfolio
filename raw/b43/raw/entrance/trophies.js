@@ -56,6 +56,7 @@ export async function makeTrophies({THREE, BASE, U, COMMON, keep, lite, R}) {
             vec2 c=uv,ic=floor(c); float md=9.; vec2 mr; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=ic+vec2(i,j);vec2 w=vec2(mod(g.x,16.),g.y);vec2 q=g+.5+(vec2(h2(w),h2(w+7.))-.5)*.7-c;float d=dot(q,q);if(d<md){md=d;mr=q;}}
             N=normalize(N-(t*mr.x+b*mr.y)*.95); }
           else if(k>232.&&k<248.) ro=2.4;
+          { vec3 a=dFdx(N0),b=dFdy(N0); float q=sqrt(max(dot(a,a),dot(b,b))); ro=max(ro,clamp(log2(1.+q*46.)*1.05,0.,4.6)); }
           vec3 r=reflect(-V,N); if(dot(r,N0*sign(dot(N0,V)))<0.) r=normalize(r+N0*sign(dot(N0,V))*.4);
           float nv=clamp(dot(N,V),0.,1.),f=pow(1.-nv,5.);
           vec3 E=room(vP,r,ro); float inner=step(dot(N0,V),0.);
@@ -69,7 +70,7 @@ export async function makeTrophies({THREE, BASE, U, COMMON, keep, lite, R}) {
           else if(k<50.){ vec3 t=texture2D(map,uv).rgb; float ink=1.-smoothstep(.28,.55,min(t.g,t.b)); vec3 r=reflect(-V,N); vec3 E=room(vP,normalize(r+(vec3(h2(floor(uv*700.)),h2(floor(uv*700.)+3.),.5)-.5)*.05),2.2); o=mix(pow(t,vec3(1.3))*(E*.95+Ld*1.0),t*Ld*1.5+E*.03,ink); gl=-1.; }
           else if(k>180.) { alb=vec3(.004); gl=.07; rs=.4; }
           if(gl>0.){ vec3 r=reflect(-V,N); float nv=clamp(dot(N,V),0.,1.),f=gl+(1.-gl)*pow(1.-nv,5.); o=alb*Ld*up*1.1*mix(.75,1.,open)+room(vP,r,rs)*f*mix(.55,1.,open); } }
-        o+=haze(eye,vP); gl_FragColor=vec4(max(o,vec3(0.)),1.);
+        o+=haze(eye,vP); gl_FragColor=vec4(max(o,vec3(0.)),length(cameraPosition-vec3(vP.x,vP.y*uMirror,vP.z))/32.);
       }`}));
 
   // ---------------------------------------------------------- the shapes, three levels each: 0 for the floor's reflection, 1 for the wide view, 2 close to

@@ -39,6 +39,7 @@
 #raw-ui .grain{position:absolute;inset:-160px;background:url(img/grain.png) 0 0/160px 160px;opacity:.5;animation:ui-grain .42s steps(1) infinite}
 @keyframes ui-grain{0%{transform:translate(0,0)}14%{transform:translate(-61px,37px)}29%{transform:translate(43px,-71px)}43%{transform:translate(-23px,-19px)}57%{transform:translate(79px,53px)}71%{transform:translate(-97px,11px)}86%{transform:translate(31px,89px)}}
 /* in the race, and behind the pause menu, the game's own canvas shows through. The stand-alone page (class "standalone") keeps the still */
+#raw-ui[data-scene=live] .grain{display:none}
 #raw-ui[data-screen=race] .shade,#raw-ui[data-screen=race] .grain,#raw-ui[data-screen=camera] .grain{display:none}
 #raw-ui:not(.standalone)[data-screen=race] .backdrop,#raw-ui:not(.standalone)[data-screen=pause] .still,#raw-ui:not(.standalone)[data-screen=pause] video,#raw-ui:not(.standalone)[data-under=race] .still,#raw-ui:not(.standalone)[data-under=race] video,#raw-ui:not(.standalone)[data-scene=live] .still{display:none}
 /* a live scene behind the title carries its own sign: ours steps back */

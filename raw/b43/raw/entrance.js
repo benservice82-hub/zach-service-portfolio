@@ -11,7 +11,7 @@ export const LOOK = {
   room: 1.0, roomColour: [1.0, .93, .84],
   ts: 0, tsColour: [.68, .82, 1.0], tsTube: .78,       // the white TS behind: off (it was .32)
   red: 2.4, redColour: [1.0, .022, .018], redTube: 7.0,
-  exposure: 1.0, bloom: 1.0, haze: 1.0, grain: 1.0, reflect: 1.0,
+  exposure: 1.0, bloom: 1.0, haze: 1.0, grain: .22, reflect: 1.0,
 };
 // The shots, in the order they are cut together. pos and look go from the first to the second; across is the width of view in degrees; near: the close models.
 // The wide one opens, and it is the only one that has to leave the bottom left clear for the menu on its own: the others keep their subject up and to the right.
@@ -134,7 +134,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
       c+=rf*uReflect*(.07+.75*pow(1.-nv,3.))*(.6+1.6*det.g);
     #endif
       c+=haze(eye,vP);
-      gl_FragColor=vec4(max(c,vec3(0.)),1.);
+      gl_FragColor=vec4(max(c,vec3(0.)),length(cameraPosition-vec3(vP.x,vP.y*uMirror,vP.z))/32.);
     }`;
 
   // ---------------------------------------------------------- the room
@@ -160,8 +160,8 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     g.setIndex(new THREE.BufferAttribute(m.big ? new Uint32Array(bin.slice(m.i, m.i + m.ni * 4)) : new Uint16Array(bin.slice(m.i, m.i + m.ni * 2)), 1));
     let mat;
     if (m.name === 'lamp') mat = keep(new THREE.ShaderMaterial({uniforms: U, side: THREE.DoubleSide,
-      vertexShader: 'void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform vec3 cRoom;void main(){gl_FragColor=vec4(cRoom*9.,1.);}'}));
+      vertexShader: 'varying float d;void main(){vec4 q=viewMatrix*modelMatrix*vec4(position,1.);d=length(q.xyz)/32.;gl_Position=projectionMatrix*q;}',
+      fragmentShader: 'varying float d;uniform vec3 cRoom;void main(){gl_FragColor=vec4(cRoom*9.,d);}'}));
     else {
       const defines = {}; if (m.tex) defines.MAP = ''; if (m.lmap) defines.LMAP = ''; if (m.name === 'floor') defines.FLOOR = '';
       mat = keep(new THREE.ShaderMaterial({uniforms: {...U, ...refl, map: {value: m.tex ? map[m.tex] : null}}, defines, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide}));
@@ -220,7 +220,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
         float u=1.-uUneven*(.5+.32*sin(vRun*5.3)+.2*sin(vRun*13.7+2.)+.1*sin(vRun*41.));
         vec3 c=mix(uColour*.36,uHot,pow(nv,uCore))*uPower*u*vOn;
         c+=(cRed*.10+cRoom*.05)*(.25+pow(1.-nv,2.))+vec3(.012,.010,.010);    // dull glass when it is off
-        gl_FragColor=vec4(c+haze(eye,vP),1.);}`,
+        gl_FragColor=vec4(c+haze(eye,vP),length(cameraPosition-vec3(vP.x,vP.y*uMirror,vP.z))/32.);}`,
   }));
   const redTube = new THREE.Mesh(tubeGeo(redPaths, PLACE.red.radius * RED.scale, lite ? 6 : 8), neonMat(V3(...LOOK.redColour), V3(1.0, .50, .36), LOOK.redTube, .12));
   const tsTube = new THREE.Mesh(tubeGeo(tsPaths, PLACE.ts.radius, lite ? 6 : 8), neonMat(V3(...LOOK.tsColour), V3(.95, .98, 1.0), LOOK.tsTube, .5));
@@ -230,7 +230,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
 
   // two motes of dust in the light
   const moteG = keep(new THREE.BufferGeometry()); moteG.setAttribute('position', new THREE.Float32BufferAttribute([-2.4, 1.7, -5.2, -3.6, 1.1, -5.6], 3));
-  const motes = new THREE.Points(moteG, keep(new THREE.ShaderMaterial({uniforms: {...U, uPx: {value: 400}}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  const motes = new THREE.Points(moteG, keep(new THREE.ShaderMaterial({uniforms: {...U, uPx: {value: 400}}, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: 'uniform float uTime,uPx;void main(){vec3 p=position+vec3(sin(uTime*.11+position.x*9.)*.35,sin(uTime*.07+position.z)*.22,cos(uTime*.09+position.x)*.2);vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=max(1.5,.011*uPx/-mv.z);}',
     fragmentShader: 'uniform vec3 cRed,cRoom;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4((cRed*.035+cRoom*.05)*smoothstep(.5,.1,d),1.);}'})));
   motes.frustumCulled = false; scene.add(motes);
@@ -253,7 +253,9 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
   const film = pass(`uniform sampler2D tex,glow;uniform float uT,uBloom,uExp,uGrain,uDip;uniform vec2 uRes;
     float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
     void main(){
-      vec3 c=(texture2D(tex,v).rgb+texture2D(glow,v).rgb*uBloom)*uExp;
+      vec3 c=texture2D(tex,v).rgb; vec2 e=1./vec2(textureSize(tex,0)); vec3 n=(texture2D(tex,v+vec2(e.x,0.)).rgb+texture2D(tex,v-vec2(e.x,0.)).rgb+texture2D(tex,v+vec2(0.,e.y)).rgb+texture2D(tex,v-vec2(0.,e.y)).rgb)*.25;
+      float sy=dot(c,vec3(.3,.6,.1)),sn=dot(n,vec3(.3,.6,.1)); c*=clamp(1.+.55*(sy-sn)/max(max(sy,sn),.02),.75,1.30);      // a little crispness back, never enough for a halo
+      c=(c+texture2D(glow,v).rgb*uBloom)*uExp;
       vec2 q=v-.5; c*=1.-.62*pow(clamp(dot(q,q)*1.9,0.,1.),1.4);
       float m=max(max(c.r,c.g),max(c.b,1e-4)), tm=(m*(2.51*m+.03))/(m*(2.43*m+.59)+.14);
       vec3 a=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
@@ -265,6 +267,25 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
       c+=g*uGrain*(.030-.016*y);
       c=c*(1.-6./255.)+6./255.;
       gl_FragColor=vec4(c*uDip,1.);}`, {uDip: {value: 1}, tex: {value: null}, glow: {value: null}, uT: U.uTime, uBloom: {value: .1}, uExp: {value: 1}, uGrain: {value: 1}, uRes: refl.uRes});
+  // each picture laid over the ones before it, with the camera nudged by less than a dot each time: thin wires, beads and bright edges hold still instead of sparkling
+  const steady = pass(`uniform sampler2D tex,hist;uniform mat4 iv,pv;uniform vec3 cp;uniform vec2 px,jit,res;uniform float rst,live;
+    vec3 sq(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));} vec3 un(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.02);}
+    vec4 past(vec2 u){vec2 p=u*res,c=floor(p-.5)+.5,f=p-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),g=b+d,m=(c+d/g)/res,l=(c-1.)/res,h=(c+2.)/res;
+      vec4 s=texture2D(hist,m)*g.x*g.y+texture2D(hist,vec2(m.x,l.y))*g.x*a.y+texture2D(hist,vec2(m.x,h.y))*g.x*e.y+texture2D(hist,vec2(l.x,m.y))*a.x*g.y+texture2D(hist,vec2(h.x,m.y))*e.x*g.y;return max(s/(g.x*g.y+g.x*a.y+g.x*e.y+a.x*g.y+e.x*g.y),vec4(0.));}
+    void main(){
+      vec2 u=v+jit; vec3 m=vec3(0.),q=vec3(0.),now=vec3(0.); float w=0.,near=9.; vec2 at=u/px,ce=floor(at)+.5;
+      for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 s=ce+vec2(x,y);vec4 t=texture2D(tex,s*px);vec3 c=sq(t.rgb);vec2 d=s-at;float k=exp(-2.2*dot(d,d));now+=c*k;w+=k;m+=c;q+=c*c;near=min(near,t.a);}
+      now/=w;m/=9.;q=sqrt(max(q/9.-m*m,vec3(0.)));
+      vec4 r=iv*vec4(v*2.-1.,1.,1.);vec3 wp=cp+normalize(r.xyz/r.w-cp)*near*32.;vec4 p=pv*vec4(wp,1.);vec2 o=p.xy/p.w*.5+.5;
+      if(rst>.5||p.w<=0.||any(lessThan(o,vec2(0.)))||any(greaterThan(o,vec2(1.)))){gl_FragColor=vec4(un(now),near);return;}
+      vec4 h=past(o);vec3 c=sq(h.rgb),lo=m-q*1.6,hi=m+q*1.6,cl=clamp(c,lo,hi);
+      // something has come out from behind something else, or the neon has flickered: believe the new picture. Otherwise the old one knows best
+      float moved=clamp(max(smoothstep(.03,.10,abs(h.a-near)/max(near,.02)),live),0.,1.);
+      c=mix(c,cl,mix(.10,1.,moved));
+      gl_FragColor=vec4(un(mix(c,now,mix(.075,.35,moved))),near);}`,
+    {tex: {value: null}, hist: {value: null}, iv: {value: new THREE.Matrix4()}, pv: {value: new THREE.Matrix4()}, cp: {value: V3()}, px: {value: new THREE.Vector2()}, jit: {value: new THREE.Vector2()}, res: {value: new THREE.Vector2()}, rst: {value: 1}, live: {value: 0}});
+  let past = [], turn = 0, fresh = true, count = 0, wasRed = 0; const VP = new THREE.Matrix4(), WAS = new THREE.Matrix4(), CLEAN = new THREE.Matrix4(), NUDGE = new THREE.Matrix4();
+  const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r - .5; };
   const blit = (mat, target) => { quad.material = mat; R.setRenderTarget(target); R.render(quadScene, quadCam); };
 
   const camera = new THREE.PerspectiveCamera(36, 2, .1, 40);
@@ -275,12 +296,14 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     if (motes) motes.material.uniforms.uPx.value = H_ / 2 / Math.tan(camera.fov * Math.PI / 360);
   }
   function resize(w, h) {
-    const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 2), area = lite ? 9e5 : 2.1e6;
+    const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2), area = lite ? 1.0e6 : 2.1e6;
     const k = Math.min(dpr, Math.sqrt(area / Math.max(1, w * h)));
     W_ = Math.max(2, Math.round(w * k)); H_ = Math.max(2, Math.round(h * k));
     camera.aspect = w / h;
     lens(across);
-    for (const r of [rtScene, rtMirror, ...mips, ...mirrorMips]) r && r.dispose();
+    for (const r of [rtScene, rtMirror, ...mips, ...mirrorMips, ...past]) r && r.dispose();
+    // the steadied picture is kept finer than the one that is drawn: the nudges fill in what lies between
+    { const f = Math.min(lite ? 1.45 : 1.3, Math.max(1, Math.min(window.devicePixelRatio || 1, 3) / k)); past = [0, 1].map(() => new THREE.WebGLRenderTarget(Math.round(W_ * f), Math.round(H_ * f), HDR)); fresh = true; }
     rtScene = new THREE.WebGLRenderTarget(W_, H_, {type: THREE.HalfFloatType, samples: lite ? 2 : 4});
     rtMirror = new THREE.WebGLRenderTarget(W_ >> 1, H_ >> 1, {type: THREE.HalfFloatType});
     mips = []; mirrorMips = [];
@@ -333,7 +356,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     if (still) return;
     reel += dt; let q = calm ? 0 : reel % LONG, i = 0; while (q >= SHOTS[i].s) q -= SHOTS[i++].s;
     const x = SHOTS[i], u = q / x.s, k = calm ? .35 : i ? u * .5 + .5 * u * u * (3 - 2 * u) : .5 - .5 * Math.cos(Math.PI * u);
-    if (x !== shot || across !== x.across) { shot = x; lens(x.across); }
+    if (x !== shot || across !== x.across) { shot = x; lens(x.across); fresh = true; }
     camera.position.fromArray(x.pos[0]).lerp(A.fromArray(x.pos[1]), k);
     aim.fromArray(x.look[0]).lerp(B.fromArray(x.look[1]), k);
     // a breath of black between one shot and the next
@@ -374,13 +397,18 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     let src = rtMirror;
     for (const m of mirrorMips) { down.uniforms.tex.value = src.texture; down.uniforms.px.value.set(1.2 / src.width, 1.2 / src.height); blit(down, m); src = m; }
     refl.uRefl0.value = mirrorMips[0].texture; refl.uRefl1.value = mirrorMips[1].texture;
-    R.setRenderTarget(rtScene); R.render(scene, camera);
+    CLEAN.copy(camera.projectionMatrix); camera.updateMatrixWorld(); VP.multiplyMatrices(CLEAN, camera.matrixWorldInverse);
+    count = count % 32 + 1; const jx = halton(count, 2) / W_, jy = halton(count, 3) / H_;
+    camera.projectionMatrix.premultiply(NUDGE.makeTranslation(jx * 2, jy * 2, 0));
+    R.setRenderTarget(rtScene); R.render(scene, camera); camera.projectionMatrix.copy(CLEAN);
+    { const Q = steady.uniforms, a = past[turn], b = past[turn ^= 1]; Q.tex.value = rtScene.texture; Q.hist.value = a.texture; Q.iv.value.copy(VP).invert(); Q.pv.value.copy(WAS); Q.cp.value.setFromMatrixPosition(camera.matrixWorld); Q.px.value.set(1 / W_, 1 / H_); Q.jit.value.set(jx, jy); Q.res.value.set(a.width, a.height);
+      Q.rst.value = fresh || still ? 1 : 0; Q.live.value = Math.min(1, Math.abs(lev.red - wasRed) * 9); wasRed = lev.red; fresh = false; blit(steady, b); WAS.copy(VP); src = b; }
+    const seen_ = src;
     // glow: down the sizes and back up
-    src = rtScene;
     for (const m of mips) { down.uniforms.tex.value = src.texture; down.uniforms.px.value.set(1 / src.width, 1 / src.height); blit(down, m); src = m; }
     R.autoClear = false;
     for (let i = mips.length - 1; i > 0; i--) { up.uniforms.tex.value = mips[i].texture; up.uniforms.px.value.set(1 / mips[i].width, 1 / mips[i].height); up.uniforms.k.value = .9; blit(up, mips[i - 1]); }
-    film.uniforms.tex.value = rtScene.texture; film.uniforms.glow.value = mips[0].texture;
+    film.uniforms.tex.value = seen_.texture; film.uniforms.glow.value = mips[0].texture;
     film.uniforms.uBloom.value = .11 * LOOK.bloom; film.uniforms.uExp.value = LOOK.exposure; film.uniforms.uGrain.value = LOOK.grain;
     blit(film, target);
     R.autoClear = auto; R.setClearColor(saved.colour, alpha); R.setRenderTarget(target);
@@ -428,7 +456,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
 
   function dispose() {
     dead = true; if (sound) sound.stop();
-    for (const r of [rtScene, rtMirror, ...mips, ...mirrorMips]) r && r.dispose();
+    for (const r of [rtScene, rtMirror, ...mips, ...mirrorMips, ...past]) r && r.dispose();
     for (const o of own) o.dispose && o.dispose();
     own.length = 0; scene.clear(); mips = []; mirrorMips = [];
   }
@@ -436,7 +464,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
   const size = R.getSize(new THREE.Vector2()); resize(size.x || 844, size.y || 390);
   return {
     resize, draw, sound: makeSound, dispose, long: LONG, shots: SHOTS,
-    restart(at = 0) { reel = at; }, get shot() { return shot.n; }, haul,
+    restart(at = 0) { reel = at; fresh = true; }, get shot() { return shot.n; }, haul,
     levels: () => ({red: lev.red, ts: lev.ts}),
     scene, camera,
     // for pictures: a fixed eye. shift moves the lens (as fractions of the picture)

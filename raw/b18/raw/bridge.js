@@ -141,9 +141,9 @@ async function makeTour(){
     if(L)G.lap.set(L);tour={H,long:m.LONG,views:v.map(x=>({...x,make:()=>m.view(x,window.CLAY)})),lap:L};
   }catch(e){console.warn('tour',e)}
 }
-function tourOn(){const R=window.CLAY.R;if(kept){restore(R,kept);kept=null}if(buzz)buzz.gain.value=0;leg='tour';tour.H.show(true);U.setScene(true);nextView()}
+function tourOn(){const R=window.CLAY.R;if(kept){restore(R,kept);kept=null}if(buzz)buzz.gain.value=0;leg='tour';tour.H.show(true);tour.was=tour.H.scale;tour.H.scale=Math.max(tour.H.scale,touch?.74:.95);tour.H.fit?.();U.setScene(true);nextView()}
 function nextView(){const v=tour.views[ti%tour.views.length];ti++;tt=0;G.lap.at(v.pass,v.lead);tour.H.shot=v.make();tour.H.cut=true}
-function tourOff(){if(leg!=='tour'){te=0;swap=0;dip.style.opacity=0;return}leg='entrance';te=0;swap=0;dip.style.opacity=0;tour.H.shot=null;tour.H.show(false);tour.H.cut=true;if(!scene)U.setScene(false)}
+function tourOff(){if(leg!=='tour'){te=0;swap=0;dip.style.opacity=0;return}leg='entrance';te=0;swap=0;dip.style.opacity=0;tour.H.shot=null;tour.H.show(false);if(tour.was){tour.H.scale=tour.was;tour.H.fit?.()}tour.H.cut=true;if(!scene)U.setScene(false)}
 // true: the game draws this frame; false: it has been drawn, or rests
 function titlePicture(){
   const now=performance.now(),dt=was2?Math.min(.15,(now-was2)/1000):1/60;was2=now;
@@ -212,7 +212,7 @@ window.RAWBRIDGE={
     if(flashT>0)flashT-=dt;
     let lamps=0;   // 3,2,1 red lamps lit one by one; 4 is green
     if(run&&s.cnt>0){lamps=clampN(4-Math.ceil(s.cnt/.7),1,3);counting=true}
-    else if(counting){counting=false;goT=.7}
+    else if(counting){counting=false;goT=.7;G.alert?.('GREEN\nFLAG','#3fdc6a')}
     if(goT>0){goT-=dt;lamps=4}
     if(count.dataset.n!==String(lamps)){count.dataset.n=lamps;count.innerHTML=lamps?'<i></i><i></i><i></i><span>'+(lamps===4?'Go':String(4-lamps))+'</span>':''}count.hidden=!lamps;
     if(!run)return;
@@ -224,7 +224,7 @@ window.RAWBRIDGE={
     const sectors=secs.length>=3?[secs[0],secs[1]-secs[0],time-secs[1]]:[];
     laps.push({time,sectors,valid});
     if(U.screen!=='race')return;
-    const isBest=valid&&(prev==null||time<prev);
+    const isBest=valid&&(prev==null||time<prev);if(isBest)G.alert?.(prev==null?'GREAT\nLAP':'FASTEST\nLAP',prev==null?'#3fdc6a':'#a63ff0',prev==null?'#10231a':'#fff',2600);
     U.show('lap',{lap:laps.length,time,valid,isBest,best:isBest?time:prev,delta:prev==null?null:time-prev,
       sectors:sectors.map((x,i)=>({time:x,state:!sb||x<sb[i]-1e-6?'best':ref&&x<ref[i]?'faster':'slower'}))});
   },

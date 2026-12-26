@@ -137,6 +137,13 @@ function motor(snd){let n=null,dead=false;return(o,cam,THREE)=>{const cx=snd?.cx
 export function multiplayer({THREE,scene,cam,kit,lamps,low,snd,track,nick,game,groundAt}){
   let net=null,joining=false,rivals=null,at=0,loader=null,off=0;const sound=motor(snd);
   const load=u=>(loader??=import('../lib/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader())).then(l=>l.loadAsync(u));
+  // the wheel's messages about the others. Closing on somebody: the overtake call. Somebody standing still on the road ahead: yellow, then green once you are clear
+  let since=0,call=0,yellow=false,still=0;
+  function flags(list,at){const G=window.RAWGAME,me=game.getState();if(!G?.alert||!me||!(me.vx>3)){since=0;return}
+    const c=Math.cos(me.yaw),s=Math.sin(me.yaw);let chase=false,stop=false;
+    for(const o of list){if((o.fade??1)<.5)continue;const dx=o.x-me.x,dy=o.y-me.y,f=dx*c+dy*s,l=Math.abs(dy*c-dx*s),v=Math.hypot(o.vx,o.vy),dz=Math.abs(o.z-me.z);if(dz>1)continue;if(f>1&&f<7.5&&l<2.4&&v>2)chase=true;if(f>2&&f<24&&l<4.5&&v<.7&&o.lapOn)stop=true}
+    if(stop){if(!still)still=at;if(!yellow&&at-still>900){yellow=true;G.alert('YELLOW\nFLAG','#f4ec38','#1c1c14')}}else{still=0;if(yellow){yellow=false;G.alert('GREEN\nFLAG','#3fdc6a')}}
+    if(chase&&!yellow){if(!since)since=at;if(at-since>1100&&at-call>18000){call=at;G.alert('DRIVER\nAHEAD','#2f8ff0','#fff',1700)}}else since=0}
   const out=()=>{net?.leave();net=null;rivals?.clear();sound(null)};
   // the state is stamped with the frame it was read in, not the moment it is sent
   const getState=()=>{const s=game.getState();if(s&&at&&performance.now()-at<250)s.at=at;return s};
@@ -148,5 +155,6 @@ export function multiplayer({THREE,scene,cam,kit,lamps,low,snd,track,nick,game,g
       else if(!want&&net)out();
       if(!net)return;net.setNick(nick());const list=net.others(at);
       if(list.length||rivals?.size){rivals??=makeRivals({scene,THREE,load,low,kit,lamps,groundAt});rivals.update(list,cam,dt)}
+      flags(list,at);
       let near=null,best=30;for(const o of list){const d=Math.hypot(o.x-cam.position.x,o.y+cam.position.z);if(d<best){best=d;near=o}}sound(near,cam,THREE)}
     catch(e){if(!off){console.warn('other drivers',e)}off=performance.now()+1e9;out()}}}}

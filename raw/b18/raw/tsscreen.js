@@ -10,12 +10,15 @@ export function tsScreen(lcd,low){
   const box=(X,Y,w,h,f,e)=>{x.fillStyle=f;x.beginPath();x.roundRect(X,Y,w,h,4);x.fill();if(e){x.strokeStyle=e;x.lineWidth=3;x.stroke()}},txt=(s,X,Y,f,sz,wt=700,al='left',mw)=>{x.fillStyle=f;x.font=`${wt} ${sz}px ${F}`;x.textAlign=al;x.fillText(s,X,Y,mw)};
   let was='',at=-1e9;
   return{tx,canvas:c,draw(s,now,force){
-    if(!force&&now-at<66)return;const k=[s.on?Math.floor(s.t*(low?10:20)):-1,s.sec.join(),s.i,s.pos,s.laps.length,s.valid,s.msg].join('|');if(k===was&&!force)return;was=k;at=now;
+    if(!force&&now-at<66)return;const k=[s.on?Math.floor(s.t*(low?10:20)):-1,s.sec.join(),s.i,s.pos,s.laps.length,s.valid,s.msg,s.alert?.text,s.box?.text].join('|');if(k===was&&!force)return;was=k;at=now;
+    // a flag fills the whole screen first, as it does there; a couple of seconds later it is only a box
+    if(s.alert){const L=s.alert.text.split('\n');x.fillStyle=s.alert.bg;x.fillRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.10)';x.fillRect(0,0,W,10);L.forEach((l,i)=>txt(l,W/2,H*.52+(i-(L.length-1)/2)*70,s.alert.fg,L.length>1||l.length<9?62:50,800,'center',W-30));tx.needsUpdate=true;return}
     x.drawImage(bg,0,0);const g=x.createLinearGradient(0,0,0,30);g.addColorStop(0,'#1c4f8f');g.addColorStop(1,'#0b1020');x.fillStyle=g;x.fillRect(0,0,W,30);
     // sectors: blue until you have done them, then the colour live timing gives them. For the first moments of a lap you see the lap you have just finished
     for(let i=0;i<3;i++){const old=s.on&&s.t<3,done=s.sec[i]&&(old||!s.on||i<s.i),cur=s.on&&!old&&i===s.i;box(12+i*108,18,104,34,done?COL[s.sec[i]]:cur?'#eef3fb':'#2f7fd8','#dfe8f5');txt('S'+(i+1),64+i*108,44,done&&s.sec[i]==='pur'?'#fff':'#14203a',24,700,'center')}
     box(236,60,96,96,'#f4f6fa');txt('Pos',284,84,'#1a2233',21,600,'center');txt(s.pos||'–',284,138,'#10182a',s.pos>9?46:54,700,'center');
-    if(s.msg){box(12,60,216,96,s.msg==='flag'?'#f27f9a':'#f2e21c');txt(s.msg==='flag'?'RED FLAG':s.msg,120,118,'#3a1420',34,700,'center',200)}
+    if(s.box&&!s.msg){box(12,60,216,96,s.box.bg);txt(s.box.text.split('\n').join(' '),120,118,s.box.fg,32,700,'center',200)}
+    else if(s.msg){box(12,60,216,96,s.msg==='flag'?'#f27f9a':'#f2e21c');txt(s.msg==='flag'?'RED FLAG':s.msg,120,118,'#3a1420',34,700,'center',200)}
     else{txt('Current Lap',14,86,'#fff',25,600);txt(s.on?t2(s.t):'00.00',12,146,s.on&&!s.valid?'#b9c0cc':'#fff',s.t>=60?54:66,800,'left',216)}
     box(13,170,318,44,'#1f7d3c','#eaf2ea');txt('OVERTAKE',172,201,'#0c4a20',25,700,'center');
     {const q=x.createLinearGradient(14,0,330,0);q.addColorStop(0,'#17a9e8');q.addColorStop(1,'#59dcff');box(13,222,318,44,q,'#eaf4fb');x.fillStyle='rgba(8,70,150,.35)';for(let i=0;i<16;i++)x.fillRect(18+i*7,226,2.5,36);txt('BOOST',172,253,'#f6fdff',25,700,'center')}

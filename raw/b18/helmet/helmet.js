@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {LOOKS,outside,shots} from '../raw/rig.js';
 import {cockpit,COCKV,cockF} from '../raw/cockpit.js';
 import {tsScreen} from '../raw/tsscreen.js';
+import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
 const D='helmet/',V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
 // every effect has a dial. Press G (or tap with three fingers) to see them
 export const DIAL={ // name, where it starts, lowest, highest
@@ -186,11 +187,12 @@ gl_FragColor=vec4(o,d/64.);}`;
 // the tyres close by are drawn again rounder (FINE): every point still takes its light from the two baked points either side of it
 const MANYV=`attribute vec3 co;attribute vec3 ic;uniform sampler2D tl;uniform vec2 ts;uniform vec3 nk;varying vec3 vP,vN,vL,vQ,vC;varying float vI;
 vec3 lt(int v,int i){vec3 p=pow(texelFetch(tl,ivec2(v,i),0).rgb,vec3(2.2));return p/max(1.-p,vec3(.004));}
+attribute float iid;
 #if FINE
-attribute vec3 pr;attribute float iid;
+attribute vec3 pr;
 void main(){int I=int(iid+.5);vL=mix(lt(int(pr.x+.5),I),lt(int(pr.y+.5),I),pr.z);
 #else
-void main(){int I=gl_InstanceID;vL=lt(gl_VertexID,I);
+void main(){int I=int(iid+.5);vL=lt(gl_VertexID,I);
 #endif
 vI=float(I);vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(instanceMatrix)*normal;vQ=position+vec3(vI*.37,0.,0.);vC=co*ic;gl_Position=projectionMatrix*viewMatrix*w;
 #if TYRE && !FINE
@@ -385,7 +387,11 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     const b=base.material,m=new THREE.InstancedMesh(g,mat(MANYV,MANYF,{...b.uniforms},{...b.defines,FINE:1}),MX);for(const k in b.uniforms)m.material.uniforms[k]=b.uniforms[k];m.frustumCulled=false;m.count=0;H.add(m);const M=new THREE.Matrix4(),C=[];for(let i=0;i<s.k;i++)C.push([a[i*12+3],a[i*12+11],0,i]);let lx=1e9,lz=1e9;const R2=low?25:64;
     return()=>{const X=cam.position.x,Z=cam.position.z;if(Math.hypot(X-lx,Z-lz)<.35)return;lx=X;lz=Z;for(const c of C)c[2]=(c[0]-X)**2+(c[1]-Z)**2;const L=C.filter(c=>c[2]<R2).sort((p,q)=>p[2]-q[2]);const cut=L.length>MX?L[MX][2]:R2;let k=0;for(const c of L){if(c[2]>=cut)break;const q=a.subarray(c[3]*12,c[3]*12+12);M.set(...q,0,0,0,1);m.setMatrixAt(k,M);id.array[k]=c[3];ic.array.set(src.subarray(c[3]*3,c[3]*3+3),k*3);k++}m.count=k;m.instanceMatrix.needsUpdate=id.needsUpdate=ic.needsUpdate=true;NKT.value.set(X,Z,k?cut:0)}};
   for(const s of J.small){const g=new THREE.BufferGeometry(),v=dec(s.v,Float32Array),n=v.length/3;g.setAttribute('position',new THREE.BufferAttribute(v,3));g.setAttribute('normal',new THREE.BufferAttribute(dec(s.nr,Float32Array),3));g.setAttribute('co',new THREE.BufferAttribute(s.c?dec(s.c,Float32Array):new Float32Array(n*3).fill(1),3));g.setAttribute('ic',new THREE.InstancedBufferAttribute(dec(s.ic,Float32Array),3));{let I=dec(s.i,Uint16Array);if(low&&s.n==='tyres'&&n===152){I=[];const q=[0,2,5,7];for(let a=0;a<18;a+=2)for(let j=0;j<3;j++){const o=a*8+q[j],p=a*8+q[j+1],o2=o+16,p2=p+16;I.push(o,o2,p,p,o2,p2)}I=new Uint16Array(I)}g.setIndex(new THREE.BufferAttribute(I,1))}   // phones: the same tyre with every other corner
-   const m=new THREE.InstancedMesh(g,mat(MANYV,MANYF,{tl:{value:s.n==='tyres'?lT:lM},ga:{value:gA},gb:{value:gB},gc:{value:gC}},{FINE:0,TYRE:s.n==='tyres'?1:0,TYRE_S:s.n==='tyres'?'1.':'0.',TH:'.095',RT_:'.30'}),s.k),a=dec(s.m,Float32Array),M=new THREE.Matrix4();m.material.uniforms.nk=NKT;if(s.n==='tyres'&&n===152)fineF=fineTyres(s,v,a,m);for(let i=0;i<s.k;i++){const q=a.subarray(i*12,i*12+12);M.set(...q,0,0,0,1);m.setMatrixAt(i,M)}m.frustumCulled=false;H.add(m)}
+   const MM=mat(MANYV,MANYF,{tl:{value:s.n==='tyres'?lT:lM},ga:{value:gA},gb:{value:gB},gc:{value:gC}},{FINE:0,TYRE:s.n==='tyres'?1:0,TYRE_S:s.n==='tyres'?'1.':'0.',TH:'.095',RT_:'.30'}),a=dec(s.m,Float32Array),M=new THREE.Matrix4();MM.uniforms.nk=NKT;if(s.n==='tyres'&&n===152)fineF=fineTyres(s,v,a,{material:MM});
+   // in groups, twelve metres square: a group that is out of the picture is not drawn at all
+   const cells=new Map(),cc=dec(s.ic,Float32Array);for(let i=0;i<s.k;i++){const k=Math.floor(a[i*12+3]/12)+','+Math.floor(a[i*12+11]/12);let L=cells.get(k);if(!L)cells.set(k,L=[]);L.push(i)}
+   for(const L of cells.values()){const q=new THREE.BufferGeometry();for(const k of['position','normal','co'])q.setAttribute(k,g.attributes[k]);q.setIndex(g.index);const id=new Float32Array(L),ic=new Float32Array(L.length*3);L.forEach((i,j)=>ic.set(cc.subarray(i*3,i*3+3),j*3));q.setAttribute('iid',new THREE.InstancedBufferAttribute(id,1));q.setAttribute('ic',new THREE.InstancedBufferAttribute(ic,3));
+    const m=new THREE.InstancedMesh(q,MM,L.length);L.forEach((i,j)=>{M.set(...a.subarray(i*12,i*12+12),0,0,0,1);m.setMatrixAt(j,M)});m.computeBoundingSphere();m.boundingSphere.radius+=.1;H.add(m)}}
   for(const s of signs){const o=s.material,m=new THREE.Mesh(s.geometry,mat(SIGNV,SIGNF,{map:{value:o.map},col:{value:o.color},hasMap:{value:o.map?1:0}},{},{transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.FrontSide}));if(!s.geometry.attributes.normal)s.geometry.computeVertexNormals();s.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrix.copy(s.matrixWorld);m.renderOrder=1;H.add(m)}
   // ---------- the kart: real plastic, cloth and rubber, in its own colours
   const P=me.userData.p,own=o=>{for(const n of['wheel_fl','wheel_fr','axle_r','steer','driver','head','arms','dash'])for(let q=o;q&&q!==me;q=q.parent)if(q===P[n])return n;return'body'};
@@ -416,14 +422,16 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   Hc.resize=(w,h)=>{main?.dispose();inn?.dispose();refl?.dispose();const a=LN.tn.value.x>.2?LN.tn.value:new THREE.Vector2(2.09,.962);INR.set(0,.07/a.y,.76/a.x,.47/a.y);main=rt(Math.round(w*TOP),Math.round(h*TOP),{depthBuffer:true});inn=rt(Math.round(w*TOP*INR.z*DENS),Math.round(h*TOP*INR.w*DENS),{depthBuffer:true});const k=low?.40:.62;refl=rt(Math.round(w*k),Math.round(h*k),{depthBuffer:true,samples:low?2:4,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});plane.rf.value=refl.texture;const k0=low?.38:.5;plane.px.value.set(k0/refl.width,k0/refl.height);Hc.fit();Hc.main=main;Hc.inn=inn};
   const blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
   const headOff=f=>{const h=P.head.visible;P.head.visible=false;f();P.head.visible=h};
-  let face=0,first=true;const RM=new THREE.Matrix4(),nrm=new V3();
+  let face=0,first=true,turn=0;const was=[0,1].map(()=>({l:null,m:new THREE.Matrix4(),s:new THREE.Matrix4()})),mi=new THREE.Matrix4();Hc.was=was;const RM=new THREE.Matrix4(),nrm=new V3();
   const zoneAt=(x,y)=>{const q=clamp((x+16)/3.6,0,1),k=q*q*(3-2*q),Z=G.zn.value;return lerp(y>2.2?Z.z:Z.y,Z.x,k)};
   Hc.light=()=>{const m=me.position,y=m.y,U_=me.userData,zk=zoneAt(m.x,y);G.kp.value.set(m.x,y,m.z);const h=me.rotation.y;G.kt.value.set(m.x,m.z,Math.cos(h),-Math.sin(h));
     {const q=y+.45;G.uLv.value=y<.15?clamp((q-.55)/.6,0,1):y<2.5?Math.min(2,(y-.15)*3.1):2+clamp((q-3.25)/.6,0,1)}
     // the lamps that matter to the kart, strongest first. Under the deck only the strips can reach it
     const roof=y<1.4&&Hc.inDeck(m.x,m.z);for(const l of LAMPS){const dx=l.x-m.x,dz=l.z-m.z,dy=l.y-y-.3,d2=dx*dx+dz*dz+dy*dy;const g=dy<.3||(roof?l.t!=='strip':l.t==='strip'&&y>1.4)?0:PW[l.t]*dy*dy/(d2*d2);l._g=Hc.snap||l._g===undefined?g:l._g+(g-l._g)*Math.min(1,Hc.ldt*7)}Hc.snap=false;
     sorted.length=0;sorted.push(...LAMPS);sorted.sort((a,b)=>b._g-a._g);const fade=(i,n)=>{const g=sorted[i]?._g||0,h=sorted[n]?._g||0;return g>1e-3?clamp((g-h)/(g*.35),0,1)*Math.min(1,g*8):0};for(let i=0;i<4;i++){const l=sorted[i];G.lp.value[i].set(l.x,l.y,l.z,PW[l.t]*zk*fade(i,3))}
-    for(const i of[0,1]){const l=sorted[i],c=shC[i];G['sl'+i].value.set(l.x,l.y,l.z,PW[l.t]*zk*fade(i,2));if(G['sl'+i].value.w<=0)continue;c.position.set(l.x,l.y,l.z);c.up.set(1,0,0);vv.set(m.x,y+.3,m.z);const d=c.position.distanceTo(vv);c.lookAt(vv);c.fov=2*Math.atan(1.35/d)*57.3;c.near=Math.max(.05,d-1.6);c.far=d+3;c.updateProjectionMatrix();c.updateMatrixWorld();G['sm'+i].value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
+    turn^=1;mi.copy(me.matrixWorld).invert();for(const i of[0,1]){const l=sorted[i],c=shC[i],w_=was[i];G['sl'+i].value.set(l.x,l.y,l.z,PW[l.t]*zk*fade(i,2));if(G['sl'+i].value.w<=0){w_.l=null;continue}
+      // on phones the two shadows are drawn in turn; the one that waits is carried along with the kart
+      if(low&&w_.l===l&&turn!==i&&!Hc.cut){G['sm'+i].value.copy(w_.s).multiply(w_.m).multiply(mi);continue}c.position.set(l.x,l.y,l.z);c.up.set(1,0,0);vv.set(m.x,y+.3,m.z);const d=c.position.distanceTo(vv);c.lookAt(vv);c.fov=2*Math.atan(1.35/d)*57.3;c.near=Math.max(.05,d-1.6);c.far=d+3;c.updateProjectionMatrix();c.updateMatrixWorld();G['sm'+i].value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);w_.l=l;w_.s.copy(G['sm'+i].value);w_.m.copy(me.matrixWorld);
       const par=me.parent,vis=H.visible;H.visible=false;const mk=marks?.visible;if(marks)marks.visible=false;R.setRenderTarget(shT[i]);G.uPass.value=2;G.sh0.value=G.sh1.value=blank;R.render(scene,c);H.visible=vis;if(marks)marks.visible=mk}
     G.sh0.value=shT[0].depthTexture;G.sh1.value=shT[1].depthTexture};
   Hc.around=()=>{ // one side of the kart's surroundings each frame, for its reflections
@@ -446,7 +454,13 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
   // the wheel's own screen, fed by the timing
   const ts=ck?.userData.lcd?tsScreen(ck.userData.lcd,low):null;document.fonts?.load('700 30px Oxanium').catch(()=>{});Hc.ts=ts;const TSNO={on:true,t:17.42,sec:['pur','grn'],i:2,pos:1,laps:[{n:1,t:33.21,ok:true},{n:2,t:31.88,ok:true}],valid:true},tsDraw=()=>{const s=window.RAWGAME?.dash?.()||TSNO;ts?.draw(s,performance.now());used=s.on?used+Math.hypot(K.vx,K.vy)*Hc.ldt:0;ck.userData.charge?.(Math.max(.13,1-used/9000))};let used=0;
   const NOI=new THREE.Vector4(9,9,.01,.01);
-  Hc.scene=()=>{if(out?.on){for(const o of oldk)o.visible=false;out.visible=true;{const M=S.run?null:window.RAWGAME?.lap?.st,s=M?M.st:K.steer,v=M?M.v:Math.hypot(K.vx,K.vy);out.userData.pose(clamp(s*2.6,-1.7,1.7),s,v*Hc.ldt/.121,clamp(s*.8,-.35,.35))}scene_();for(const o of oldk)o.visible=true;out.visible=false}else if(ck&&Hc.follow){for(const o of oldk)o.visible=false;ck.visible=true;tsDraw();ck.userData.pose(1.35*Math.tanh(K.steer*2.3/1.35),K.steer,S.run&&!Hc.still?Math.hypot(K.vx,K.vy)*Hc.ldt/.121:0);scene_();for(const o of oldk)o.visible=true;ck.visible=false}else scene_()};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
+  // what throws the kart's shadow and shows in the polish: the light kart made for other drivers, a twentieth of the old one's corners. Until it has come, the old one
+  const flatN=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);flatN.needsUpdate=true;
+  let light_=null;const kartIn=on=>{for(const o of oldk)o.visible=on&&!light_;if(light_)light_.visible=on};
+  if(ck)(async()=>{try{const L=new GLTFLoader(),[a,b]=await Promise.all(['kart_far','driver_far'].map(n=>L.loadAsync(`raw/models/${n}.glb`))),g=new THREE.Group(),fx=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.needsUpdate=true}return x};
+    for(const s of[a.scene,b.scene]){s.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=mat(COCKV,cockF(LIGHT+SHADE),{tc:{value:fx(m.map)},tn:{value:fx(m.normalMap)||flatN},to:{value:fx(m.roughnessMap||m.metalnessMap)},has:{value:m.map?1:0},cloth:{value:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}},{FLIPY:'(-1.)'});o.frustumCulled=false});g.add(s)}
+    me.add(g);light_=g;kartIn(true)}catch(e){console.warn('light kart',e)}})();
+  Hc.scene=()=>{if(out?.on){kartIn(false);out.visible=true;{const M=S.run?null:window.RAWGAME?.lap?.st,s=M?M.st:K.steer,v=M?M.v:Math.hypot(K.vx,K.vy);out.userData.pose(clamp(s*2.6,-1.7,1.7),s,v*Hc.ldt/.121,clamp(s*.8,-.35,.35))}scene_();kartIn(true);out.visible=false}else if(ck&&Hc.follow){kartIn(false);ck.visible=true;tsDraw();ck.userData.pose(1.35*Math.tanh(K.steer*2.3/1.35),K.steer,S.run&&!Hc.still?Math.hypot(K.vx,K.vy)*Hc.ldt/.121:0);scene_();kartIn(true);ck.visible=false}else scene_()};let out=null;Hc.shots=shots({T,gz,me,K});Hc.show=async on=>{if(on&&!out)out=await outside({kart:'teamsport',me,low,mat:x=>mat(COCKV,cockF(LIGHT+SHADE),x,{FLIPY:'(-1.)'})});if(out)out.on=on;Hc.out=out};
   const BG=new THREE.Color(.004,.006,.012),oldC=new THREE.Color(),MSK=new THREE.Scene(),mk_=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({vertexShader:'uniform vec4 r;void main(){gl_Position=vec4(r.xy+r.zw*.955*position.xy,-1.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.,0.,0.,1.);}',uniforms:{r:{value:INR}}}));mk_.frustumCulled=false;MSK.add(mk_);
   const sub=new THREE.Matrix4(),pj=new THREE.Matrix4();
   // how far to one side this frame is drawn, in points

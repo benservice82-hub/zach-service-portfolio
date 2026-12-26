@@ -75,7 +75,7 @@ function toTrack(k){
   leaving=true;$('bootname').textContent=NAMES[k];$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;count.hidden=true;
   setTimeout(()=>{G.release();location.search?location.replace(location.pathname):location.reload()},60);
 }
-U.on('start',({track})=>{if(!G)return;dropScene();if(track!==here){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
+U.on('start',({track})=>{if(!G)return;tourOff();dropScene();if(track!==here){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
 U.on('pause',()=>{
   if(!G)return;
   const s=G.state;
@@ -99,8 +99,8 @@ U.on('setting',({key,value})=>{
   if(key==='gfx'&&scene){dropScene();makeScene()}
   if(key==='ctl'&&value==='tilt'&&G.state.mode==='pause'&&wantTilt())askTilt();
 });
-U.on('screen',({name})=>{if(name!=='race')count.hidden=true;if(booting||!G)return;if(stageFor())makeScene();else dropScene()});
-U.on('camera',({from})=>{if(G){dropScene();window.RAWCAM?.enter(from)}});
+U.on('screen',({name})=>{if(name!=='race')count.hidden=true;if(booting||!G)return;if(stageFor())makeScene();else{tourOff();dropScene()}});
+U.on('camera',({from})=>{if(G){tourOff();dropScene();window.RAWCAM?.enter(from)}});
 addEventListener('resize',()=>{drawn=0});
 
 // ---------- the entrance behind the title: a live scene (entrance.js) drawn by the game's own renderer while the game's picture rests.
@@ -128,6 +128,34 @@ function dropScene(){
   scene=null;buzz?.disconnect();buzz=null;U.setScene(false);
   if(kept){restore(R,kept);kept=null}drawn=0;
 }
+// ---------- after the entrance: a slow look round the circuit (tour.js), with the quickest lap on the leaderboard going by. Then the entrance again.
+const ENTRANCE=16,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tour=null,ti=0,tt=0,te=0,leg='entrance',swap=0,asked_=false,was2=0;
+const dip=document.createElement('div');dip.style.cssText='position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s ease';root.before(dip);
+async function makeTour(){
+  if(asked_||calm||!/[?&]tour\b/.test(location.search))return;   // not switched on yet
+  asked_=true;
+  try{const H=window.CLAY_HC;if(!H?.show||!G.lap)return;
+    const m=await import('./tour.js'),v=m.VIEWS[here];if(!v)return;
+    const [L]=await Promise.all([m.record(here,window.CLAY.T.n),H.show(true)]);H.show(false);
+    if(L)G.lap.set(L);tour={H,long:m.LONG,views:v.map(x=>({...x,make:()=>m.view(x,window.CLAY)})),lap:L};
+  }catch(e){console.warn('tour',e)}
+}
+function tourOn(){const R=window.CLAY.R;if(kept){restore(R,kept);kept=null}if(buzz)buzz.gain.value=0;leg='tour';tour.H.show(true);U.setScene(true);nextView()}
+function nextView(){const v=tour.views[ti%tour.views.length];ti++;tt=0;G.lap.at(v.pass,v.lead);tour.H.shot=v.make();tour.H.cut=true}
+function tourOff(){if(leg!=='tour'){te=0;swap=0;dip.style.opacity=0;return}leg='entrance';te=0;swap=0;dip.style.opacity=0;tour.H.shot=null;tour.H.show(false);tour.H.cut=true;if(!scene)U.setScene(false)}
+// true: the game draws this frame; false: it has been drawn, or rests
+function titlePicture(){
+  const now=performance.now(),dt=was2?Math.min(.15,(now-was2)/1000):1/60;was2=now;
+  const dark=f=>{swap+=dt;dip.style.opacity=1;if(swap>.55){swap=0;f();dip.style.opacity=0}};
+  if(leg==='tour'){tt+=dt;
+    if(tt>tour.long)dark(()=>{if(scene&&ti%tour.views.length===0){tourOff();const R=window.CLAY.R;kept=keep(R);size='';was_=0}else nextView()});
+    if(leg==='tour')return true}
+  te+=dt;if(te>2.5)makeTour();
+  if(tour&&te>(scene?ENTRANCE:noScene?3:8))dark(tourOn);
+  if(leg==='tour')return true;
+  if(scene){drawScene();return false}
+  return null}
 function drawScene(){
   const now=performance.now(),dt=was_?Math.min(.1,(now-was_)/1000):1/60;was_=now;
   try{
@@ -166,6 +194,7 @@ function fail(){if(booting&&!G)$('lmsg').textContent='The track did not load. Ch
 addEventListener('unhandledrejection',fail);addEventListener('error',fail);
 
 window.RAWBRIDGE={
+  tour:{get on(){return leg==='tour'},get t(){return tt},go(n){ti=n;nextView()},get lap(){return tour?.lap}},   // for pictures
   attach(game){
     G=game;U.setPointMap(G.gp);G.set('mp',U.settings.get('mp'));
     if(touch)G.tilt.probe().then(q=>{if(q==='no'&&!G.tilt.on){tiltOk=false;U.setTilt(false)}});
@@ -177,6 +206,7 @@ window.RAWBRIDGE={
     if(booting){if(G&&++frames>=3)ready();return}
     padMenus();
     if(U.screen!=='race'){counting=false;goT=0;return}
+    G.pad.steer=U.input.steer;G.pad.brake=U.input.brake;G.pad.go=U.input.throttle;   // every frame, so that nothing the phone does in between can lose a pedal
     const s=G.state,run=s.mode==='run';
     if(run&&s.cnt<=0)top=Math.max(top,s.mph);
     if(flashT>0)flashT-=dt;
@@ -201,7 +231,8 @@ window.RAWBRIDGE={
   // on the pause screen the last frame stays, redrawn only after a change of size or setting
   draw(mode){
     if(mode!==drawMode){drawMode=mode;drawn=0}
-    if(scene&&mode!=='run'&&!window.RAWCAM?.open&&stageFor()){drawScene();return false}
+    if(!booting&&mode==='menu'&&!window.RAWCAM?.open&&stageFor()){const r=titlePicture();if(r!==null)return r}
+    else if(leg==='tour'||te)tourOff();
     if(mode==='run'||booting||window.RAWCAM?.open)return true;
     if(mode==='menu')return drawn++%10===0;
     return drawn++<3;

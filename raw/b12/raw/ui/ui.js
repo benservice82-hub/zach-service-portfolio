@@ -248,29 +248,43 @@ function layoutPads(){
   root.classList.toggle('tilt',tilt);root.classList.toggle('manual',man);
   root.classList.toggle('nohud',!opt.hud);root.classList.toggle('onwheel',opt.hud==='wheel');
 }
-function inRect(el,x,y,m){const r=el.getBoundingClientRect(),a=pt({clientX:r.left,clientY:r.top}),b=pt({clientX:r.right,clientY:r.bottom});return r.width&&x>Math.min(a.x,b.x)-m&&x<Math.max(a.x,b.x)+m&&y>Math.min(a.y,b.y)-90}
+const at=e=>typeof pt==='function'?pt(e):{x:e.clientX,y:e.clientY};
+function sides(el){const r=el.getBoundingClientRect(),a=at({clientX:r.left,clientY:r.top}),b=at({clientX:r.right,clientY:r.bottom});return{l:Math.min(a.x,b.x),r:Math.max(a.x,b.x)}}
+/* the whole screen is shared out, so no touch is ever lost: steering has the left, the brake everything from there to the throttle, the throttle the rest.
+   With tilting: brake left, throttle right. The newest thumb always wins, in case the phone never said that the last one had lifted */
+function zone(x){
+  const w=root.clientWidth,man=opt.pedal==='man';
+  if(root.classList.contains('tilt'))return man&&x>w/2?'g':'b';
+  if(x<w*.56)return's';
+  return man&&x>(sides($('.pad.brake')).r+sides($('.pad.gas')).l)/2?'g':'b';
+}
 function bindTouch(){
-  const t=$('.touch');
-  const brakeDown=(e)=>{if(P.b!=null)return;P.b=e.pointerId;by=pt(e).y;bv=.65;bdn=clamp(root.clientHeight-10-by,34,88);input.brake=bv};
+  const t=$('.touch'),FIRM=.65,UP=62,SLACK=12;
+  const brakeDown=(id,y)=>{P.b=id;by=y;bv=FIRM;bdn=clamp(root.clientHeight-y,72,110);input.brake=bv};
   t.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&!root.classList.contains('force-touch'))return;
     if(e.isPrimary)releaseAll();try{t.setPointerCapture(e.pointerId)}catch(x){}
-    const w=root.clientWidth,{x,y}=pt(e),tilt=root.classList.contains('tilt'),man=opt.pedal==='man';
-    const gas=()=>{P.g=e.pointerId;input.throttle=1};
-    if(tilt){man&&x>w/2?gas():brakeDown(e)}
-    else if(inRect($('.pad.brake'),x,y,5)||(!man&&x>w*.7))brakeDown(e);
-    else if(man&&(inRect($('.pad.gas'),x,y,14)||x>w*.7))gas();
-    else if(P.s==null){P.s=e.pointerId;sx=x}
+    const{x,y}=at(e),z=zone(x);
+    if(z==='b')brakeDown(e.pointerId,y);
+    else if(z==='g'){P.g=e.pointerId;input.throttle=1}
+    else{P.s=e.pointerId;sx=x;input.steer=0}
     pads();
   });
   t.addEventListener('pointermove',e=>{
-    if(e.pointerId===P.b){const d=by-pt(e).y,base=.65,up=62;let v=base+(d>0?d/up*(1-base):d/bdn*base);
-      if(v>1){by-=(v-1)*up/(1-base);v=1}else if(v<0){by+=-v*bdn/base;v=0}input.brake=v<.03?0:v;pads()}
-    else if(e.pointerId===P.s){const w=travel(),d=sx-pt(e).x;input.steer=clamp(d>0?d/Math.max(56,Math.min(w,sx-8)):d/w,-1,1);pads()}
+    const{x,y}=at(e);
+    if(e.pointerId===P.b){
+      // a thumb that slides across from the brake to the throttle, or back, takes its pedal with it
+      if(!root.classList.contains('tilt')&&zone(x-10)==='g'){P.b=null;input.brake=0;P.g=e.pointerId;input.throttle=1;pads();return}
+      // push up for more, ease down to trail off. A small roll of the thumb changes nothing, and a thumb that is down always brakes a little
+      const d=by-y;let v=d>0?FIRM+d/UP*(1-FIRM):FIRM+Math.min(0,d+SLACK)/bdn*FIRM;
+      if(v>1){by-=(v-1)*UP/(1-FIRM);v=1}else if(v<.15){by=y+(1-.15/FIRM)*bdn+SLACK;v=.15}input.brake=v;pads()}
+    else if(e.pointerId===P.g){if(!root.classList.contains('tilt')&&zone(x+10)==='b'){P.g=null;input.throttle=0;brakeDown(e.pointerId,y);pads()}}
+    else if(e.pointerId===P.s){const w=travel(),d=sx-x;input.steer=clamp(d>0?d/Math.max(56,Math.min(w,sx-8)):d/w,-1,1);pads()}
   });
   const up=e=>{let hit=false;if(e.pointerId===P.s){P.s=null;input.steer=0;hit=true}if(e.pointerId===P.b){P.b=null;input.brake=0;hit=true}if(e.pointerId===P.g){P.g=null;input.throttle=0;hit=true}if(hit)pads()};
   t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
   t.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});   // stops the iPhone magnifier under a held thumb
+  for(const k of['touchend','touchcancel'])t.addEventListener(k,e=>{if(!e.touches.length)releaseAll()});   // every thumb is off: nothing may stay pressed
 }
 
 /* ---------- menu music ----------

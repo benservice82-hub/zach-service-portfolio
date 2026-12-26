@@ -10,7 +10,7 @@ export async function outside({kart,me,mat,low}){const g=(await new Promise((ok,
 // one smooth random walk, for hands
 const wob=(t,s)=>Math.sin(t*1.0+s)*.45+Math.sin(t*2.3+s*2.1)*.28+Math.sin(t*4.7+s*3.7)*.14+Math.sin(t*9.1+s*5.3)*.05;
 // what each camera does to its picture
-export const LOOKS={phone:{day:{blur:.0042,bar:.0,fr:.35,gl:.8,sh:1.25,cr:.45,no:.5,ev:.10,sat:1.10,pu:1.9},night:{blur:.0125,bar:.0,fr:.4,gl:1.3,sh:1.1,cr:.8,no:1.1,ev:.42,sat:1.08,pu:1.6},hall:{blur:.0110,bar:.0,fr:.35,gl:.9,sh:1.1,cr:.7,no:1.0,ev:-.45,sat:1.04,pu:1.3}},drone:{day:{blur:.0030,bar:.0,fr:.15,gl:.55,sh:.75,cr:.35,no:.35,ev:-.05,sat:.98,pu:1.7},night:{blur:.0110,bar:.0,fr:.2,gl:1.0,sh:.7,cr:.6,no:1.2,ev:.25,sat:1.0,pu:1.5},hall:{blur:.0100,bar:.0,fr:.2,gl:.7,sh:.7,cr:.6,no:1.0,ev:-.50,sat:1.0,pu:1.2}}};
+export const LOOKS={title:{hall:{blur:.0100,bar:.0,fr:.25,gl:1.15,sh:.95,cr:.62,no:.7,ev:.62,sat:1.05,pu:1.35}},phone:{day:{blur:.0042,bar:.0,fr:.35,gl:.8,sh:1.25,cr:.45,no:.5,ev:.10,sat:1.10,pu:1.9},night:{blur:.0125,bar:.0,fr:.4,gl:1.3,sh:1.1,cr:.8,no:1.1,ev:.42,sat:1.08,pu:1.6},hall:{blur:.0110,bar:.0,fr:.35,gl:.9,sh:1.1,cr:.7,no:1.0,ev:-.45,sat:1.04,pu:1.3}},drone:{day:{blur:.0030,bar:.0,fr:.15,gl:.55,sh:.75,cr:.35,no:.35,ev:-.05,sat:.98,pu:1.7},night:{blur:.0110,bar:.0,fr:.2,gl:1.0,sh:.7,cr:.6,no:1.2,ev:.25,sat:1.0,pu:1.5},hall:{blur:.0100,bar:.0,fr:.2,gl:.7,sh:.7,cr:.6,no:1.0,ev:-.50,sat:1.0,pu:1.2}}};
 /* shots. Each gives, for time t since it began: where the camera is, what it looks at, how wide it sees (degrees across), and how far it leans
    phone({i, side, off, h, fov:[from,to], lead})      stands still beside the lap at point i and follows him by hand
    chase({back, up, side, fov})                       drone behind or beside him

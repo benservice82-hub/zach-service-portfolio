@@ -321,9 +321,9 @@ function pose(g,x,y,yaw,o){ctx=o.hint;const u=g.userData,p=u.p;{const c=Math.cos
   p.head.rotation.x=-u.roll*.021;p.head.rotation.y=o.st*.55-(o.be||0)*.55;p.head.rotation.z=u.pit*.012;p.driver.rotation.x=-u.roll*.011}
 // behind the menu the kart laps on its own, along the recorded line; a leaderboard lap being watched back is drawn the same way, slides and all
 let replay=null;
-function menuLap(dt){const g=replay?replay.g:Gh,s=gIdx(replay?replay.t:clock,g),p=T.pos(s,T.at(g.o,s)),a=T.pos(s-2,T.at(g.o,s-2)),b=T.pos(s+2,T.at(g.o,s+2)),e=T.pos(s+4,T.at(g.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(g.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h0)/(2*T.ds);
+let MLAP=null;const MST={st:0,v:0};function menuLap(dt){const g=replay?replay.g:MLAP||Gh,s=gIdx(replay?replay.t:clock,g),p=T.pos(s,T.at(g.o,s)),a=T.pos(s-2,T.at(g.o,s-2)),b=T.pos(s+2,T.at(g.o,s+2)),e=T.pos(s+4,T.at(g.o,s+4)),h0=Math.atan2(b.y-a.y,b.x-a.x),v=T.at(g.v,s),k=wrapA(Math.atan2(e.y-p.y,e.x-p.x)-h0)/(2*T.ds);
   let h=h0;if(g.y){const i=Math.floor(s),f=((i%N)+N)%N,y0=g.y[f],y1=g.y[(f+1)%N],q=y0+wrapA(y1-y0)*(s-i);if(q===q)h=q}
-  pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.123,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});return{x:p.x,y:p.y,h,v,s}}
+  pose(me,p.x,p.y,h,{hint:s,st:clamp(k*1.2,-.4,.4),spin:v*dt/.123,ay:clamp(k*v*v,-15,15),ax:0,k:.15,be:wrapA(h0-h)});MST.st=clamp(k*1.2,-.4,.4);MST.v=v;return{x:p.x,y:p.y,h,v,s}}
 // watch a leaderboard lap: the recording is every fourth metre, so the gaps are filled in
 async function watch(x){if(!board||watch.busy)return;watch.busy=true;try{const[,t_,o_,v_,y_]=await board.lap(x.k),m=t_.length,up=(A,k,last)=>Array.from({length:N},(_,i)=>{const a=Math.floor(i/4),f=i/4-a,p=A[a]/k,q=a+1<m?A[a+1]/k:last??A[0]/k;return p+(last==null&&k===100&&A===y_?wrapA(q-p):q-p)*f});
     replay={g:{T:x.t/1000,t:up(t_,1000,x.t/1000),o:up(o_,100),v:up(v_,10),y:up(y_,100)},t:-2.5,x};air?.end();mode='menu';lapOn=false;outLap=false;$('hud').hidden=true;$('menu').hidden=true;$('board').hidden=true;$('menu').classList.remove('full','open');$('load').hidden=true;$('rname').textContent=x.n;$('rep').hidden=false;snapCam=true;tvc=-1;tune.play(MV*.55,true);$('rback').focus({preventScroll:true})}
@@ -509,6 +509,7 @@ window.RAWGAME={track:HERE,start:g=>start(g),pause,resume,home,snd,tilt,pad,gp,f
  const put=s=>{const i=((s%N)+N)%N,p=T.pos(i,D.line[i]);K.reset(p.x,p.y,T.heading(i),D.lineV[i]*.95);hint=i;acc=0;snapCam=true},hold=f=>{window.CLAY.hold=f;if(HC)HC.still=f};let tm=0;
  window.RAWGAME.demo={on(s){was=snd.on;start(false);snd.on=false;cnt=0;auto=drv;hold(false);put(s)},off(){clearTimeout(tm);hold(false);auto=null;home();snd.on=was},freeze(f){clearTimeout(tm);hold(f)},still(f){if(HC)HC.still=f},
   jump(s,f){clearTimeout(tm);hold(false);put(s-14);if(f)tm=setTimeout(()=>hold(true),900)}}}
+RAWGAME.lap={set(g){MLAP=g},at(i,lead){clock=(MLAP||Gh).t[Math.round(i)%N]-lead},st:MST};
 requestAnimationFrame(frame);{let n=0;const w=()=>++n<5?requestAnimationFrame(w):lift();w()}
 // for tests only: publish_web.py cuts everything between the two marks out of the public copy
 /*TEST*/window.CLAY={get air(){return air},set air(a){air=a},openAir,adapt,hl,NIGHT,LAMPS,gz(x,y,i){ctx=i;return gz(x,y)},snd,get segs(){return segs},me,lamps,THREE,hd,hintSet(i){hint=i},hold:false,K,T,D,tilt,gp,surfAt,side,mine,opt,start:()=>start(),stick,pad,get rub(){return rub},get s(){return{real,why,mode,prog,lapT,lapOn,valid,best,last,hint,pr}},get q(){return{pr,lite,level:quality.name}},set auto(f){auto=f},pause,get ghost(){return ghost},set clock(t){clock=t},tick(dt,fx){if(mode==='run'){if(cnt>0)cnt=0;real+=dt;sim(dt);if(fx)effects(dt,true)}},R,scene,cam};/*END*/

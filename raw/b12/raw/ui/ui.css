@@ -269,9 +269,9 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui .pads{inset:0;display:none}
 #raw-ui.force-touch .pads{display:block}
 @media (pointer:coarse){#raw-ui .pads{display:block}}
-/* the boxes show for the first few seconds of a run, then only where a thumb is pressing */
-#raw-ui .pad{position:absolute;bottom:var(--sb);border:1.5px solid rgba(233,234,229,.4);background:none;transition:opacity .4s;opacity:0}
-#raw-ui.learn .pad{opacity:1}#raw-ui .pad.on{opacity:.5}
+/* the boxes are bright for the first few seconds of a run, then a faint outline all the time, brighter under a thumb */
+#raw-ui .pad{position:absolute;bottom:var(--sb);border:1.5px solid rgba(233,234,229,.75);box-shadow:0 0 0 1px rgba(0,0,0,.35);background:none;transition:opacity .4s;opacity:.36}
+#raw-ui.learn .pad{opacity:1}#raw-ui .pad.on{opacity:.8}
 #raw-ui .pad span{position:absolute;left:0;right:0;bottom:7px;text-align:center;font:700 13px/1 var(--label);text-shadow:0 1px 2px #000}
 #raw-ui .pad.steer{left:var(--sl);width:clamp(200px,31cqw,400px);height:clamp(72px,18cqh,120px)}
 #raw-ui .pad.steer i{position:absolute;top:8px;bottom:26px;left:calc(50% - 5px);width:10px;background:var(--chalk);transform:translateX(calc(var(--x,0)*clamp(84px,13.6cqw,180px)))}

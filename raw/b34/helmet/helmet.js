@@ -10,7 +10,7 @@ import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
 const D='helmet/',V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
 // every effect has a dial. Press G (or tap with three fingers) to see them
 export const DIAL={ // name, where it starts, lowest, highest
- tilt:['Camera tilt',0.095,-.15,.30],high:['Camera height',-0.04,-.10,.20],view:['Lens width',1.03,.7,1.3],lens:['Fisheye bend',0.748,0,1.5],vig:['Vignette',0.803,0,1],fringe:['Colour fringing',0.647,0,1],centre:['Sharp middle',0.633,0,.9],soft:['Soft edges',0.604,0,1],glare:['Lamp glare',1.609,0,4],smudge:['Smudges on the lens',1,0,5],
+ tilt:['Camera tilt',0.095,-.15,.50],high:['Camera height',-0.04,window.RAW_HONDA?-.34:-.45,.20],view:['Lens width',1.03,.7,1.3],lens:['Fisheye bend',0.748,0,1.5],vig:['Vignette',0.803,0,1],fringe:['Colour fringing',0.647,0,1],centre:['Sharp middle',0.633,0,.9],soft:['Soft edges',0.604,0,1],glare:['Lamp glare',1.609,0,4],smudge:['Smudges on the lens',1,0,5],
  blur:['Motion blur',1.797,0,3],edgeblur:['Extra blur at the edges',0.802,0,1],shake:['Vibration',1.496,0,3],neck:['Head movement',1.511,0,2.5],turn:['Looking into corners',1,0,2],wobble:['Rolling shutter',1,0,5],
  ev:['Exposure',0.796,-2,2],auto:['Auto exposure',0.357,0,1],punch:['Contrast',1,0,2.5],sat:['Colour',0.805,0,2],warm:['Warmth',0.096,-1,1],grain:['Film grain',0.298,0,1],gsize:['Grain size',0.202,0,1],noise:['Noise in the shadows',2.51,0,5],sharp:['Sharpening',2.01,0,4],crush:['Video compression',0.987,0,5],
  polish:['Floor shine',0.829,.2,2],relief:['Floor bumps',1,0,2]};
@@ -525,6 +525,8 @@ export async function make({R,scene,cam,me,LAMPS,U,touch,calm,quality,opt,K,T,gz
     // eyes go to where he will be in about half a second, so the head is round before the kart is
     const near=T.find(K.x,K.y,Hc.hint).i;Hc.hint=near;const a=T.pos(near+(2.5+v*.42)/T.ds,0),want=v>1.5&&!K.rev?clamp(wrap(Math.atan2(a.y-K.y,a.x-K.x)-yaw),-.62,.62)*.62:0;
     if(f.snap){Hc.snap=true;S.look=want;S.vlook=S.vp=S.vr=S.vx=S.vpy=0;S.p=S.r=S.x=S.py=0}
+    // into the boards: the kart stops short and the head carries on
+    if(f.knock){const q=f.knock,a=clamp(-q.x,-7,7),b=clamp(-q.y,-7,7);if(q.x||q.y){S.vx=(S.vx||0)+a*.085*nk;S.vp=(S.vp||0)-a*.20*nk;S.vpy=(S.vpy||0)+b*.075*nk;S.vr=(S.vr||0)-b*.11*nk;q.x=q.y=0}}
     for(let n=Math.max(1,Math.ceil(dt/.008)),i=0,d=dt/n;i<n;i++){spring('look',want*DIAL.turn[1],1.5,.85,d);spring('p',clamp(K.ax*.0125,-.115,.05)*nk,2.6,.42,d);spring('r',clamp(K.ay*.0095,-.12,.12)*nk,2.2,.45,d);spring('x',clamp(-K.ax*.0042,-.02,.045)*nk,2.8,.5,d);spring('py',clamp(-K.ay*.0036,-.05,.05)*nk,2.4,.5,d)}
     // no springs on a kart: what the wheels feel arrives at once, and small
     S.t+=dt;const sh=DIAL.shake[1]*live,q=clamp(v/13,0,1.1),am=sh*(.10+q*.55+f.rough*2.2+Math.min(1.4,f.jolt*.9)+f.shake*2.2)*(v>.4?1:.12),t=S.t;S.j=am;

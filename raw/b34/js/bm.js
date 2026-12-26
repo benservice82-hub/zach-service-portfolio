@@ -149,7 +149,7 @@ const K=(k=>{if(HONDA)honda(k);return k})(new Arcade(BIZ)),snd=new Sound(),// on
   tune={on:false,told:true,play(){},fetch(){},stop(){}};snd.raining=WET;snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
-snd.electric=true;snd.ML=HONDA?0:.7;const vc=HONDA?voice(snd,{track:'bm'}):null;fetch('data/squeal.mp3').then(q=>q.arrayBuffer()).then(b=>snd.giveSqueal(b)).catch(()=>{});
+snd.electric=true;snd.ML=HONDA?0:.7;const vc=HONDA?voice(snd,{track:'bm'}):null;Promise.all([fetch('raw/wall.json').then(q=>q.json()),fetch('raw/wall.mp3').then(q=>q.arrayBuffer())]).then(([w,b])=>snd.giveWall(b,w)).catch(()=>{});fetch('data/squeal.mp3').then(q=>q.arrayBuffer()).then(b=>snd.giveSqueal(b)).catch(()=>{});
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
 const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
   if(k===KEEP+'laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
@@ -255,16 +255,20 @@ function holdOff(dt){let tx=0,ty=0;const S=cell.get(ck(K.x,K.y)),lv=D.mask[Math.
     if(deep>0&&deep<.9){tx+=nx*deep;ty+=ny*deep}}
   const m=Math.hypot(tx,ty);if(m>.42){tx*=.42/m;ty*=.42/m}
   const far=Math.hypot(K.x-HO.px,K.y-HO.py)>3;HO.px=K.x;HO.py=K.y;const k=far?1:1-Math.exp(-dt*(m>Math.hypot(HO.x,HO.y)?22:7));HO.x+=(tx-HO.x)*k;HO.y+=(ty-HO.y)*k}
-let rub=0;function hit(){
-  const S=cell.get(ck(K.x,K.y)),lv=D.mask[Math.floor(hint)%N];rub*=.9;if(!S)return;const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw);
+let rub=0,since=9,lean=0,held=0;const KNOCK={x:0,y:0};function hit(){
+  const dt=H*4,S=cell.get(ck(K.x,K.y)),lv=D.mask[Math.floor(hint)%N];rub*=.9;lean*=Math.exp(-dt/.15);since+=dt;if(since>.35)held=0;if(!S)return;const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw);let on=false;
   for(const s of S)if(s[4]&lv)for(const q of[.335,-.11]){const px=K.x+cs*q,py=K.y+sn*q,dx=s[2]-s[0],dy=s[3]-s[1],t=clamp(((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy),0,1),nx=px-s[0]-dx*t,ny=py-s[1]-dy*t,d=Math.hypot(nx,ny),r=.60;
-    if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);let wx=K.vx*cs-K.vy*sn,wy=K.vx*sn+K.vy*cs;const vn=wx*ux+wy*uy;if(vn<0){rub=1;snd.cue('hit',-vn);
+    if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);const c0=Math.cos(K.yaw),s0=Math.sin(K.yaw);let wx=K.vx*c0-K.vy*s0,wy=K.vx*s0+K.vy*c0;const vn=wx*ux+wy*uy;if(vn<0){const into=-vn,fresh=since>.09,V=Math.hypot(wx,wy),ox=wx,oy=wy;rub=1;on=true;
+      if(fresh||into>1.2)snd.cue('hit',into);lean=Math.min(1,Math.max(lean,fresh?into*.22:0)+into*.55);
       if(K.rev){wx-=vn*1.08*ux;wy-=vn*1.08*uy}
-      else{const V=Math.hypot(wx,wy),h=T.heading((hint+3)%N),t0=-uy*wx+ux*wy,g=(Math.abs(t0)>.45*V?t0:-uy*Math.cos(h)+ux*Math.sin(h))<0?-1:1,sp=Math.max(Math.abs(t0)*.998,V*.80,inp.thr>.1?2.4:0),ax=-uy*g,ay=ux*g,push=Math.min(.5,-vn*.06);wx=ax*sp+ux*push;wy=ay*sp+uy*push;   // along the boards, whichever way round the lap goes
-        if(q>0){const e=wrapA(Math.atan2(ay,ax)-K.yaw);K.yaw+=e*(Math.abs(e)>1.1?.22:.05+.05*Math.min(1,-vn/4))}}
-      {const c2=Math.cos(K.yaw),s2=Math.sin(K.yaw);K.vx=wx*c2+wy*s2;K.vy=-wx*s2+wy*c2}shake=Math.min(.5,Math.abs(vn)*.07)}}}
+      else{const h=T.heading((hint+3)%N),t0=-uy*wx+ux*wy,g=(Math.abs(t0)>.45*V?t0:-uy*Math.cos(h)+ux*Math.sin(h))<0?-1:1;
+        // what went into the boards is gone, and hard plastic holds back what slides along it by a share of how hard it is pushed. Throttle on, it pulls itself along after a moment, so nobody is left stuck
+        const sp=Math.max(Math.abs(t0)-(into<5?into*.46:2.3+(into-5)*.30)-dt*1.1*clamp(V/5,0,1),inp.thr>.1?Math.min(2.4,Math.max(0,held-.28)*4):0),ax=-uy*g,ay=ux*g,off=Math.min(.06,into*.012);wx=ax*sp+ux*off;wy=ay*sp+uy*off;
+        if(q>0){const e=wrapA(Math.atan2(ay,ax)-K.yaw);K.yaw+=e*(Math.abs(e)>1.1?.022+.050*Math.min(1,held*1.5):.045+.06*Math.min(1,into/4))}}   // the nose is pushed round to lie along them
+      {const c2=Math.cos(K.yaw),s2=Math.sin(K.yaw);K.vx=wx*c2+wy*s2;K.vy=-wx*s2+wy*c2;
+       if(into>.5){KNOCK.x+=(wx-ox)*c2+(wy-oy)*s2;KNOCK.y+=-(wx-ox)*s2+(wy-oy)*c2;shake=Math.max(shake,Math.min(.55,into*.085))}else shake=Math.max(shake,Math.min(.10,.02+into*.12))}}}}
+  if(on){held+=since<.2?since:0;since=0}
 }
-
 // ---------- marks on the road, smoke, dust ----------
 const MK=900,mkG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),marks=new THREE.InstancedMesh(mkG,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),MK);marks.frustumCulled=false;marks.renderOrder=3;marks.count=0;scene.add(marks);
 const o3=new THREE.Object3D();o3.rotation.order='YZX';const c3=new THREE.Color();let mi=0;const lastM=[null,null,null,null];
@@ -345,9 +349,10 @@ function frame(now){
   if(mode==='menu')ART.artU.shine.value=WET?1:0;const run=mode==='run'||mode==='pause',G=mode==='menu'?menuLap(dt):{x:K.x,y:K.y,h:K.yaw,v:Math.hypot(K.vx,K.vy),s:hint};me.visible=!window.CLAY?.hideKart;if(!run)me.userData.p.head.visible=me.userData.p.driver.visible=true;const ob=/*HELMET*/HELM&&run||/*END*/opt.view==='onboard'&&run;
   const v=Math.hypot(K.vx,K.vy);rough=lerp(rough,run&&v>1?(K.surf[2]==='ply'?.025:.035+.17*hl.bare(K.x,K.y))+Math.min(.28,jolt*.21):0,.3);
   if(run)holdOff(dt);if(run){pose(me,K.x+HO.x,K.y+HO.y,K.yaw,{hint,st:K.steer,spin:K.vx*dt/.123*(mode==='run'&&cnt<=0?1:0),ay:K.ay,ax:K.ax,k:.18,be:K.beta,hopy:K.brk>.45&&v>4?Math.sin(K.dist*7.3)*.006*K.brk*(1+3*K.lock):0});if(hop>0||hopV>0){hopV-=9.8*dt;hop=Math.max(0,hop+hopV*dt);if(hop===0)hopV=0}me.userData.hop=hop+rough*.02*Math.random()*(calm?0:1);me.position.y=me.userData.gy+me.userData.hop;const vis=!ob;me.userData.p.head.visible=me.userData.p.driver.visible=vis}
-  /*HELMET*/if(!HELM)/*END*/ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);/*HELMET*/if(HC)HC.cam(dt,run,{shake,rough,jolt,v,on:mode==='run'&&cnt<=0,snap:snapCam});/*END*/side.step(dt,cam,run?K:null);if(drops){drops.step(dt,cam,SH*pr);mist.step(dt)}
+  /*HELMET*/if(!HELM)/*END*/ghostLap(dt,run);effects(dt,run);wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);/*HELMET*/if(HC)HC.cam(dt,run,{shake,knock:KNOCK,rough,jolt,v,on:mode==='run'&&cnt<=0,snap:snapCam});/*END*/side.step(dt,cam,run?K:null);if(drops){drops.step(dt,cam,SH*pr);mist.step(dt)}
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
   {const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}tubeLight(dt,run);ringLight(dt);MP?.step(dt);/*HELMET*/if(HC){if(window.RAWBRIDGE.draw(mode))HC.draw(dt,run)}else/*END*/ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
+  snd.scrape(lean,v,mode==='run'&&cnt<=0);
   if(vc)vc.set(revs(K.U/K.P.circ*60*K.P.gear,K.thr,cnt>0),K.thr,0,v,rough,mode==='run',{kerb:0,slide:0,wall:0,ob:true});
   snd.set(K.U/K.P.circ*60*K.P.gear,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{st:K.rev?0:Math.abs(K.want||0),slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,pud:K.surf.filter(s=>s==='pud').length/2,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);window.RAWBRIDGE.tick(dt);
@@ -520,4 +525,4 @@ let MP=null;{let laps=0;const st=RAWGAME.start,bl=RAWBRIDGE.lap.bind(RAWBRIDGE);
  if(HC?.kit)import('../raw/rivals.js').then(m=>MP=RAWGAME.mp.ctl=m.multiplayer({THREE,scene,cam,kit:HC.kit,lamps:LAMPS,low:touch,snd,track:HERE,nick:()=>nick,game:RAWGAME.mp,groundAt:(x,y,i)=>{const c=ctx;ctx=i;const z=gz(x,y);ctx=c;return z}})).catch(()=>{})}
 requestAnimationFrame(frame);{let n=0;const w=()=>++n<5?requestAnimationFrame(w):lift();w()}
 // for tests only: publish_web.py cuts everything between the two marks out of the public copy
-/*TEST*/window.CLAY={get air(){return air},set air(a){air=a},openAir,adapt,hl,NIGHT,LAMPS,gz(x,y,i){ctx=i;return gz(x,y)},snd,get segs(){return segs},me,lamps,THREE,hd,hintSet(i){hint=i},hold:false,K,T,D,tilt,gp,surfAt,side,mine,opt,start:()=>start(),stick,pad,get rub(){return rub},get s(){return{real,why,mode,prog,lapT,lapOn,valid,best,last,hint,pr}},get q(){return{pr,lite,level:quality.name}},set auto(f){auto=f},pause,get ghost(){return ghost},set clock(t){clock=t},tick(dt,fx){if(mode==='run'){if(cnt>0)cnt=0;real+=dt;sim(dt);if(fx)effects(dt,true)}},R,scene,cam};/*END*/
+/*TEST*/window.CLAY={get air(){return air},set air(a){air=a},openAir,adapt,hl,NIGHT,LAMPS,gz(x,y,i){ctx=i;return gz(x,y)},snd,get segs(){return segs},me,lamps,THREE,hd,hintSet(i){hint=i},hold:false,K,T,D,tilt,gp,surfAt,side,mine,opt,start:()=>start(),stick,pad,get lean(){return lean},get rub(){return rub},get s(){return{real,why,mode,prog,lapT,lapOn,valid,best,last,hint,pr}},get q(){return{pr,lite,level:quality.name}},set auto(f){auto=f},pause,get ghost(){return ghost},set clock(t){clock=t},tick(dt,fx){if(mode==='run'){if(cnt>0)cnt=0;real+=dt;sim(dt);if(fx)effects(dt,true)}},R,scene,cam};/*END*/

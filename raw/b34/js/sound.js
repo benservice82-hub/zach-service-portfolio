@@ -8,6 +8,15 @@ export class Sound{
   // the tyre loop, as the file it came in
   giveSqueal(b){this.SQ=b;if(this.cx&&this.electric)this.squeal()}
   squeal(){if(this.sqs?.length||!this.SQ)return;const cx=this.cx,b=this.SQ;this.SQ=null;const go=B=>{const cv=this.echo;for(const[at,rt]of[[0,1],[2.9,.93]]){const o=cx.createBufferSource(),g=cx.createGain();o.buffer=B;o.loop=true;o.loopStart=.12;o.loopEnd=.12+SQL;g.gain.value=0;o.connect(g);g.connect(this.out);g.connect(cv);g.connect(this.hallv);o.start(0,.12+at);this.sqs.push({o,g,rt})}};if(b.getChannelData)go(b);else return new Promise((y,n)=>cx.decodeAudioData(b,y,n)).then(go).catch(()=>{})}
+  // the barriers: hard plastic on hard plastic, with the hall already in it (assets/wall/make.py). T says where each crack and the dragging loop start
+  giveWall(b,T){this.WL=[b,T];if(this.cx&&this.electric)this.boards()}
+  boards(){if(this.wl||!this.WL)return;const cx=this.cx,b=this.WL[0];let T=this.WL[1];this.WL=null;const go=B=>{const d=B.getChannelData(0);let k=0;while(k<B.sampleRate*.2&&Math.abs(d[k])<.25)k++;const off=clamp(k/B.sampleRate-T.hit[0][0],-.01,.12);T={hit:T.hit.map(q=>[q[0]+off,q[1]]),drag:[T.drag[0]+off,T.drag[1]]};   // some phones leave a little silence at the front of an mp3
+      const o=cx.createBufferSource(),f=cx.createBiquadFilter(),g=cx.createGain(),out=cx.createGain();out.gain.value=.95;out.connect(cx.destination);
+      o.buffer=B;o.loop=true;o.loopStart=T.drag[0];o.loopEnd=T.drag[0]+T.drag[1];f.type='lowpass';f.frequency.value=9000;f.Q.value=.4;g.gain.value=0;o.connect(f);f.connect(g);g.connect(out);o.start(0,T.drag[0]+Math.random()*T.drag[1]);this.wl={B,T,f,g,o,out,lv:0}};
+    if(b.getChannelData)go(b);else return new Promise((y,n)=>cx.decodeAudioData(b,y,n)).then(go).catch(()=>{})}
+  // dragging along the boards: p = how hard it leans on them 0..1, v = how fast
+  scrape(p,v,live){const w=this.wl;if(!w)return;const t=this.cx.currentTime,q=live&&this.on?clamp(p,0,1)*clamp((v-.4)/5,0,1):0;if(q<.004&&w.lv<.004){if(w.lv){w.lv=0;w.g.gain.setTargetAtTime(0,t,.05)}return}
+    w.lv=q;w.g.gain.setTargetAtTime(.95*Math.sqrt(q),t,q>.01?.018:.07);w.o.playbackRate.setTargetAtTime(clamp(.62+v*.042,.6,1.3),t,.04);w.f.frequency.setTargetAtTime(3200+5200*q+v*260,t,.03)}
   start(){
     if(this.cx){this.cx.resume?.();return}
     const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const cx=this.cx=window.CLAY_CX||new A(),sr=cx.sampleRate;cx.resume?.();
@@ -37,13 +46,17 @@ export class Sound{
       this.wb=[0,0];this.sqs=[];
       // a touch of the hall on the squeal alone: a smooth tail of just over a second that gets duller as it dies, different in each ear, and kept well under the squeal itself
       {const n=Math.floor(sr*1.3),r=cx.createBuffer(2,n,sr),p=.022;for(let c=0;c<2;c++){const d=r.getChannelData(c);let l=0;for(let i=0;i<n;i++){const u=i/sr-p-c*.004;if(u<0)continue;l+=(.62*Math.exp(-u*2.2)+.10)*((Math.random()*2-1)-l);d[i]=l*Math.exp(-u*5)*Math.min(1,u/.03)}}const h=this.hallv=cx.createConvolver(),g=cx.createGain();h.buffer=r;g.gain.value=.16;h.connect(g);g.connect(out)}
-      if(this.SQ)this.squeal()}
+      if(this.SQ)this.squeal();if(this.WL)this.boards()}
   }
   // Event sounds, 16-bit arcade style: cue('count'|'go'|'lap'|'best'|'grand'|'void'|'tick') or cue('hit',speed into the wall in m/s).
   // Silent with Sound off or before a tap has unlocked the audio, and it never throws. Returns true when something was played.
   cue(name,v=0){const cx=this.cx;if(!cx||!this.on||!this.fx||(cx.state!=='running'&&!cx.startRendering))return false;
     try{const t=cx.currentTime+.005;
-      if(name==='hit'){ // one thump for a knock; scraping along a wall stays quiet, a much harder knock still gets through
+      if(name==='hit'&&this.wl){ // the crack of plastic on plastic: a brush is a dull slap, a real knock is the full crack and the hall throws it back
+        const w=this.wl,gap=t-(this.hitAt??-9);if(!(v>=.3)||gap<.09||(gap<.30&&v<this.hitV*1.25))return false;this.hitAt=t;this.hitV=v;
+        const k=clamp(v/7,0,1),i=(k<.22?0:k<.60?2:4)+(this.hitN=(this.hitN||0)^1),[at,len]=w.T.hit[i],s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();
+        s.buffer=w.B;s.playbackRate.value=.93+Math.random()*.13;f.type='lowpass';f.frequency.value=Math.min(17000,3800+k*19000);f.Q.value=.3;e.gain.value=Math.min(1,.26+.86*Math.sqrt(k));s.connect(f);f.connect(e);e.connect(w.out);s.start(t,at-.002,len)}
+      else if(name==='hit'){ // one thump for a knock; scraping along a wall stays quiet, a much harder knock still gets through
         if(!(v>=1.2))return false;const gap=t-(this.hitAt??-9);if(gap<.35&&!(gap>.1&&v>this.hitV*1.6))return false;this.hitAt=t;this.hitV=v;
         const k=clamp((v-1.2)/9,0,1),g=.20+.20*k;this.note(150+40*k,t,.16+.08*k,g,'sine',45);
         const s=cx.createBufferSource(),f=cx.createBiquadFilter(),e=cx.createGain();s.buffer=this.nb;f.type='lowpass';f.frequency.value=500+900*k;e.gain.setValueAtTime(g*.7,t);e.gain.exponentialRampToValueAtTime(.001,t+.09+.05*k);s.connect(f);f.connect(e);e.connect(this.fx);s.start(t,Math.random()*2);s.stop(t+.16)}

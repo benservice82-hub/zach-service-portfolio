@@ -42,7 +42,7 @@
 #raw-ui[data-screen=race] .shade,#raw-ui[data-screen=race] .grain,#raw-ui[data-screen=camera] .grain{display:none}
 #raw-ui:not(.standalone)[data-screen=race] .backdrop,#raw-ui:not(.standalone)[data-screen=pause] .still,#raw-ui:not(.standalone)[data-screen=pause] video,#raw-ui:not(.standalone)[data-under=race] .still,#raw-ui:not(.standalone)[data-under=race] video,#raw-ui:not(.standalone)[data-scene=live] .still{display:none}
 /* a live scene behind the title carries its own sign: ours steps back */
-#raw-ui[data-scene=live][data-screen=title] .shade{background:radial-gradient(75% 80% at 0% 100%,rgba(6,8,10,.82),rgba(6,8,10,.4) 45%,transparent 72%),radial-gradient(45% 45% at 100% 100%,rgba(6,8,10,.62),transparent 75%)}
+#raw-ui[data-scene=live][data-screen=title] .shade{background:radial-gradient(85% 46% at 0% 100%,rgba(6,8,10,.86),rgba(6,8,10,.55) 45%,transparent 100%),radial-gradient(45% 45% at 100% 100%,rgba(6,8,10,.62),transparent 75%)}
 #raw-ui[data-scene=live] .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* ---------- camera furniture ---------- */

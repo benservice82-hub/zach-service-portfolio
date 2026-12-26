@@ -157,10 +157,10 @@ function titlePicture(){
   const now=performance.now(),dt=was2?Math.min(.15,(now-was2)/1000):1/60;was2=now;
   const dark=f=>{swap+=dt;dip.style.opacity=1;if(swap>.55){swap=0;f();dip.style.opacity=0}};
   if(leg==='tour'){tt+=dt;
-    if(tt>tour.long)dark(()=>{if(scene&&ti%tour.views.length===0){tourOff();const R=window.CLAY.R;kept=keep(R);size='';was_=0}else nextView()});
+    if(tt>tour.long)dark(()=>{if(scene&&ti%tour.views.length===0){tourOff();const R=window.CLAY.R;kept=keep(R);size='';was_=0;scene.restart?.()}else nextView()});
     if(leg==='tour')return true}
   te+=dt;if(te>2.5)makeTour();
-  if(tour&&te>(scene?ENTRANCE:noScene?3:8))dark(tourOn);
+  if(tour&&te>(scene?scene.long||ENTRANCE:noScene?3:8))dark(tourOn);
   if(leg==='tour')return true;
   if(scene){drawScene();return false}
   return null}
@@ -202,7 +202,7 @@ function fail(){if(booting&&!G)$('lmsg').textContent='The track did not load. Ch
 addEventListener('unhandledrejection',fail);addEventListener('error',fail);
 
 window.RAWBRIDGE={
-  tour:{get on(){return leg==='tour'},get t(){return tt},go(n){ti=n;nextView()},get lap(){return tour?.lap}},   // for pictures
+  get scene(){return scene},tour:{get on(){return leg==='tour'},get t(){return tt},go(n){ti=n;nextView()},get lap(){return tour?.lap}},   // for pictures
   attach(game){
     G=game;U.setPointMap(G.gp);G.set('mp',U.settings.get('mp'));
     if(touch)G.tilt.probe().then(q=>{if(q==='no'&&!G.tilt.on){tiltOk=false;U.setTilt(false)}});

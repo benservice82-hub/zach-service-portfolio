@@ -1,6 +1,7 @@
 // The opening screen: the way into TeamSport at night, with The Kartel's red neon on the living wall. (The white TS that hung behind it is switched off: LOOK.ts and SHOW_TS bring it back.)
 // const e = await makeEntrance({THREE, R, low, calm, quality});  see USE.md next to this file.
 import SIGN from './entrance/sign.js';        // the tube paths (assets/entrance/sign.py writes them; the small words are set there)
+import {makeTrophies} from './entrance/trophies.js';   // Zach's 2026 haul, set out below his kart
 import PLACE from './entrance/place.js';      // where the signs hang and how wide they are (bake.py reads it too)
 
 // ---------------------------------------------------------------- the dials
@@ -12,11 +13,14 @@ export const LOOK = {
   red: 2.4, redColour: [1.0, .022, .018], redTube: 7.0,
   exposure: 1.0, bloom: 1.0, haze: 1.0, grain: 1.0, reflect: 1.0,
 };
-export const CAM = {
-  from: {pos: [.50, .98, .55], look: [-.95, 1.42, -6.4]},      // back and wide: the sign, Zach's Honda and the blue kart beside it
-  to:   {pos: [-.70, 1.06, -1.05], look: [-1.42, 1.37, -6.6]},  // then slowly in, to the sign and the Honda
-  seconds: 26, across: 62,   // one way, and the width of view in degrees
-};
+// The shots, in the order they are cut together. pos and look go from the first to the second; across is the width of view in degrees; near: the close models.
+// The wide one opens, and it is the only one that has to leave the bottom left clear for the menu on its own: the others keep their subject up and to the right.
+export const SHOTS = [
+  {n: 'wide',     s: 17, across: 50.5, pos: [[-1.48, 1.10, 1.65], [-1.78, 1.04, .75]], look: [[-1.80, .86, -6.0], [-2.02, .82, -6.2]]},
+  {n: 'trophies', s: 10, across: 50, near: 1, pos: [[-4.15, .74, -3.30], [-1.55, .66, -3.05]], look: [[-3.75, .33, -5.3], [-1.30, .32, -5.2]]},
+  {n: 'kart',     s: 10, across: 54, near: 1, pos: [[-.10, 1.95, -3.55], [-1.00, .92, -2.85]], look: [[-.42, 1.98, -6.4], [-.98, .62, -5.6]]},
+  {n: 'plate',    s: 9,  across: 44, near: 1, pos: [[-2.95, .60, -3.75], [-2.35, .86, -3.05]], look: [[-2.30, .34, -5.3], [-2.02, .47, -5.7]]},
+];
 
 const BASE = new URL('./entrance/', import.meta.url);
 
@@ -42,6 +46,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     tex('light', false, false),
     ...names.map(n => tex(n, true, /floor|tyre|ply/.test(n))),
   ]);
+  const HAUL = makeTrophies;
   const map = Object.fromEntries(names.map((n, i) => [n, maps[i]]));
 
   // ---------------------------------------------------------- where the signs are
@@ -221,6 +226,8 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
   const tsTube = new THREE.Mesh(tubeGeo(tsPaths, PLACE.ts.radius, lite ? 6 : 8), neonMat(V3(...LOOK.tsColour), V3(.95, .98, 1.0), LOOK.tsTube, .5));
   redTube.frustumCulled = tsTube.frustumCulled = false; room.add(redTube, tsTube); tsTube.visible = SHOW_TS;
 
+  const haul = await HAUL({THREE, BASE, U, COMMON, keep, lite, R}); room.add(haul.group);
+
   // two motes of dust in the light
   const moteG = keep(new THREE.BufferGeometry()); moteG.setAttribute('position', new THREE.Float32BufferAttribute([-2.4, 1.7, -5.2, -3.6, 1.1, -5.6], 3));
   const motes = new THREE.Points(moteG, keep(new THREE.ShaderMaterial({uniforms: {...U, uPx: {value: 400}}, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -243,7 +250,7 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
       vec3 c=texture2D(tex,v+vec2(-px.x,0)).rgb+texture2D(tex,v+vec2(px.x,0)).rgb+texture2D(tex,v+vec2(0,px.y)).rgb+texture2D(tex,v+vec2(0,-px.y)).rgb;
       c=c*2.+texture2D(tex,v+px).rgb+texture2D(tex,v-px).rgb+texture2D(tex,v+vec2(px.x,-px.y)).rgb+texture2D(tex,v-vec2(px.x,-px.y)).rgb+texture2D(tex,v).rgb*4.;
       gl_FragColor=vec4(c/16.*k,1.);}`, {tex: {value: null}, px: {value: new THREE.Vector2()}, k: {value: 1}}, {blending: THREE.AdditiveBlending, transparent: true});
-  const film = pass(`uniform sampler2D tex,glow;uniform float uT,uBloom,uExp,uGrain;uniform vec2 uRes;
+  const film = pass(`uniform sampler2D tex,glow;uniform float uT,uBloom,uExp,uGrain,uDip;uniform vec2 uRes;
     float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
     void main(){
       vec3 c=(texture2D(tex,v).rgb+texture2D(glow,v).rgb*uBloom)*uExp;
@@ -257,24 +264,29 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
       float g=h(floor(gl_FragCoord.xy/1.5)+fract(uT*24.)*91.)+h(floor(gl_FragCoord.xy/1.5)+37.+fract(uT*24.)*53.)-1.;
       c+=g*uGrain*(.030-.016*y);
       c=c*(1.-6./255.)+6./255.;
-      gl_FragColor=vec4(c,1.);}`, {tex: {value: null}, glow: {value: null}, uT: U.uTime, uBloom: {value: .1}, uExp: {value: 1}, uGrain: {value: 1}, uRes: refl.uRes});
+      gl_FragColor=vec4(c*uDip,1.);}`, {uDip: {value: 1}, tex: {value: null}, glow: {value: null}, uT: U.uTime, uBloom: {value: .1}, uExp: {value: 1}, uGrain: {value: 1}, uRes: refl.uRes});
   const blit = (mat, target) => { quad.material = mat; R.setRenderTarget(target); R.render(quadScene, quadCam); };
 
   const camera = new THREE.PerspectiveCamera(36, 2, .1, 40);
+  let across = SHOTS[0].across;
+  function lens(a) {
+    across = a; const t = Math.tan(a * Math.PI / 360);
+    camera.fov = 2 * Math.atan(Math.max(t / camera.aspect, t * .482)) * 180 / Math.PI; camera.updateProjectionMatrix();
+    if (motes) motes.material.uniforms.uPx.value = H_ / 2 / Math.tan(camera.fov * Math.PI / 360);
+  }
   function resize(w, h) {
     const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 2), area = lite ? 9e5 : 2.1e6;
     const k = Math.min(dpr, Math.sqrt(area / Math.max(1, w * h)));
     W_ = Math.max(2, Math.round(w * k)); H_ = Math.max(2, Math.round(h * k));
     camera.aspect = w / h;
-    const t = Math.tan(CAM.across * Math.PI / 360);
-    camera.fov = 2 * Math.atan(Math.max(t / camera.aspect, .29)) * 180 / Math.PI; camera.updateProjectionMatrix();
+    lens(across);
     for (const r of [rtScene, rtMirror, ...mips, ...mirrorMips]) r && r.dispose();
     rtScene = new THREE.WebGLRenderTarget(W_, H_, {type: THREE.HalfFloatType, samples: lite ? 2 : 4});
     rtMirror = new THREE.WebGLRenderTarget(W_ >> 1, H_ >> 1, {type: THREE.HalfFloatType});
     mips = []; mirrorMips = [];
     for (let i = 1; i <= (lite ? 5 : 6); i++) mips.push(new THREE.WebGLRenderTarget(Math.max(2, W_ >> i), Math.max(2, H_ >> i), HDR));
     for (let i = 2; i <= 3; i++) mirrorMips.push(new THREE.WebGLRenderTarget(Math.max(2, W_ >> i), Math.max(2, H_ >> i), HDR));
-    refl.uRes.value.set(W_, H_); motes.material.uniforms.uPx.value = H_ / 2 / Math.tan(camera.fov * Math.PI / 360);
+    refl.uRes.value.set(W_, H_); lens(across);
   }
 
   // ---------------------------------------------------------- flicker
@@ -310,19 +322,25 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
     const set = (u, c, k) => u.value.set(c[0] * k, c[1] * k, c[2] * k);
     set(U.cRoom, LOOK.roomColour, LOOK.room);
     set(U.cTs, LOOK.tsColour, LOOK.ts * lev.ts);
-    set(U.cRed, LOOK.redColour, LOOK.red * lev.red);
+    set(U.cRed, LOOK.redColour, LOOK.red * lev.red); haul.red(lev.red);
   }
 
   // ---------------------------------------------------------- camera
   const A = new THREE.Vector3(), B = new THREE.Vector3(), aim = new THREE.Vector3();
-  let still = null;   // set by view(): a fixed eye, for pictures
-  function move(t) {
+  let still = null, reel = 0, shot = SHOTS[0], DIP = .42;   // still is set by view(): a fixed eye, for pictures. reel: seconds into the cut
+  const LONG = SHOTS.reduce((a, x) => a + x.s, 0);
+  function move(t, dt) {
     if (still) return;
-    const k = calm ? .5 : .5 - .5 * Math.cos(Math.PI * t / CAM.seconds);
-    camera.position.fromArray(CAM.from.pos).lerp(A.fromArray(CAM.to.pos), k);
-    aim.fromArray(CAM.from.look).lerp(B.fromArray(CAM.to.look), k);
+    reel += dt; let q = calm ? 0 : reel % LONG, i = 0; while (q >= SHOTS[i].s) q -= SHOTS[i++].s;
+    const x = SHOTS[i], u = q / x.s, k = calm ? .35 : i ? u * .5 + .5 * u * u * (3 - 2 * u) : .5 - .5 * Math.cos(Math.PI * u);
+    if (x !== shot || across !== x.across) { shot = x; lens(x.across); }
+    camera.position.fromArray(x.pos[0]).lerp(A.fromArray(x.pos[1]), k);
+    aim.fromArray(x.look[0]).lerp(B.fromArray(x.look[1]), k);
+    // a breath of black between one shot and the next
+    film.uniforms.uDip.value = calm ? 1 : Math.min(1, (reel < DIP && !i ? DIP : q) / DIP, Math.max(0, x.s - q) / DIP);
     if (!calm) {   // slower things of other lengths, so it never stops dead and never quite comes round again
-      camera.position.x += .07 * Math.sin(t / 6.7 + 1); camera.position.y += .030 * Math.sin(t / 4.3); camera.position.z += .09 * Math.sin(t / 9.9);
+      const c = i ? .35 : 1;
+      camera.position.x += .07 * c * Math.sin(t / 6.7 + 1); camera.position.y += .030 * c * Math.sin(t / 4.3); camera.position.z += .09 * c * Math.sin(t / 9.9);
       aim.x += .006 * Math.sin(t * 2.3) + .004 * Math.sin(t * 5.1); aim.y += .007 * Math.sin(t * 1.7 + 2) + .003 * Math.sin(t * 6.3);
     }
     camera.lookAt(aim);
@@ -330,21 +348,29 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
   }
 
   // ---------------------------------------------------------- draw
+  // once, before the first picture: the room as the trophies see it, by its own lamps and then by the neon alone
+  let seen = false;
+  function see() {
+    seen = true; const was = [U.cRoom.value.clone(), U.cRed.value.clone(), uSec.value.slice(), U.uHaze.value]; motes.visible = false; refl.uReflect.value = 0; refl.uRefl0.value = refl.uRefl1.value = null; U.uHaze.value = 0;
+    const cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(), ac = R.autoClear; R.setClearColor(0x020203, 1); R.autoClear = true;
+    haul.look(scene, i => { U.cRoom.value.fromArray(LOOK.roomColour).multiplyScalar(i ? 0 : LOOK.room); U.cRed.value.fromArray(LOOK.redColour).multiplyScalar(i ? LOOK.red : 0); uSec.value.fill(i ? 1 : 0); });
+    R.setClearColor(cc, ca); R.autoClear = ac; U.cRoom.value.copy(was[0]); U.cRed.value.copy(was[1]); uSec.value.set(was[2]); U.uHaze.value = was[3]; motes.visible = true;
+  }
   let clock = 0, sound = null, dead = false;
   const saved = {colour: new THREE.Color()};
   function draw(t, dt = 1 / 60) {
     if (dead) return;
     clock = t ?? clock + dt;
-    U.uTime.value = clock; flicker(clock); move(clock);
+    U.uTime.value = clock; flicker(clock); move(clock, dt); if (!seen) see();
     if (sound) sound.tick();
     const target = R.getRenderTarget(), auto = R.autoClear, alpha = R.getClearAlpha(); R.getClearColor(saved.colour);
     R.autoClear = true; R.setClearColor(0x050507, 1);
-    U.uHaze.value = LOOK.haze; refl.uReflect.value = LOOK.reflect;
+    U.uHaze.value = LOOK.haze; refl.uReflect.value = LOOK.reflect; const near = still ? still.near : shot.near;
     // upside down, for the floor
-    floorMesh.visible = false; motes.visible = false; room.scale.y = -1; U.uMirror.value = -1;
+    floorMesh.visible = false; motes.visible = false; room.scale.y = -1; U.uMirror.value = -1; haul.level(0);
     refl.uRefl0.value = null; refl.uRefl1.value = null;
     R.setRenderTarget(rtMirror); R.render(scene, camera);
-    room.scale.y = 1; U.uMirror.value = 1; floorMesh.visible = true; motes.visible = true;
+    room.scale.y = 1; U.uMirror.value = 1; haul.level(near && !lite ? 2 : 1); floorMesh.visible = true; motes.visible = true;
     let src = rtMirror;
     for (const m of mirrorMips) { down.uniforms.tex.value = src.texture; down.uniforms.px.value.set(1.2 / src.width, 1.2 / src.height); blit(down, m); src = m; }
     refl.uRefl0.value = mirrorMips[0].texture; refl.uRefl1.value = mirrorMips[1].texture;
@@ -409,11 +435,12 @@ export async function makeEntrance({THREE, R, low = false, calm = false, quality
 
   const size = R.getSize(new THREE.Vector2()); resize(size.x || 844, size.y || 390);
   return {
-    resize, draw, sound: makeSound, dispose,
+    resize, draw, sound: makeSound, dispose, long: LONG, shots: SHOTS,
+    restart(at = 0) { reel = at; }, get shot() { return shot.n; }, haul,
     levels: () => ({red: lev.red, ts: lev.ts}),
     scene, camera,
     // for pictures: a fixed eye. shift moves the lens (as fractions of the picture)
-    view(v) { still = v; if (!v) { camera.clearViewOffset(); resize(size.x, size.y); return; }
+    view(v) { still = v; film.uniforms.uDip.value = 1; if (!v) { camera.clearViewOffset(); resize(size.x, size.y); return; }
       camera.position.fromArray(v.pos); camera.lookAt(...v.look); camera.fov = v.fov; camera.aspect = v.aspect;
       if (v.shift) camera.setViewOffset(v.aspect * 1000, 1000, v.shift[0] * v.aspect * 1000, v.shift[1] * 1000, v.aspect * 1000, 1000); else camera.clearViewOffset();
       camera.updateProjectionMatrix(); },

@@ -11,6 +11,8 @@ import {alfano,alfano7,revs} from './honda.js';
 const V3=THREE.Vector3,D='raw/tex/',clamp01=v=>v<0?0:v>1?1:v;
 import {C as CC,SCW,WET} from './conditions.js';
 import {rain} from './rain.js';
+import {flares,points} from './flare.js';
+import {farLights} from './farlights.js';
 import {gi} from './gi.js';
 import {LENSG} from '../helmet/helmet.js';
 const FLATN=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);FLATN.needsUpdate=true;
@@ -483,11 +485,13 @@ gl_FragColor=vec4(vec3(.93,.95,1.)*k*(e*(.17+.42*s)+.30*x*x*exp(-t*14.)),0.);}`,
       cam.updateMatrixWorld();mc.projectionMatrix.copy(cam.projectionMatrix);mc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mc.matrixWorld.multiplyMatrices(RM,cam.matrixWorld);mc.matrixWorldInverse.copy(mc.matrixWorld).invert();mc.near=cam.near;mc.far=cam.far;G.rfV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);G.rfK.value=1;
       const bg=scene.background,ac=R.autoClear,t=R.getRenderTarget();scene.background=null;R.getClearColor(cc);const ca=R.getClearAlpha();R.setClearColor(0x6a7078,1);R.autoClear=true;const mb=Hc.bias?.value;if(Hc.bias)Hc.bias.value=.5;R.setRenderTarget(rt);R.clear();R.render(scene,mc);R.setRenderTarget(t);if(Hc.bias)Hc.bias.value=mb;R.autoClear=ac;R.setClearColor(cc,ca);scene.background=bg}})():null;if(mir){scene.traverse(Hc.mark);Hc.rain=rain({nz,low,gz:land.gz,me,K,LN:Hc.LN,LENSG});
     // after dark a drop is only as bright as the lamps make it
-    if(mood==='blue')for(const o of Hc.rain.scene.children){const m=o.material,was=m.vertexShader,at=o===Hc.rain.scene.children[0]?'p':'pa';m.uniforms.lm=G.lm;m.uniforms.la=G.la;m.uniforms.ink.value.set(.34,.37,.44);
-      m.vertexShader=was.replace('void main(){','uniform vec3 lm[4];uniform vec4 la[4];\nvoid main(){').replace(/\}$/,`float g=0.;for(int i=0;i<4;i++){vec3 e=lm[i]-${at};float d2=dot(e,e),c=max(dot(e,la[i].xyz)*-inversesqrt(d2),0.);g+=la[i].w*(.15+.85*c*c)/d2;}a*=clamp(.22+g*55.,0.,1.5);}`)}}
+    if(mood==='blue')for(const o of Hc.rain.scene.children){const m=o.material,was=m.vertexShader,at=o===Hc.rain.scene.children[0]?'p':'pa';m.uniforms.lm=G.lm;m.uniforms.la=G.la;m.uniforms.ink?.value.set(.34,.37,.44);
+      m.vertexShader=was.replace('void main(){','uniform vec3 lm[4];uniform vec4 la[4];\nvoid main(){').replace(/\}$/,`float g=0.;for(int i=0;i<4;i++){vec3 e=lm[i]-${at};float d2=dot(e,e),c=max(dot(e,la[i].xyz)*-inversesqrt(d2),0.);g+=la[i].w*(.15+.85*c*c)/d2;}a*=clamp(.22+g*55.,0.,1.5);${/varying vec3 q,cl;/.test(was)?'cl*='+(m.uniforms.ink?'.80':'.30')+'*clamp(.35+g*30.,0.,1.3);':''}}`)}}
   let sp=0;Hc.light=()=>{G.tm.value=G.uRn.value=performance.now()/1000%600;const m=me.position,h=me.rotation.y;G.kp.value.copy(m);G.kt.value.set(m.x,m.z,Math.cos(h),-Math.sin(h));for(const o of keep)o.visible=false;if(LAMPS){const n=LAMPS.map(l=>[(l[0]-m.x)**2+(l[2]-m.z)**2,l]).sort((a,b)=>a[0]-b[0]);for(let i=0;i<4;i++){const l=n[i][1],k=n[4][0]-n[i][0];G.lm.value[i].set(l[0],l[1],l[2]);G.la.value[i].set(l[3],l[4],l[5],Math.min(1,k/90))}
     // the lamps that lie in the road from where the lens is: nearest first, those ahead of the kart before those behind it. They come and go by degrees
     const cx=cam.position.x,cz=cam.position.z,fx=Math.cos(h),fz=-Math.sin(h),q=LAMPS.map(l=>{const x=l[0]-cx,z=l[2]-cz,D=Math.hypot(x,z)+.01,c=(x*fx+z*fz)/D;return[(1.15+c)/(D*D*(.25+D*.012)+40),l]}).sort((a,b)=>b[0]-a[0]);for(let i=0;i<8;i++){const l=q[i][1];G.gp.value[i].set(l[0],l[1],l[2],clamp_((q[i][0]-q[8][0])/(q[i][0]*.35),0,1));G.gx_.value[i].set(l[3],l[4],l[5])}G.uPol.value=Hc.DIAL.polish[1]/.829;G.uRlf.value=Hc.DIAL.relief[1];Hc.bias=G.uMb}extra?.step?.(cam);if(++sp%40===1){all();if(mir)scene.traverse(Hc.mark)}mir?.();const turn=zip?1.35*Math.tanh(K.steer*2.3/1.35):clamp_(K.steer*3.1,-1.9,1.9);ck.userData.pose(turn,K.steer,Hc.S.run?Math.hypot(K.vx,K.vy)*Hc.ldt/.127:0);if(ds&&dash)zip?ds.draw(zipDash(),performance.now()):ds.draw(dash())};
+  // after dark: every lamp, on the circuit and off it, does to the lens what the films show (flare.js, farlights.js)
+  if(LAMPS){const cl=[[1,.97,.88],[.84,1,.95],[.95,1,.92],[1,.93,.80]],L=[...LAMPS.map((l,i)=>({p:[l[0]+l[3]*.12,l[1]+l[4]*.12,l[2]+l[5]*.12],d:l.slice(3,6),c:cl[(i*7+3)%4],k:1})),...farLights(land?.gz).map(l=>({p:l.slice(0,3),d:null,c:l[3],k:l[4]}))];scene.add(points(L));Hc.flares=flares({LIGHTS:L,LN:Hc.LN,LENSG,nz,low})}
   const clamp_=(x,a,b)=>x<a?a:x>b?b:x;Hc.shots=shots({T,gz:land?.gz,me,K});let out=null;Hc.show=async on=>{if(on&&!out)out=await outside({kart:kart==='race'?'race':kart,me,mat:mats,low,suit:true});if(out)out.visible=on;ck.visible=!on;Hc.out=out};
   {const p=ck.userData.pose;ck.userData.pose=(a,b,c)=>{ck.userData.am=Hc.S.run?Hc.am||0:0;ck.userData.at=Hc.at||0;p(a,b,c);if(out?.visible)out.userData.pose(a,b,c,clamp_(K.steer*.8,-.35,.35))}}
   Hc.G=G;Hc.world=THIS;Hc.ck=ck;Hc.mats=cache;return Hc}

@@ -383,7 +383,9 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
   #raw-ui .facts .f-best{font-size:26px;margin-top:0}
   #raw-ui .facts .f-best.none{font-size:16px}
 }
-@container (max-width:720px){#raw-ui .s{display:none}}
+@container (max-width:720px){#raw-ui .s{display:none}
+  /* four kinds of weather are too long for one line on a small phone: two and two */
+  #raw-ui .facts .f-cond{flex-wrap:wrap}#raw-ui .facts .f-cond button{flex:1 1 40%}}
 
 @media (prefers-reduced-motion:reduce){
   #raw-ui *,#raw-ui *::before,#raw-ui *::after{animation:none!important;transition:none!important}

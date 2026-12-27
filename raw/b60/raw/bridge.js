@@ -24,8 +24,8 @@ for(const k of SHARED){
 
 // ---------- best laps: each track keeps its own, under the driver's name if this browser ever had one ----------
 function bests(){const n=read('raw.clay.nick',''),s=n?'@'+String(n).toLowerCase():'';
-  // the wet has its own: slicks and wets at Clay Pigeon, and each kart at South Coast
-  const cw=read('raw.clay.cond.cp')==='wet'?read('raw.clay.tyre.cp')==='wet'?'raw.claywt.best':'raw.clayws.best':'raw.clay.best';
+  // the wet has its own, and so has the bright day, which is a second quicker: slicks and wets at Clay Pigeon, and each kart at South Coast
+  const co=read('raw.clay.cond.cp'),cw=co==='wet'?read('raw.clay.tyre.cp')==='wet'?'raw.claywt.best':'raw.clayws.best':co==='bright'?'raw.clayb.best':'raw.clay.best';
   return{cp:read(cw+s),bm:read((window.RAW_HONDA?'raw.bm3h.best':'raw.bm3.best')+s),...(h=>({sc:read(`raw.sc${h}.best`+s),scr:read(`raw.scr${h}.best`+s)}))((window.RAW_HONDA?'h':'')+(read('raw.clay.wet.sc')===true?'w':''))}}
 
 window.RAW_HONDA=here!=='cp'&&U.settings.get('kart')==='honda';if(window.RAW_HONDA)write('raw.honda',1);

@@ -6,7 +6,9 @@ export const CONDS={
   fog:{on:1,name:'Cold and misty',sky:'fog',lo:[.142,.147,.148],hi:[.590,.606,.632],haze:[12,135,[.450,.467,.500]],gnd:[.12,.125,.125],dead:.10,green:[.84,.85,.88]},
   // one lid of cloud from edge to edge, flat light, damp air that greys the distance
   grey:{on:1,name:'Overcast',sky:'lid',lo:[.130,.135,.125],hi:[.655,.670,.700],haze:[14,220,[.418,.434,.466]],gnd:[.11,.115,.105],dead:.07,green:[.87,.89,.90]},
-  // what it has been: sun and big white clouds, green grass (light.js)
+  // a bright summer day as a helmet camera sees it (Ben, 27 December, from a clip): a hazy high sun, a sky near white with thin soft cloud, pale road and grass, soft short shadows. Dry: it drives as the dry does
+  bright:{on:1,name:'Bright sun',sky:'bright',S:[.58,.62,.53],sun:[3.40,3.02,2.62],spec:[2.6,2.3,1.95],lo:[.18,.165,.148],hi:[.60,.60,.62],side:[.09,.088,.082],cast:.80,haze:[36,760,[.94,.91,.89]],gnd:[.24,.21,.16],dead:.34,green:[.47,.58,.46]},
+  // what it has been: sun and big white clouds, green grass (light.js), green grass (light.js)
   sun:{name:'Sun and cloud'},
   // a drought: hard high sun, straw-coloured grass, dust
   dry:{name:'Dry summer',sky:'pic',tint:[1.02,1.0,.97],S:[.449,.697,.562],sun:[1.02,.95,.82],spec:[1.9,1.75,1.5],lo:[.150,.145,.115],hi:[.520,.560,.625],side:[.16,.165,.17],shade:.50,cast:.92,haze:[30,1500,[.62,.70,.82]],gnd:[.17,.145,.10],dead:.93,green:[1.0,.95,.80]},
@@ -28,6 +30,9 @@ float k=smoothstep(.37,.64,m);vec3 c=mix(vec3(.190,.208,.252),vec3(.455,.466,.49
 float s=texture2D(nz,vec2(dot(d.xz,vec2(.83,.55))*.20,y*1.9)+w*.05+.27,blur).b;c+=vec3(.20,.20,.19)*smoothstep(.50,.70,s*.7+b*.3)*smoothstep(.015,.07,y)*(1.-smoothstep(.12,.27,y));
 return mix(c,vec3(.418,.434,.466),1.-smoothstep(.0,.085,y));`,
   rain:`vec2 q=d.xz/(y+.17)*vec2(.7,1.1);float a=texture2D(nz,q*.019+.33,blur).b*.46+texture2D(nz,q*.050+.4,blur).b*.32+texture2D(nz,q*.14,blur).b*.22;float k=smoothstep(.34,.68,a);vec3 c=mix(vec3(.185,.205,.240),vec3(.480,.500,.535),k);return mix(c,vec3(.420,.442,.474),smoothstep(.20,.0,y)*.90);`,
+  // bright and hazy: white low down and round the sun, a breath of blue between thin soft cloud higher up. No disc to be seen
+  bright:`float m=max(dot(d,SD),0.);vec2 q=d.xz/(y+.22)*vec2(.8,1.15);float w=texture2D(nz,q*.045+.31,blur).b-.5,a=texture2D(nz,q*.085+w*.20+.57,blur).b,b=texture2D(nz,q*.23+w*.30+.19,blur).b,e=texture2D(nz,q*.63+w*.25+.83,blur).b,k=smoothstep(.40,.62,a*.52+b*.32+e*.16);
+vec3 c=mix(vec3(.90,.96,1.04),vec3(.40,.58,.93),smoothstep(.03,.42,y));c=mix(c,mix(vec3(.82,.86,.94),vec3(1.24,1.24,1.25),smoothstep(.48,.70,b*.6+e*.4)),k*.85*smoothstep(.02,.12,y));c+=vec3(.22,.20,.16)*pow(m,5.);return mix(c,vec3(.98,1.00,1.04),1.-smoothstep(.0,.10,y));`,
   // clear and cold: deep blue overhead, milky low down, brighter towards the sun, combed-out ice cloud
   clear:`float m=max(dot(d,SD),0.),t=pow(1.-y,3.2);vec3 c=mix(vec3(.070,.165,.430),vec3(.500,.605,.735),t);c+=vec3(.42,.33,.20)*pow(m,7.)*(.35+.65*t);c+=vec3(1.5,1.25,.9)*pow(m,90.)*step(blur,1.5);
 vec2 q=mat2(.92,.39,-.39,.92)*(d.xz/(y+.20));float a=texture2D(nz,q*vec2(.012,.060)+.2,blur).b*.55+texture2D(nz,q*vec2(.030,.170)+.6,blur).b*.30+texture2D(nz,q*.09+.1,blur).g*.15;c=mix(c,mix(vec3(.76,.80,.86),vec3(1.05,.95,.80),pow(m,3.)),smoothstep(.50,.78,a)*.62*smoothstep(.02,.12,y));return c+vec3(26.,23.,18.)*smoothstep(.99955,.99975,dot(d,SD))*step(blur,.5);`};

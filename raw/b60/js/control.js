@@ -3,7 +3,7 @@
 export const FEEL={gentle:{travel:1.3,curve:1.75,rate:1.5,tau:.075},normal:{travel:1.05,curve:1.55,rate:2.1,tau:.05},quick:{travel:.8,curve:1.3,rate:3.2,tau:.03}};
 // wheel angle that gives about 93% of full grip at each speed (m/s), measured from the kart model
 const LOCK=[[0,.44],[6,.38],[9,.22],[12,.18],[15,.155],[18,.127],[21,.10],[25,.072],[30,.055]];
-export const usefulLock=(P,v)=>{let i=1;while(i<LOCK.length-1&&v>LOCK[i][0])i++;const a=LOCK[i-1],b=LOCK[i],k=Math.min(1,Math.max(0,(v-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*k};
+export const usefulLock=(P,v)=>{let i=1;while(i<LOCK.length-1&&v>LOCK[i][0])i++;const a=LOCK[i-1],b=LOCK[i],k=Math.min(1,Math.max(0,(v-a[0])/(b[0]-a[0])));return(a[1]+(b[1]-a[1])*k)*(P?.lock||1)}   // lock: a grippier day takes more of it;
 export const travelPx=(w,h,feel)=>Math.min(170,Math.max(86,(h>w?w*.27:w*.15)))*FEEL[feel].travel;
 const SLOW=.85;
 export class Stick{

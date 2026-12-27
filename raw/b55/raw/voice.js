@@ -73,16 +73,22 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     const bus=flt(pre,'highpass',24,.6);
     // the open air gives a little of the engine back
     const L=Math.round(cx.sampleRate*.35),ir=cx.createBuffer(1,L,cx.sampleRate),d=ir.getChannelData(0);for(const[t,g]of[[.019,.5],[.033,-.36],[.061,.3],[.097,-.2],[.171,.14],[.262,-.09]]){const i0=t*cx.sampleRate|0;for(let i=0;i<40&&i0+i<L;i++)d[i0+i]+=g*Math.exp(-i/9)/9.5}
-    const cv=cx.createConvolver();cv.normalize=false;cv.buffer=ir;cv.connect(gain(bus,.5));
+    let rv=null,far=null,box=null;const cv=cx.createConvolver();cv.normalize=false;cv.buffer=ir;cv.connect(gain(bus,.5));
     if(P.hall){const sr=cx.sampleRate,L=Math.round(sr*2.1),ir=cx.createBuffer(2,L,sr);
       for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0,e=0;for(let i=Math.round(sr*.016);i<L;i++){const t=i/sr,k=.05+.42*Math.exp(-t*2.6);lp+=k*(gauss()*.5-lp);d[i]=lp*Math.exp(-t*2.9)*Math.min(1,(t-.016)/.05);e+=d[i]*d[i]}const g=.8/Math.sqrt(e);for(let i=0;i<L;i++)d[i]*=g;
         for(const[t,a]of[[.018,.42],[.031,-.30],[.047,.34],[.069,.25],[.098,-.22],[.137,.18],[.19,.12]]){const i0=Math.round((t+(c?.0037:0))*sr);for(let i=0;i<30;i++)if(i0+i<L)d[i0+i]+=a*Math.exp(-i/9)*.22}}
-      cv.buffer=ir;cv.disconnect();const back=flt(gain(bus,P.hall),'lowpass',5200,.5);cv.connect(back)}
+      cv.buffer=ir;cv.disconnect();const back=flt(gain(bus,P.hall),'lowpass',5200,.5);cv.connect(back);
+      // under the upstairs the ceiling and walls are an arm's length off: every bang comes straight back, hard and close, and is gone in under half a second. snd.room (bridge.js) says how shut in he is
+      const M=Math.round(sr*.62),i2=cx.createBuffer(2,M,sr);for(let c=0;c<2;c++){const d=i2.getChannelData(c);let lp=0,e=0;for(let i=Math.round(sr*.006);i<M;i++){const t=i/sr;lp+=(.16+.40*Math.exp(-t*9))*(gauss()*.5-lp);d[i]=lp*Math.exp(-t*12.5)*Math.min(1,(t-.006)/.012)}
+        for(let i=0;i<M;i++)e+=d[i]*d[i];const g=.62/Math.sqrt(e);for(let i=0;i<M;i++)d[i]*=g;
+        // floor to ceiling and wall to wall, over and over
+        for(const[p,a]of[[.0098,.56],[.0171,.40]])for(let k=1;k<9;k++){const i0=Math.round((p*k+(c?.0013:0)*k)*sr),s=(k%2?1:-1)*a*Math.pow(.66,k-1);for(let i=0;i<22;i++)if(i0+i<M)d[i0+i]+=s*Math.exp(-i/7)*.24}}
+      const c2=cx.createConvolver();c2.normalize=false;c2.buffer=i2;c2.connect(flt(gain(bus,P.hall*1.05),'lowpass',6800,.5));rv=gain(cv,1);far=rv;rv=cx.createGain();rv.connect(far);box=gain(c2,0);rv.connect(box)}
     // engine
-    const eg=gain(bus),elp=flt(eg,'lowpass',7000,.5);let bk=null;
+    const send=rv||cv,eg=gain(bus),elp=flt(eg,'lowpass',7000,.5);let bk=null;
     // the bark. What came off the onboard clips is mostly deep, which a phone cannot play at all; in a hall the hard edge of every bang is what you hear. The same engine driven hard, with the bottom taken off
-    if(P.bark){const out=gain(bus,P.bark),sum=flt(flt(flt(out,'lowpass',7200,.6),'peaking',2500,.9,6),'peaking',950,.8,5),hp=flt(sum,'highpass',330,.8),ws=cx.createWaveShaper(),q=new Float32Array(1025);for(let i=0;i<=1024;i++){const x=i/512-1;q[i]=Math.tanh(x*7+.55)-Math.tanh(.55)}ws.curve=q;ws.oversample='2x';ws.connect(hp);bk=gain(flt(ws,'highpass',70,.6),0);elp.connect(bk);out.connect(cv);
-      const deep=gain(cv,.35);eg.connect(deep)}else eg.connect(cv);
+    if(P.bark){const out=gain(bus,P.bark),sum=flt(flt(flt(out,'lowpass',7200,.6),'peaking',2500,.9,6),'peaking',950,.8,5),hp=flt(sum,'highpass',330,.8),ws=cx.createWaveShaper(),q=new Float32Array(1025);for(let i=0;i<=1024;i++){const x=i/512-1;q[i]=Math.tanh(x*7+.55)-Math.tanh(.55)}ws.curve=q;ws.oversample='2x';ws.connect(hp);bk=gain(flt(ws,'highpass',70,.6),0);elp.connect(bk);out.connect(send);
+      const deep=gain(send,.35);eg.connect(deep)}else eg.connect(send);
     const layers=[];for(const k of['on','off']){const g=gain(elp);layers.push({g,L:Hm.f.map((f,i)=>{const lg=gain(g);const s=loop(buf(engineLoop(Hm[k][i],f,k==='off')),lg);return{f,g:lg,s}})})}
     // wind and road, in three parts that breathe separately and never come round together
     const bedPart=(n,lo,hi,rate)=>{const g=gain(bus),f=gain(g,1),s=loop(buf(shaped(n,Bd,lo,hi)),f,rate);return{g,f,s}};
@@ -98,7 +104,7 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     const pb=P.pops?[0,0,0,0,1,1,1,1,2,2,2].map(k=>buf(popBuf(k))):null;
     let pg=null;if(pb){const w=cx.createWaveShaper(),q=new Float32Array(1025);for(let i=0;i<=1024;i++)q[i]=Math.tanh((i/512-1)*2.1)*.76;w.curve=q;w.connect(master);pg=gain(w,.95)}
     
-    N={lv:lvg,pg,bk,pb,cv,bus,master,eg,elp,layers,low,mid,high,gb,sg,sf,sc,qg,qf,kg,ks,wet,kn,pre};
+    N={lv:lvg,pg,bk,pb,cv:send,far,box,bus,master,eg,elp,layers,low,mid,high,gb,sg,sf,sc,qg,qf,kg,ks,wet,kn,pre};
     if(!P.hall)try{snd.out?.disconnect()}catch(e){}   // the old engine and wind stay shut; event sounds go their own way and are still heard
   }
   const to=(p,v,t,k)=>{if(Number.isFinite(v))p.setTargetAtTime(v,t,k)};
@@ -121,6 +127,7 @@ export function voice(snd,{track='cp',engine=1,bed=BED}={}){
     // pulling hard he tucks in and turns his head: the rush falls away for a while and the engine's notes come through, as they do in the clips
     if(t>=sn){sn=t+1.5+rnd()*3.5;st=rnd()<.4?.5+rnd()*.5:0}
     const pull=clamp((curve(P.map,rpm)-s.f)*1.2+on_(s.T)*.25,0,1);shade+=(Math.max(st,pull*.7)*on_(s.T)-shade)*(1-Math.exp(-dt/.35));
+    if(N.box){const r=clamp(num(snd.room),0,1);to(N.box.gain,Math.sin(r*Math.PI/2),t,.12);to(N.far.gain,.16+.84*Math.cos(r*Math.PI/2),t,.18)}
     // engine: two neighbouring layers, on and off the throttle
     const F=Hm.f;let j=0;while(j<F.length-2&&f>F[j+1])j++;const m=clamp((f-F[j])/(F[j+1]-F[j]),0,1),on=clamp(s.T*1.1,0,1);
     N.layers.forEach((K,k)=>{to(K.g.gain,Math.sin((k?1-on:on)*Math.PI/2),t,.025);K.L.forEach((l,i)=>{to(l.g.gain,i===j?Math.cos(m*Math.PI/2):i===j+1?Math.sin(m*Math.PI/2):0,t,.03);to(l.s.playbackRate,clamp(f/l.f,.55,1.6),t,.02)})});

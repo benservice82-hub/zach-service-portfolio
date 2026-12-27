@@ -229,7 +229,9 @@ window.RAWBRIDGE={
     if(goT>0){goT-=dt;lamps=4}
     if(count.dataset.n!==String(lamps)){count.dataset.n=lamps;count.innerHTML=lamps?'<i></i><i></i><i></i><span>'+(lamps===4?'Go':String(4-lamps))+'</span>':''}count.hidden=!lamps;
     if(!run)return;
-    {const q=window.CLAY?.me?.position;if(q&&here==='bm'){let near=1;try{const C=window.CLAY;SPK??=[-45,-15,15,45].map(i=>C.T.pos((i+C.D.n)%C.D.n,C.D.line[(i+C.D.n)%C.D.n]));let d=1e9;for(const p of SPK)d=Math.min(d,Math.hypot(q.x-p.x,-q.z-p.y));near=.34+.66*Math.pow(14/Math.max(d,14),1.3)}catch(e){}U.music.spot(clampN((q.x+16)/3.6,0,1),q.y>2.2,near)}}
+    // TeamSport's music comes from the hall. By metre of the lap (800 to a lap): full in the open, easing off all the way along under the upstairs, a clear drop from halfway up the up ramp, low upstairs, and back up from the top of the down ramp to full at the hairpin after it (Ben, 27 December)
+    {const q=window.CLAY?.me?.position;if(q&&here==='bm'){let g=1,f=1160;try{const C=window.CLAY,n=C.D.n,i=((C.T.find(q.x,-q.z).i%n)+n)%n;SPK??=[-45,-15,15,45].map(i=>C.T.pos((i+n)%n,C.D.line[(i+n)%n]));let d=1e9;for(const p of SPK)d=Math.min(d,Math.hypot(q.x-p.x,-q.z-p.y));const near=.34+.66*Math.pow(14/Math.max(d,14),1.3),w=i<110||i>605?1:i<130?(130-i)/20:i<570?0:(i-570)/35;
+      g=along(LOUD,i)*(1-w+w*near);f=along(TONE,i)*(1-.28*w*(1-near));if(C.snd)C.snd.room=along(ROOM,i)}catch(e){}U.music.spot(g,f)}}
     U.hud({time:s.lapOn?s.lapT:null,lap:s.lapOn?laps.length+1:null,last:s.last,best:s.best,delta:s.delta,speed:s.mph,message:flashT>0?flash:s.msg||null});
   },
   // a finished lap: keep it for the results and show its card
@@ -253,6 +255,9 @@ window.RAWBRIDGE={
     return drawn++<3;
   }
 };
+// round the lap at TeamSport: how loud the hall's music is, how much of its top comes through, and how shut in the kart is (0 the open hall, 1 the low part under the upstairs)
+function along(T,i){let k=1;while(k<T.length-1&&i>T[k][0])k++;const[a,x]=T[k-1],[b,y]=T[k],u=clampN((i-a)/(b-a),0,1);return x+(y-x)*u*u*(3-2*u)}
+const LOUD=[[0,1],[130,1],[215,.86],[308,.62],[328,.54],[346,.30],[365,.23],[498,.23],[514,.28],[545,.54],[605,1],[800,1]],TONE=[[0,1160],[130,1160],[215,980],[308,780],[328,700],[350,470],[498,470],[540,720],[605,1160],[800,1160]],ROOM=[[0,0],[140,0],[172,1],[318,1],[352,.62],[372,.72],[500,.72],[522,.30],[562,0],[800,0]];
 // the touch controls go straight into the game's pedals, read at every physics step
 U.on('input',v=>{if(!G)return;G.pad.steer=v.steer;G.pad.brake=v.brake;G.pad.go=v.throttle});
 

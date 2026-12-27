@@ -123,12 +123,17 @@ const markup=()=>`
 
 <section class="screen" data-screen="board" aria-labelledby="h-board" hidden>
   <header>${btn('unboard','Back','back')}<h2 id="h-board">Leaderboard</h2><div class="seg b-kart" role="radiogroup" aria-label="Kart" hidden><button type="button" role="radio" data-board="hire">TeamSport kart</button><button type="button" role="radio" data-board="honda">Zach’s Honda</button></div></header>
-  <div class="sheet" tabindex="0" role="region" aria-label="Quickest laps"><table><thead><tr><th scope="col"><span class="vh">Place</span></th><th scope="col">Driver</th><th scope="col">Lap</th><th scope="col">Gap</th></tr></thead><tbody></tbody></table><p class="empty" hidden></p></div>
+  <div class="sheet" tabindex="0" role="region" aria-label="Quickest laps"><table><thead><tr><th scope="col"><span class="vh">Place</span></th><th scope="col">Driver</th><th scope="col">Lap</th><th scope="col">Gap</th><th scope="col"><span class="vh">Replay</span></th></tr></thead><tbody></tbody></table><p class="empty" hidden></p></div>
   <aside><form class="b-form" novalidate><label for="b-name">Your name</label><div><input id="b-name" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="submit" class="btn">Save</button></div></form><p class="b-msg" role="status"></p>
     <dl><div class="hero"><dt>Your best lap</dt><dd class="b-best"></dd></div><div><dt>Your place</dt><dd class="b-pos"></dd></div></dl></aside>
 </section>
 
 <section class="screen" data-screen="camera" aria-label="Camera settings" hidden></section>
+
+<section class="screen" data-screen="replay" aria-labelledby="rp-name" hidden>
+  <header>${btn('unwatch','Back','back')}<h2 id="rp-name"><span class="rp-place"></span> <span class="rp-who"></span></h2><b class="rp-time"></b></header>
+  <div class="rp-bar"><b class="rp-clock">0.000</b><span class="rp-mph">0 mph</span><div class="seg" role="radiogroup" aria-label="Camera"><button type="button" role="radio" data-rcam="side">Trackside</button><button type="button" role="radio" data-rcam="behind">Behind</button></div>${btn('nextlap','Next lap')}</div>
+</section>
 
 <div class="hud" hidden>
   <div class="touch" aria-hidden="true"></div>
@@ -149,10 +154,10 @@ let learnT=0;
 function show(name,d){
   if(!root)mount();
   if(name==='lap'){if(screen!=='race')show('race');return lapCard(d||{})}
-  if(!['title','tracks','settings','pause','race','results','camera','board'].includes(name))throw new Error('RawUI: no screen called '+name);
+  if(!['title','tracks','settings','pause','race','results','camera','board','replay'].includes(name))throw new Error('RawUI: no screen called '+name);
   if(d&&name in data)data[name]=Object.assign({},data[name],d);
   if(d?.selected&&name==='tracks')setOpt('track',d.selected,true);
-  if(name==='settings'&&screen&&screen!=='settings')from=screen;if(name==='board'&&screen!=='board')boardFrom=screen==='results'?'results':'title';
+  if(name==='settings'&&screen&&screen!=='settings')from=screen;if(name==='board'&&screen!=='board'&&screen!=='replay')boardFrom=screen==='results'?'results':'title';
   const changed=screen!==name,prev=screen;screen=name;
   root.dataset.screen=name;
   root.dataset.under=name==='settings'&&from==='pause'?'race':'';
@@ -227,9 +232,12 @@ let boardFrom='title',onBoard=false;const B_={kart:'hire',rows:[],state:'loading
 function setBoard(o){Object.assign(B_,{bad:false},o);if(root&&screen==='board')drawBoard()}
 function boardOn(v){onBoard=v;if(root)for(const e of root.querySelectorAll('.onboard'))e.hidden=!v}
 function boardNote(pos,all){if(screen==='race')say(`Leaderboard: ${nth(pos)} of ${all}`);const e=$('.r-board');if(e){e.textContent=`Leaderboard: ${nth(pos)} of ${all}`;e.hidden=false}}
+/* watching a lap (raw/replay.js fills it in, a few numbers every frame) */
+let rpof=1;function replay(v){if(!root)return;if('place'in v){$('.rp-place').textContent=nth(v.place);$('.rp-who').textContent=v.name;$('.rp-time').textContent=fmt(v.time)}if('of'in v){rpof=v.of;$('[data-act=nextlap]').hidden=v.of<2}
+  if('cam'in v)for(const b of root.querySelectorAll('[data-rcam]')){const on=b.dataset.rcam===v.cam;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1}if('clock'in v){put('rc','.rp-clock',fmt(v.clock));put('rm','.rp-mph',Math.round(v.mph)+' mph')}}
 const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function drawBoard(){const s=root.querySelector('[data-screen=board]'),q=c=>s.querySelector(c),r=B_.rows||[],lead=r[0]?.t;
-  q('tbody').innerHTML=r.map((x,i)=>`<tr class="${x.me?'top':''}" style="--i:${Math.min(i,12)}"><th scope="row">${i+1}</th><td>${esc(x.n)}</td><td>${fmt(x.t/1000)}</td><td>${i?'+'+((x.t-lead)/1000).toFixed(3):'Fastest'}</td></tr>`).join('');
+  q('tbody').innerHTML=r.map((x,i)=>`<tr class="${x.me?'top':''}" style="--i:${Math.min(i,12)}"><th scope="row">${i+1}</th><td>${esc(x.n)}</td><td>${fmt(x.t/1000)}</td><td>${i?'+'+((x.t-lead)/1000).toFixed(3):'Fastest'}</td><td>${i<3?`<button type="button" class="btn watch" data-watch="${i}" aria-label="Watch ${esc(x.n)}’s lap">${B_.fetching===i?'Loading':'Watch'}</button>`:''}</td></tr>`).join('');
   q('table').hidden=!r.length;const e=q('.empty');e.hidden=!!r.length;e.textContent=B_.state==='loading'?'Loading the times':B_.state==='off'?'':'No times yet. Set a clean lap and yours is the first.';
   const m=q('.b-msg'),need=!B_.name&&B_.best;m.textContent=B_.msg||(need?'Add your name and your best lap goes on the board.':!B_.name?'This is the name that goes on the board.':'');m.classList.toggle('bad',!!B_.bad);
   const f=q('#b-name');if(document.activeElement!==f)f.value=B_.name||'';
@@ -341,7 +349,7 @@ const music=(()=>{
   // out on the TeamSport track the hall's own speakers are playing: the same tune, heard from a kart (venue)
   const venue=()=>screen==='race'&&opt.track==='bm';
   const wanted=()=>{if(screen==='race')raced=true;
-    if(!opt.music||document.hidden||(screen==='race'&&!venue()))return null;
+    if(!opt.music||document.hidden||screen==='replay'||(screen==='race'&&!venue()))return null;   // a replay is for listening to the engine
     if((venue()||(cur==='radio'&&(screen==='pause'||(screen==='settings'&&from==='pause'))))&&radio().length)return'radio';   // it plays on, quietly, under the pause screen
     if(raced&&screen==='title'){turn^=1;raced=false}
     if(screen==='tracks'||screen==='results')return have('house')?'house':null;
@@ -452,6 +460,8 @@ function act(a){
   else if(a==='settings')show('settings');
   else if(a==='board')show('board');
   else if(a==='unboard')show(boardFrom);
+  else if(a==='unwatch')show('board');
+  else if(a==='nextlap')emit('watch',{next:true});
   else if(a==='camera'){const was=screen;show('camera');emit('camera',{from:was})}
   else if(a==='back'){show(from==='settings'?'title':from);const b=root.querySelector(`.screen[data-screen="${screen}"] [data-act="settings"]`);b?.focus({preventScroll:true})}
   else if(a==='start'){emit('start',{track:screen==='results'?data.results.track||opt.track:opt.track,settings:{...opt}});for(const k in last)delete last[k];show('race')}
@@ -471,6 +481,8 @@ function onClick(e){
   else if(b.dataset.wet){wet(b.dataset.wet);emit('best',{});drawTracks()}
   else if(b.dataset.tyre){tyre(b.dataset.tyre);emit('best',{});drawTracks()}
   else if(b.dataset.k){const r=ROWS.find(r=>r.k===b.dataset.k);setOpt(r.k,r.o[+b.dataset.i][0])}
+  else if(b.dataset.watch!=null)emit('watch',{i:+b.dataset.watch})
+  else if(b.dataset.rcam)emit('replaycam',{cam:b.dataset.rcam})
   else if(b.dataset.act){act(b.dataset.act)}
   else if(b.dataset.board){B_.kart=b.dataset.board;emit('board',{kart:B_.kart})}
 }
@@ -485,7 +497,7 @@ function onKey(e){
     else if(k==='r'||k==='R')act('restart');
     return}
   if(k==='Escape'||((k==='p'||k==='P')&&screen==='pause')){
-    const a={tracks:'title',settings:'back',pause:'resume',results:'title',board:'unboard'}[screen];if(screen==='camera'){root.querySelector('[data-do=back]')?.click();e.preventDefault()}else if(a){act(a);e.preventDefault()}return}
+    const a={tracks:'title',settings:'back',pause:'resume',results:'title',board:'unboard',replay:'unwatch'}[screen];if(screen==='camera'){root.querySelector('[data-do=back]')?.click();e.preventDefault()}else if(a){act(a);e.preventDefault()}return}
   if(!k.startsWith('Arrow')||screen==='camera')return;
   const sec=root.querySelector(`.screen[data-screen="${screen}"]`),f=document.activeElement,dir=k==='ArrowRight'||k==='ArrowDown'?1:-1,side=k==='ArrowLeft'||k==='ArrowRight';
   if(f?.matches?.('.sheet')&&!side)return;
@@ -529,7 +541,7 @@ function mount(el=document.body){
   boardOn(onBoard);bindTouch();layoutPads();
   return api;
 }
-const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,driver,setScene,board:setBoard,boardOn,boardNote,
+const api={name:`${NAME.name}: ${NAME.sub}`,mount,show,hud,on,off,setVideo,driver,setScene,replay,board:setBoard,boardOn,boardNote,
   setTilt(ok){tiltOk=!!ok;if(root){layoutPads();if(screen==='settings')drawSettings()}},
   get screen(){return screen},
   setPointMap(f){pt=f},

@@ -151,14 +151,14 @@ const K=(k=>{if(HONDA)honda(k);return k})(new Arcade(BIZ)),snd=new Sound(),// on
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
 snd.electric=true;snd.ML=HONDA?0:.7;const vc=HONDA?voice(snd,{track:'bm'}):null;Promise.all([fetch('raw/wall.json').then(q=>q.json()),fetch('raw/wall.mp3').then(q=>q.arrayBuffer())]).then(([w,b])=>snd.giveWall(b,w)).catch(()=>{});fetch('data/squeal.mp3').then(q=>q.arrayBuffer()).then(b=>snd.giveSqueal(b)).catch(()=>{});
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
-const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
+const TMIN=HONDA?19:22;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
   if(k===KEEP+'laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,real=0,why='',stuck=0,rough=0,bestLap=pget('bestSec',null);
 const START=N-74;opt.from='fly';
 // your own best lap, kept in this browser: time, distance from the centre, speed and heading at every metre
-const lapOf=k=>{const g=pget(k,null);return g&&g.k===1&&g.t?.length===N&&g.T>20?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null};
+const lapOf=k=>{const g=pget(k,null);return g&&g.k===1&&g.t?.length===N&&g.T>=TMIN?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null};
 const mine={get L(){return this._!==undefined?this._:this._=lapOf('mylap')},
   // the best lap set since the online leaderboard was last cleared: the only one it is ever sent (24 December 2026)
   get B(){return this.b_!==undefined?this.b_:this.b_=lapOf('blap2')},
@@ -353,7 +353,8 @@ function frame(now){
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
   {const m=me.position,low=m.y<1.3,un=low&&hl.inDeck(m.x,m.z);NT8.nearest(LAMPS,{x:m.x,y:m.y-(me.userData.hop||0),z:m.z,h:G.h},cam,h=>h.t==='strip'?low:!un)}tubeLight(dt,run);ringLight(dt);MP?.step(dt);/*HELMET*/if(HC){if(window.RAWBRIDGE.draw(mode))HC.draw(dt,run)}else/*END*/ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
   snd.scrape(lean,v,mode==='run'&&cnt<=0);
-  if(vc)vc.set(revs(K.U/K.P.circ*60*K.P.gear,K.thr,cnt>0),K.thr,0,v,rough,mode==='run',{kerb:0,slide:0,wall:0,ob:true});
+  const RP=window.RAWGAME?.lap?.play;if(vc)RP?vc.set(revs(RP.v/K.P.circ*60*K.P.gear,RP.thr,0),RP.thr,0,RP.v,.03,RP.kart==='honda',{kerb:0,slide:0,wall:0,ob:false}):vc.set(revs(K.U/K.P.circ*60*K.P.gear,K.thr,cnt>0),K.thr,0,v,rough,mode==='run',{kerb:0,slide:0,wall:0,ob:true});
+  if(RP)snd.set(RP.v/K.P.circ*60*K.P.gear,RP.thr,0,RP.v,.03,true,{st:0,slide:0,wall:0,brk:0,ob:false,pud:0,kerb:0});else
   snd.set(K.U/K.P.circ*60*K.P.gear,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{st:K.rev?0:Math.abs(K.want||0),slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,pud:K.surf.filter(s=>s==='pud').length/2,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);window.RAWBRIDGE.tick(dt);
 }
@@ -518,7 +519,7 @@ window.RAWGAME={track:HERE,start:g=>start(g),pause,resume,home,snd,tilt,pad,gp,f
   jump(s,f){clearTimeout(tm);hold(false);put(s-14);if(f)tm=setTimeout(()=>hold(true),900)}}}
 RAWGAME.board={get nick(){return nick},setNick(n){const was=nick;setNick(n);if(!was)for(const pre of['raw.bm3.','raw.bm3h.'])for(const k of['best','bestSec','mylap'])try{const v=localStorage.getItem(pre+k),q=pre+k+'@'+n.toLowerCase();if(v!=null&&localStorage.getItem(q)==null)localStorage.setItem(q,v)}catch(e){}},best(k){const L=(k||'hire')===(window.RAW_HONDA?'honda':'hire')?mine.L:null,t=L?Math.floor(L.T*1000+1e-6):0;if(!t)return null;
   const a=Math.round(Gt(D.sect[0]*N,L)*1000),b=Math.round(Gt(D.sect[1]*N,L)*1000);return{t,s:[a,b-a,t-b],lap:JSON.stringify([2,...['t','o','v','y'].map((k,j)=>{const q=[];for(let i=0;i<N;i+=4)q.push(Math.round(L[k][i]*[1000,100,10,100][j]));return q})])}}};
-RAWGAME.lap={set(g){MLAP=g},at(i,lead){clock=(MLAP||Gh).t[Math.round(i)%N]-lead},st:MST};
+RAWGAME.lap={set(g){MLAP=g},at(i,lead){clock=(MLAP||Gh).t[Math.round(i)%N]-lead},st:MST,get:()=>MLAP,seek(t){clock=t},now:()=>clock,idx:(t,g)=>gIdx(t,g),play:null,tv:TV};
 let MP=null;{let laps=0;const st=RAWGAME.start,bl=RAWBRIDGE.lap.bind(RAWBRIDGE);RAWGAME.start=g=>{laps=0;return st(g)};RAWBRIDGE.lap=q=>{laps++;return bl(q)};
  RAWGAME.mp={active:()=>(mode==='run'||mode==='pause')&&!auto?.demo&&!window.RAWCAM?.open&&(opt.mp??store.get('mp',true))!==false,
   getState:()=>{const go=mode==='run'&&cnt<=0&&!window.CLAY?.hold;return{x:me.position.x,y:-me.position.z,z:me.position.y,yaw:K.yaw,vx:go?K.vx:0,vy:go?K.vy:0,steer:K.steer,hint,lapT:lapOn?lapT:0,lapOn,lap:lapOn?laps+1:0,best:best??0}}};

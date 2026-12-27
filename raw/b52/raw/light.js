@@ -56,5 +56,5 @@ vec3 sky(vec3 d,float blur){float a=atan(d.x,d.z)*.15915494,b=fract(a),w=fwidth(
   .replace('for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x','{float z=1.;for(int i=0;i<4;i++){float h=i<1?.16:i<2?.34:i<3?.62:.92;vec2 e=P.xz+vec2(.644,.806)*h-kt.xy,k=vec2(e.x*kt.z+e.y*kt.w,-e.x*kt.w+e.y*kt.z);vec3 o=i<1?vec3(.33,.90,.62):i<2?vec3(.70,.24,.17):i<3?vec3(-.18,.17,.20):vec3(-.22,.06,.06);vec2 u=abs(k-vec2(o.x,0.))-o.yz;float r=length(max(u,0.))+min(max(u.x,u.y),0.);z=min(z,smoothstep(i<3?-.05:.05,i<1?.07:i<3?.10:.17,r));}a*=mix(.56,1.,z);}for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x');
 export const MOOD={
   grey:{glsl:CLAY,look:{key:.35,sat:1.12,lift:.55,shutter:.0100,ev:.45,}},
-  day:{glsl:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.50,ev:.10}},
-  blue:{glsl:BLUE,look:{night:1,ev:.10,pitch:-.50}}};
+  day:{glsl:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.475,ev:.10}},
+  blue:{glsl:BLUE,look:{night:1,ev:.10,pitch:-.475}}};

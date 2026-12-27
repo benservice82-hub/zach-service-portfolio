@@ -5,6 +5,7 @@ import {grow} from './scenery.js';
 import {kit,clay,coast} from './props.js';
 import {outside,shots} from './rig.js';
 import {MOOD} from './light.js';
+import {clayplan} from './clayplan.js';
 import {cockpit,COCKV,cockF,dashScreen} from './cockpit.js';
 import {alfano,revs} from './honda.js';
 const V3=THREE.Vector3,D='raw/tex/',clamp01=v=>v<0?0:v>1?1:v;
@@ -64,7 +65,7 @@ c*=vec3(1.17,1.13,1.34);
 #ifdef BANK
 // the face: matted bramble, bracken and dead stems with ivy in the hollows along the back straight, rough tussock further round; straw along the top
 {float st=1.-g.y,fc=smoothstep(.02,.10,st),up=smoothstep(.7,2.0,vP.y),wild=smoothstep(63.,50.,p.x+(m1.g-.5)*14.);vec3 q0=texture2D(nz,p*.37+.17).rgb,q1=texture2D(nz,p*.093+.6).rgb,q2=texture2D(nz,p*1.1+.4).rgb;
-vec3 bro=mix(vec3(.108,.086,.076),vec3(.180,.146,.112),smoothstep(.30,.70,q0.g)),grn=mix(vec3(.084,.094,.038),vec3(.128,.118,.058),q1.b),ivy=vec3(.030,.040,.017)*(.6+1.1*q2.r);float br=smoothstep(.24,.72,q1.g*.30+q0.b*.28+q2.r*.28+up*.14+wild*.10);
+vec3 bro=mix(vec3(.096,.076,.066),vec3(.158,.130,.102),smoothstep(.30,.70,q0.g)),grn=mix(vec3(.084,.094,.038),vec3(.128,.118,.058),q1.b),ivy=vec3(.030,.040,.017)*(.6+1.1*q2.r);float br=smoothstep(.24,.72,q1.g*.30+q0.b*.28+q2.r*.28+up*.14+wild*.10);
 vec3 h=mix(grn,bro,br*(.45+.45*wild));h=mix(h,ivy,smoothstep(.54,.70,q1.r*.40+q0.r*.35+q2.b*.25)*(.12+.70*wild)*(1.-up*.4));{float st1=texture2D(gb,p*2.3+.2).g*2.318,st2=texture2D(ga,mat2(.6,-.8,.8,.6)*p*1.37).g*2.318;h*=(.40+.70*tk)*mix(1.,(.35+.75*st1)*(.45+.65*st2),.85*n2+.15)*(.62+.76*q2.g);}float tp=smoothstep(1.9,2.35,vP.y)*(1.-fc);h=mix(h,mix(vec3(.225,.182,.128),grn,.35)*(.55+.6*tk),tp);
 c=mix(c,h,max(fc,tp));occ*=mix(1.,.55+.8*q0.g,fc);bk=(vec2(q0.r,q0.b)-.5)*1.1+(vec2(q2.g,q2.b)-.5)*.8;bk*=fc;}
 #endif
@@ -114,7 +115,7 @@ s1.g=smoothstep(.58,1.0,s1.g+(m2.g-.5)*.5);c*=1.-.66*s1.g;ro-=.24*s1.g;
 #if DRY
 ro+=.09-.05*fr;sl*=.82;
 #else
-{float nt=smoothstep(.44,.56,s1.b+e1*.10)*(1.-pl);c=mix(c,c*vec3(.60,.62,.66),nt);}
+{float nt=smoothstep(.44,.56,s1.b+e1*.10)*(1.-pl);c=mix(c,c*vec3(.72,.73,.76),nt);}
 #endif
 {vec2 q=p/vec2(17.,11.),i=floor(q),f=fract(q);float h=hsh(i),k=step(.72,fract(h*17.3))*step(.18,f.x)*step(f.x,.18+.5*h)*step(.25,f.y)*step(f.y,.25+.55*fract(h*5.7));c*=1.-.17*k;}
 {vec2 pt=smoothstep(vec2(.46),vec2(.56),s2.gb+e1*.10);float wr=.45+.55*smoothstep(.22,.48,mix(.5,nn.r,n2)*.7+m2.b*.4);c=mix(c,vec3(.56,.55,.52)*(.8+.3*m1.b),pt.x*wr*.92);c=mix(c,vec3(.74,.52,.12)*(.8+.3*m1.b),pt.y*wr*.88*float(1-DRY));}
@@ -129,14 +130,14 @@ vec3 A=texture2D(tb,p*1.7).rgb*2.318,na=texture2D(tbn,p*1.7).rgb;float fw=fwidth
 #if DRY
 float bp=1.36,id=floor(vU.y/bp),pt=mod(id,2.),jp=bp;vec3 red=vec3(.66,.080,.082),wh=vec3(.64,.65,.64);float pw=1.;
 #else
-float gd=max(step(p.x,-42.)*step(-64.,p.y)*step(p.y,-42.),step(-22.,p.x)*step(p.x,4.)*step(-10.,p.y)*step(p.y,3.));   // the two kerbs that still have their paint: the hairpin and the long left after it
-float bp=gd>.5?1.5:1.05,id=floor(vU.y/bp),z=hash1(vec2(floor(id/4.),7.)),pt=gd>.5?mod(id,2.):step(.70,z),jp=1.05;vec3 red=mix(vec3(.55,.265,.235),vec3(.58,.115,.110),gd),wh=vec3(.60,.585,.54);float pw=gd>.5?1.:pt>.5?1.:.25;
+float gd=vC.g,rq=vC.r;   // how much of its painted blocks a kerb still has, and how much old red: raw/clayplan.js
+float bp=.56,id=floor(vU.y/bp),z=hash1(vec2(floor(id/5.),7.)),pt=gd>.5?mod(id,2.):step(1.-rq,z),jp=.56;vec3 red=mix(vec3(.55,.265,.235),vec3(.58,.115,.110),gd),wh=vec3(.60,.585,.54);float pw=gd>.5?1.:pt>.5?1.:.25;
 #endif
 
 #if DRY
 float kw=.40;
 #else
-float kw=mix(.92,.55,gd);
+float kw=mix(.95,.72,gd);
 #endif
 float we=smoothstep(.44,.66,m2.b*.45+m2.g*.35+m1.b*.20+(na.r-.5)*.5*n2);vec3 bare=vec3(.40,.385,.35)*mix(vec3(1.),A,n2*.7);c=mix(mix(wh,red,pt)*(.86+.25*m2.g),bare,mix(1.,we*kw,pw));c*=.90+.2*hash1(vec2(id,3.));
 float jn=smoothstep(.93,.985,abs(fract(vU.y/jp)-.5)*2.);c*=1.-.6*jn*(1.-smoothstep(.08,.3,fw));c=mix(c,vec3(.045),smoothstep(.50,.75,texture2D(nz,vec2(vU.y*.05,vU.x*.8)).b)*.55);sl=(na.gb-.5)*.7*n1;c=mix(c,vec3(.10,.095,.085),smoothstep(.80,1.,abs(vU.x-.5)*2.+(m2.b-.5)*.5)*.6);occ=mix(1.,.6+.8*na.r,n1*.6);ro=.72;
@@ -145,13 +146,21 @@ vec3 A=texture2D(tb,p*1.3).rgb*2.318,na=texture2D(tbn,p*1.3).rgb;c=(DRY>0?vec3(.
 #if DRY
 c=mix(c,vec3(.320,.190,.165)*(.7+.6*m2.b),smoothstep(.46,.54,s2.b+(m2.b-.5)*.05)*(.5+.5*smoothstep(.36,.60,m2.g*.6+m1.r*.4)));
 #endif
+#if defined(HASVC) && RIB!=2 && DRY==0
+// a ragged outer edge, and what is left of the red
+if(vC.g<.30+(m2.b-.5)*1.1+(texture2D(nz,p*1.3).g-.5)*.5)discard;c*=vec3(1.06,.99,.90);c=mix(c,vec3(.43,.205,.175)*(.65+.7*m2.g)*mix(vec3(1.),A,n2*.5),smoothstep(-.05,.22,vC.r-(m2.g*.45+texture2D(nz,p*.63+.2).b*.55)));
+#endif
 #if RIB
 #if RIB==2
 {float rg=(m2.b-.5)*.55+(m1.g-.5)*.35+(texture2D(nz,p*.9).g-.5)*.22;if(vC.r<.26+rg*.6||(vC.g<.95&&vC.g<.45+rg*1.6))discard;float yy=vU.y+(m2.g-.5)*.030+vU.x*.03,fw=fwidth(yy),r=abs(fract(yy/.115)-.5)*2.,far=1.-smoothstep(.014,.042,fw);c=vec3(.44,.425,.385)*mix(vec3(1.),A,n2*.55)*(.74+.40*m1.b)*(.86+.24*m2.b);c*=mix(1.,.74+.40*smoothstep(.15,.75,r+(na.r-.5)*.7),far);
 float jn=smoothstep(.972,.992,abs(fract(vU.y/2.4)-.5)*2.);c*=1.-.45*jn;c=mix(c,vec3(.13,.125,.115),smoothstep(.55,.80,m1.g*.5+m2.r*.5)*.55);
 vec2 lf=p*7.,li=floor(lf);float lh=hsh(li);vec2 lq=fract(lf)-.5-(vec2(hsh(li+3.),hsh(li+7.))-.5)*.6;float la=lh*40.;lq=mat2(cos(la),sin(la),-sin(la),cos(la))*lq;c=mix(c,vec3(.035),step(.80,lh)*step(length(lq*vec2(1.,3.2)),.20)*n2*.85);}
 #else
-{float fw=fwidth(vU.y),j=smoothstep(.80,.96,abs(fract((vU.y+vU.x*.22)/.36)-.5)*2.);c*=1.-.65*j*(1.-smoothstep(.08,.3,fw));}
+#ifndef JP
+#define JP .36
+#endif
+{float fw=fwidth(vU.y),yj=vU.y+vU.x*.10+(m2.g-.5)*.05,j=smoothstep(1.-.055/JP,1.-.018/JP,abs(fract(yj/JP)-.5)*2.);c*=1.-.62*j*(1.-smoothstep(.10*JP+.02,.35*JP+.05,fw));c*=.88+.24*hash1(vec2(floor(yj/JP),3.));
+if(JP>.9){float k=smoothstep(.93,.98,abs(fract(vU.x/.95)-.5)*2.);c*=1.-.45*k*(1.-smoothstep(.05,.2,fw));}}
 #endif
 #endif
 sl=(na.gb-.5)*.7*n1;ro=.8;
@@ -197,6 +206,7 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
   if(mood!=='blue'){const q=await fetch(D+(sea?'sc':'cp')+'_o.json').then(r=>r.json()),o=await get((sea?'sc':'cp')+'_o.webp',2);o.wrapS=o.wrapT=THREE.ClampToEdgeWrapping;o.needsUpdate=true;G.aot=u(o);G.aox=u(new THREE.Vector4(q[0],-q[3],1/(q[1]-q[0]),1/(q[3]-q[2])))}
   const LAMPS=G.J;delete G.J;const TX={ta:u(ta),tan_:u(tan_),tb:u(tb),tbn:u(tbn),ga:u(ga),gan:u(gan),gb:u(gb),sa:u(sa),sb:u(sb),sx:u(sx)};
   // the wide apron of ribbed concrete outside the start line, as measured from the films (study/cp/TV.md 10): from the last grid boxes to the first corner
+  if(land&&mood==='grey'&&land.kerbUp)clayplan({scene,T,D:T.D,gz:land.gz,kerbs:land.kerbs,kerbUp:land.kerbUp});
   if(land&&mood==='grey'){scene.traverse(o=>{if(/^(wornstrip|g2_startribs)/.test(o.name||'')||/^(wornstrip|g2_startribs)/.test(o.parent?.name||''))o.visible=false;
       if(o.isMesh&&/^g2_pitout/.test((o.name||'')+(o.parent?.name||''))){const p=o.geometry.attributes.position,ix=o.geometry.index,w=new V3(),bad=new Set(),n=(ix?ix.count:p.count)/3;o.updateWorldMatrix(true,false);for(let i=0;i<n;i++){const k=[0,1,2].map(j=>ix?ix.getX(i*3+j):i*3+j);let x=0,z=0;for(const j of k){w.fromBufferAttribute(p,j).applyMatrix4(o.matrixWorld);x+=w.x/3;z+=w.z/3}if(x<19.5&&z>4&&z<54)k.forEach(j=>bad.add(j))}const iv=o.matrixWorld.clone().invert();for(const j of bad){w.fromBufferAttribute(p,j).applyMatrix4(o.matrixWorld);w.y-=30;w.applyMatrix4(iv);p.setXYZ(j,w.x,w.y,w.z)}p.needsUpdate=true}});
     const X=[[18.9,-1.5],[17.6,-9],[15.5,-15],[13.8,-23.5],[12.1,-30],[9.9,-34.2],[11.6,-40],[14.2,-46],[17.2,-50.5]],P=[],U=[],I=[],Q=[],n=64;let L=0,px,py;for(let i=0;i<=n;i++){const s=770+i*(63/n),q=T.pos(s,-(T.at(T.D.r,s)+.05));let b=1e9,c=q;for(let k=1;k<X.length;k++){const[a0,b0]=X[k-1],[a1,b1]=X[k],nx=T.at(T.nx,s),ny=T.at(T.ny,s),dx=a1-a0,dy=b1-b0,den=dx*ny-dy*nx;if(Math.abs(den)<1e-6)continue;const u=((q.x-a0)*ny-(q.y-b0)*nx)/den;if(u<0||u>1)continue;const x=a0+dx*u,y=b0+dy*u,d=(q.x-x)*nx+(q.y-y)*ny;if(d>.05&&d<b){b=d;c={x,y}}}
@@ -211,9 +221,9 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial());m.name='g0grass_bank';scene.add(m);
     const o=scene.getObjectByName('g0grass'),q=o.geometry.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=-q.getZ(i);if(x<X0+2||x>X1-2||y<Y0+2||y>Y1-2||gz(x,y)<.2)continue;let lo=9;for(let k=0;k<8;k++)lo=Math.min(lo,gz(x+3*Math.cos(k*.785),y+3*Math.sin(k*.785)));if(lo>.2)q.setY(i,q.getY(i)-.9)}q.needsUpdate=true}
   const kindOf=n=>/^g0_?grass|^g\d_?grass|^outfield|^scrub/.test(n)?0:/verge/.test(n)?6:/wornstrip|dirt|sand|earth/.test(n)?9:/rubber/.test(n)?8:/g3_track|runL|pitout|runoff|tarmac$/.test(n)?1:/_old|seam/.test(n)?2:/grid|arrow|white|g5_block/.test(n)?3:/kerb/.test(n)?4:/estrip|startribs|concrete|slab|pave|strip/.test(n)?5:-1;
-  const cache=new Map(),swap=o=>{const m=o.material;if(!m||Array.isArray(m)||m.isShaderMaterial||m.userData.raw)return;const g=o.geometry.attributes,n=o.name||o.parent?.name||'',k=kindOf(n),key=[m.uuid,k,!!g.uv,!!(g.color&&m.vertexColors),n.slice(0,6)].join();if(!cache.has(key)){
+  const cache=new Map(),swap=o=>{const m=o.material;if(!m||Array.isArray(m)||m.isShaderMaterial||m.userData.raw)return;const g=o.geometry.attributes,n=o.name||o.parent?.name||'',k=kindOf(n),key=[m.uuid,k,!!g.uv,!!(g.color&&m.vertexColors),/^(g2_slab|kerb_p)/.test(n)?n:n.slice(0,6)].join();if(!cache.has(key)){
       const defs={};if(g.uv)defs.HASUV=1;if(g.color&&m.vertexColors)defs.HASVC=1;const un={...G,...TX,col:u(m.color?m.color.clone():new THREE.Color(1,1,1)),map:u(m.map||null),hasMap:u(m.map&&g.uv&&k<0?1:0)};let f=SF(SKYG);
-      if(k>=0){f=GF(SKYG);defs.KSH=1;defs.KIND=k;defs.RIB=/_apron/.test(n)?2:/startrib/.test(n)?1:0;defs.PMAP='0.';const pr={0:0,6:.02,9:.03,5:.05,2:.06,1:.08,8:.10,4:.12,3:.14}[k];defs.DRY=sea?1:0;if(/_bank$/.test(n))defs.BANK=1;defs.PULL=(pr+(/_apron/.test(n)?.038:/_bank$/.test(n)?.012:0)+.001).toFixed(3)}
+      if(k>=0){f=GF(SKYG);defs.KSH=1;defs.KIND=k;defs.RIB=/_apron/.test(n)?2:/startrib|slab_j\d/.test(n)?1:0;const jp=/slab_j(\d+)/.exec(n);if(jp)defs.JP=(jp[1]/100).toFixed(2);defs.PMAP='0.';const pr={0:0,6:.02,9:.03,5:.05,2:.06,1:.08,8:.10,4:.12,3:.14}[k];defs.DRY=sea?1:0;if(/_bank$/.test(n))defs.BANK=1;defs.PULL=(pr+(/_apron/.test(n)?.038:/_bank$/.test(n)?.012:0)+.001).toFixed(3)}
       else{defs.KIND=/hedge|outland|tree|bush|woods|windbreak/.test(n)?1:/tyre/.test(n)?2:0;defs.CUT=m.transparent||m.alphaTest>0?1:0;if(defs.CUT&&!m.map)defs.CUT=0;defs.HGT='fract(1.)+.6'}
       const s=new THREE.ShaderMaterial({vertexShader:GV,fragmentShader:f,uniforms:un,defines:defs,side:THREE.DoubleSide});s.color=un.col.value;if(defs.HASVC)s.vertexColors=true;s.userData.raw=1;cache.set(key,s)}o.material=cache.get(key);o.castShadow=o.receiveShadow=false};
   const inMe=o=>{for(let q=o;q;q=q.parent)if(q===me)return true;return false};
@@ -228,7 +238,6 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
     if(mood==='grey'){const L=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&/^(b_|r_|x_|t_|ad_|lamp_)/.test(o.name||o.parent?.name||''))L.push(o)});L.forEach(o=>o.removeFromParent())}
     (sea?coast:clay)(B,{...land,T});B.build();const s0=extra?.step;extra={...extra,step(c){B.step(c);s0?.(c)}};Object.assign(THIS,{kit:B})}
   // the first kerb is 14 m nearer the line than the map had it (study/cp/ON.md and TV.md)
-  if(land&&mood==='grey')scene.traverse(o=>{if(!o.isMesh||!/^kerb/.test(o.name||o.parent?.name||''))return;const p=o.geometry.attributes.position,w=new V3();o.updateWorldMatrix(true,false);const iv=o.matrixWorld.clone().invert();for(let i=0;i<p.count;i++){w.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(w.x<14||w.x>46||w.z<38||w.z>78)continue;const f=T.find(w.x,-w.z);if(f.off<0||f.i<23||f.i>55)continue;const n=f.i-14/T.ds,q=T.pos(n,f.off-T.at(T.D.l,f.i)+T.at(T.D.l,n));w.y+=land.gz(q.x,q.y)-land.gz(w.x,-w.z);w.x=q.x;w.z=-q.y;w.applyMatrix4(iv);p.setXYZ(i,w.x,w.y,w.z)}p.needsUpdate=true;o.geometry.computeBoundingSphere()});
   // two things the films put right: no arrow before the pit road, and the yellow lines begin where the start straight does
   if(land&&mood==='grey')scene.traverse(o=>{const n=o.name||'';if(/arrow/.test(n)||/^g6_arrow/.test(o.parent?.name||'')){o.visible=false;return}if(o.isMesh&&/^g6_(yel[LR]|gridmid)/.test(n+(o.parent?.name||''))){const p=o.geometry.attributes.position,w=new V3();o.updateWorldMatrix(true,false);const iv=o.matrixWorld.clone().invert();for(let i=0;i<p.count;i++){w.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const f=T.find(w.x,-w.z);if(f.i>640&&f.i<728){w.y-=30;w.applyMatrix4(iv);p.setXYZ(i,w.x,w.y,w.z)}}p.needsUpdate=true}});
   if(land&&mood==='grey'){const S=[],v=new V3(),A=[];scene.traverse(o=>{if(/^hedge/.test(o.name)&&o.isMesh)A.push(o)});for(const o of A){const q=o.geometry.attributes.position,ix=o.geometry.index,n=(ix?ix.count:q.count)/3;o.updateWorldMatrix(true,false);let s=3;const rr=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){const p=[0,1,2].map(k=>new V3().fromBufferAttribute(q,ix?ix.getX(i*3+k):i*3+k).applyMatrix4(o.matrixWorld)),ar=p[1].clone().sub(p[0]).cross(v.copy(p[2]).sub(p[0])).length()/2;let c=ar*.42+rr();while(c-->=1){let a=rr(),b=rr();if(a+b>1){a=1-a;b=1-b}v.copy(p[0]).addScaledVector(p[1].clone().sub(p[0]),a).addScaledVector(p[2].clone().sub(p[0]),b);if(S.length<1700)S.push([v.x,-v.z,2.3,'h'])}}}land={...land,scrub:(land.scrub||[]).concat(S)}}

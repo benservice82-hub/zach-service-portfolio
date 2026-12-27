@@ -47,27 +47,27 @@ const json=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()}).then(x
 const glb=b=>{if(b instanceof ArrayBuffer)return new GLTFLoader().parseAsync(b,'').then(x=>(step(),x.scene));const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new GLTFLoader().parseAsync(u.buffer,'').then(x=>(step(),x.scene))};
 let D,SC,world,kartSrc;
 // a computer also gets a smoother kart; phones never download it
-try{let m,hj,hd;[D,SC,m,hj,hd]=await Promise.all([json('data/track.json'),json('data/scene.json'),Promise.all([json('data/stub-cp.json'),bytes('raw/models/clayland.glb')]).then(([a,b])=>({kart:a.kart,clay:b})),json('data/height.json'),true?null:fetch('data/kart-hd.json').then(q=>q.ok?q.json():null).catch(()=>null)]);if(hd)m.kart=hd.kart;SC.kerbs=SC.kerbs.map(k=>k[0]===26&&k[2]==='L'?[12,38,'L']:k);land(hj);[world,kartSrc]=await Promise.all([glb(m.clay),glb(m.kart)])}
+try{let m,hj,hd;[D,SC,m,hj,hd]=await Promise.all([json('data/track.json'),json('data/scene.json'),Promise.all([json('data/stub-cp.json'),bytes('raw/models/clayland.glb')]).then(([a,b])=>({kart:a.kart,clay:b})),json('data/height.json'),true?null:fetch('data/kart-hd.json').then(q=>q.ok?q.json():null).catch(()=>null)]);if(hd)m.kart=hd.kart;SC.kerbs=[[17,29,'L',.80,.55,0],[37,55,'R',.62,.35,0],[83,110,'R',.74,.12,0],[112,142,'R',.74,.42,0],[143,170,'L',.76,.5,1],[171,183,'R',.80,.04,0],[186,207,'L',.78,.05,0],[211,264,'R',.92,.16,0],[264.5,297,'R',.42,.5,1],[345,386,'R',.50,.45,0],[445,472,'L',.80,.35,0],[480,497,'L',.42,.05,0],[541,567,'R',.85,.10,0],[620,658,'R',.60,.14,0]];for(let i=588;i<=653;i++)SC.run.L[i]=Math.max(SC.run.L[i],Math.min(1.4,(i-587)*.2));land(hj);[world,kartSrc]=await Promise.all([glb(m.clay),glb(m.kart)])}
 catch(e){$('lmsg').textContent='The track didn’t load. Check your connection and refresh.';throw e}
 if(WET){const w=await json(WETLINE).catch(()=>null);D.dry=[D.line,D.lineV];if(w)Object.assign(D,w)}
 const T=new Track(D),N=D.n,Gh=D.ghost;   // the line round the lap: it places a rolling start and drives the kart behind the menu
 
 // ---------- what is under a wheel ----------
 const kerbW={L:new Float32Array(N),R:new Float32Array(N)};
-for(const[a,b,s]of SC.kerbs)for(let i=a;i<=b;i++)kerbW[s][(i+N)%N]=.76;
+for(const[a,b,s,w=.76]of SC.kerbs)for(let i=Math.ceil(a);i<=b;i++)kerbW[s][(i+N)%N]=w;
 // ribbed concrete edging on the outside of Billy's Blind, the hairpin and the Horseshoe
-for(const[a,b,s,w]of[[88,152,'L',.84],[326,380,'L',1.1],[426,524,'R',.66]])for(let i=a;i<=b;i++)kerbW[s][i]=Math.max(kerbW[s][i],w);
+for(const[a,b,s,w]of[[88,120,'L',1.5],[343,381,'L',1.45]])for(let i=a;i<=b;i++)kerbW[s][i]=Math.max(kerbW[s][i],w);
 // how high each kerb stands, and its shape from the track side to the drop behind. Tallest at Billy's, the Esses and the Horseshoe
 const kerbH={L:new Float32Array(N),R:new Float32Array(N)},KP=[[0,.10],[.20,.55],[.55,1],[.90,.96],[1,.62],[1.03,0]];
-for(const[a,b,s]of SC.kerbs){const h=[80,112,167,194,443,479].includes(a)?.095:.065;for(let i=a;i<=b;i++)kerbH[s][(i+N)%N]=h*clamp(Math.min((i-a)/4,(b-i)/4),0,1)}
+for(const[a,b,s]of SC.kerbs){const h=[83,112,171,186,445,480].includes(a)?.095:.065;for(let i=Math.ceil(a);i<=b;i++)kerbH[s][(i+N)%N]=h*clamp(Math.min((i-a)/4,(b-i)/4),0,1)}
 // the big rounded kerb out of the Esses: full height past the blue container, then it dies away into the slab
-const loaf=i=>i<207||i>264?0:i<250?1:(264-i)/14;
+const loaf=i=>i<211||i>264?0:i<250?1:(264-i)/14;
 const kerbUp=(s,i,e)=>{if(s==='R'&&loaf(i))return e<.05||e>.95?0:.112*loaf(i)*Math.min(1,(e-.05)/.2,(.95-e)/.15);const h=kerbH[s][i];if(!h||e<.06)return 0;const u=(e-.06)/.72;if(u>1.03)return 0;let k=1;while(KP[k][0]<u)k++;const a=KP[k-1],b=KP[k];return h*(a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]))};
 const kerbAt=(x,y,h0)=>{const f=T.find(x,y,h0),i=((Math.round(f.i)%N)+N)%N,L=f.off>0;return kerbUp(L?'L':'R',i,Math.abs(f.off)-(L?D.l[i]:D.r[i]))};
 // the three concrete run-offs (after the Esses, the hairpin and Top Bend) count as track: no lap is lost for using them
 const run=SC.run,allow={L:[],R:[]};for(const s of['L','R'])for(let i=0;i<N;i++){let m=0;for(let k=-4;k<=4;k++)m=Math.max(m,run[s][(i+k+N)%N]);allow[s].push(m)}
 // the way in to Billy's, and the Esses after it: everybody hooks these kerbs, so the grass behind them is worn away to hard, muddy ground. Two wheels over there is the line, not an offence
-const worn={L:new Float32Array(N),R:new Float32Array(N)};for(const[s,a,b]of[['R',77,111],['R',165,195],['L',192,224]])for(let i=a;i<=b;i++){const u=(i-a)/(b-a);worn[s][i]=kerbW[s][i]+1.0*Math.sin(Math.PI*u)**.8;if(u>.06&&u<.94)allow[s][i]=Math.max(allow[s][i],.60)}
+const worn={L:new Float32Array(N),R:new Float32Array(N)};for(const[s,a,b]of[['R',80,113],['R',168,187],['L',183,211]])for(let i=a;i<=b;i++){const u=(i-a)/(b-a);worn[s][i]=kerbW[s][i]+1.0*Math.sin(Math.PI*u)**.8;if(u>.06&&u<.94)allow[s][i]=Math.max(allow[s][i],.60)}
 const inPoly=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
 let hint=0;
 for(const P of SC.hard||[]){let a=9e9,b=9e9,c=-9e9,d=-9e9;for(const[x,y]of P){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}P.bb=[a,b,c,d]}const onHard=(x,y)=>(SC.hard||[]).some(P=>x>P.bb[0]&&x<P.bb[2]&&y>P.bb[1]&&y<P.bb[3]&&inPoly(P,x,y));
@@ -312,7 +312,7 @@ const TMIN=36.5;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(K
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,real=0,why='',stuck=0,rough=0,bestLap=pget('bestSec',null);
-const START=N-150,BOX=(()=>{const q=N-(3+3*4.3+1.12)/(D.len/N),p=T.pos(q,-1.95);return{x:p.x,y:p.y,h:T.heading(q)}})();let boxed=false;
+const START=N-150,BOX=(()=>{const q=781.6-1.12/(D.len/N),p=T.pos(q,-1.92);return{x:p.x,y:p.y,h:T.heading(q)}})();let boxed=false;
 const LR=[],LG=[];{const mat=()=>{const m=new THREE.ShaderMaterial({vertexShader:'varying vec3 p;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'precision highp float;uniform vec3 col;varying vec3 p;void main(){float L=max(col.r,max(col.g,col.b));if(L<.2)discard;gl_FragColor=vec4(col*(.6+9.*smoothstep(.15,.6,L))+vec3(.25)*smoothstep(.15,.6,L),length(cameraPosition-p)/64.);}',uniforms:{col:{value:new THREE.Color('#000000')}},side:THREE.DoubleSide});m.color=m.uniforms.col.value;m.userData.raw=1;return m},g=new THREE.CircleGeometry(.112,20),x0=27.3,y0=-23.2,a=Math.PI-.10,c=Math.cos(a),s=Math.sin(a);
  for(const[L,h]of[[LR,3.53],[LG,3.18]])for(const u of[6.80,7.28,7.76]){const m=mat(),o=new THREE.Mesh(g,m);o.name='startlamp';o.userData.keep=1;o.position.set(x0+c*u+s*.352,gz(x0,y0)-.115+h,-(y0+s*u-c*.352));o.rotation.y=a;scene.add(o);L.push(m)}}
 const lampSet=k=>{LR.forEach((m,i)=>m.color.set(i<k?'#ff2a1c':'#000000'));LG.forEach(m=>m.color.set(k<0?'#12f0a0':'#000000'))};
@@ -671,7 +671,7 @@ if(touch)tilt.probe().then(q=>{if(q==='no'&&!tilt.on){noTilt=true;sets()}});
 world.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false});scene.traverse(o=>{if(o.isInstancedMesh){o.updateMatrix();o.matrixAutoUpdate=false}});scene.updateMatrixWorld(true);
 {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});try{R.compile(scene,cam,RT);R.compile(inkS,inkC)}catch(e){}hid.forEach(o=>o.visible=false)}
 if(0){const t0=performance.now();try{air=openAir();size()}catch(e){console.error('aerial',e);air=null}openAir.ms=performance.now()-t0}
-HC=window.CLAY_HC=await (await import('../raw/outdoor.js')).make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,kart:'zip',dash:()=>({live:mode==='run',U:K.U,thr:K.thr,wait:cnt>0,mph:Math.hypot(K.vx,K.vy)*2.23694,delta:lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null,on:lapOn,t:lapT,valid,last}),land:{kit:['clay1','clay2'],SC,DD:D,trees:SC.trees,walls:['billys','hairpin','north','east','paddockfence','westfence'].map(k=>SC.barriers[k]),gz,grassAt,banks:Object.values(SC.barriers),scrub:(()=>{const L=[];let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<30000&&L.length<1100;i++){const x=-120+r()*240,y=-170+r()*340;const f=T.find(x,y),j=((Math.round(f.i)%D.n)+D.n)%D.n,q=T.pos(j,0),e=Math.abs(f.off)-(f.off>0?D.l:D.r)[j];if(e<9||e>70)continue;const up=gz(x,y)-gz(q.x,q.y);if(up<.9)continue;L.push([x,y,1.0+.7*r()])}return L})()}});size();
+HC=window.CLAY_HC=await (await import('../raw/outdoor.js')).make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,kart:'zip',dash:()=>({live:mode==='run',U:K.U,thr:K.thr,wait:cnt>0,mph:Math.hypot(K.vx,K.vy)*2.23694,delta:lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null,on:lapOn,t:lapT,valid,last}),land:{kit:['clay1','clay2'],kerbs:SC.kerbs,kerbUp,SC,DD:D,trees:SC.trees,walls:['billys','hairpin','north','east','paddockfence','westfence'].map(k=>SC.barriers[k]),gz,grassAt,banks:Object.values(SC.barriers),scrub:(()=>{const L=[];let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<30000&&L.length<1100;i++){const x=-120+r()*240,y=-170+r()*340;const f=T.find(x,y),j=((Math.round(f.i)%D.n)+D.n)%D.n,q=T.pos(j,0),e=Math.abs(f.off)-(f.off>0?D.l:D.r)[j];if(e<9||e>70)continue;const up=gz(x,y)-gz(q.x,q.y);if(up<.9)continue;L.push([x,y,1.0+.7*r()])}return L})()}});size();
 window.RAWGAME={track:HERE,start:g=>start(g),pause,resume,home,snd,tilt,pad,gp,full,release:()=>release(R),
  set(k,v){opt[k]=v;store.set(k,v);if(k==='sound')snd.on=v;if(k==='gfx')gfx();if(k==='ctl'||k==='pedal')layout()},
  get state(){return{mode,cnt,lapOn,lapT,valid,best,last,msg:MSG,mph:Math.hypot(K.vx,K.vy)*2.23694,delta:lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null}}};window.RAWBRIDGE.attach(window.RAWGAME);

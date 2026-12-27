@@ -131,8 +131,9 @@ const markup=()=>`
 <section class="screen" data-screen="camera" aria-label="Camera settings" hidden></section>
 
 <section class="screen" data-screen="replay" aria-labelledby="rp-name" hidden>
-  <header>${btn('unwatch','Back','back')}<h2 id="rp-name"><span class="rp-place"></span> <span class="rp-who"></span></h2><b class="rp-time"></b></header>
-  <div class="rp-bar"><b class="rp-clock">0.000</b><span class="rp-mph">0 mph</span><div class="seg" role="radiogroup" aria-label="Camera"><button type="button" role="radio" data-rcam="side">Trackside</button><button type="button" role="radio" data-rcam="behind">Behind</button></div>${btn('nextlap','Next lap')}</div>
+  <div class="rp-strap"><b>KARTEL</b><h2 id="rp-name"><span class="rp-place"></span> <span class="rp-who"></span></h2><small class="rp-kart"></small></div>
+  <div class="rp-tower"><p class="rp-chip"><b class="rp-clock">0.000</b><span class="rp-mph">0 mph</span></p><ol class="rp-rows"></ol></div>
+  <div class="rp-bar">${btn('unwatch','Back')}<div class="seg" role="radiogroup" aria-label="Camera"><button type="button" role="radio" data-rcam="side">Trackside</button><button type="button" role="radio" data-rcam="behind">Behind</button></div>${btn('nextlap','Next lap')}</div>
 </section>
 
 <div class="hud" hidden>
@@ -233,7 +234,11 @@ function setBoard(o){Object.assign(B_,{bad:false},o);if(root&&screen==='board')d
 function boardOn(v){onBoard=v;if(root)for(const e of root.querySelectorAll('.onboard'))e.hidden=!v}
 function boardNote(pos,all){if(screen==='race')say(`Leaderboard: ${nth(pos)} of ${all}`);const e=$('.r-board');if(e){e.textContent=`Leaderboard: ${nth(pos)} of ${all}`;e.hidden=false}}
 /* watching a lap (raw/replay.js fills it in, a few numbers every frame) */
-let rpof=1;function replay(v){if(!root)return;if('place'in v){$('.rp-place').textContent=nth(v.place);$('.rp-who').textContent=v.name;$('.rp-time').textContent=fmt(v.time)}if('of'in v){rpof=v.of;$('[data-act=nextlap]').hidden=v.of<2}
+let rpof=1,ctlT=0;
+// the buttons get out of the way of the picture, and come back at a touch
+function controls(){root.classList.add('ctl');clearTimeout(ctlT);ctlT=setTimeout(()=>root.classList.remove('ctl'),3600)}
+function replay(v){if(!root)return;if('place'in v){$('.rp-place').textContent=nth(v.place);$('.rp-who').textContent=v.name;$('.rp-kart').textContent=`${v.kart==='honda'?'Zach’s Honda':'TeamSport kart'}, TeamSport Bournemouth`;
+    $('.rp-rows').innerHTML=(v.rows||[]).map((r,i)=>`<li class="${i+1===v.place?'on':''}"><i>${i+1}</i><span>${esc(r.n)}</span><em>${i?'+'+((r.t-v.rows[0].t)/1000).toFixed(3):fmt(r.t/1000)}</em></li>`).join('');controls()}if('of'in v){rpof=v.of;$('[data-act=nextlap]').hidden=v.of<2}
   if('cam'in v)for(const b of root.querySelectorAll('[data-rcam]')){const on=b.dataset.rcam===v.cam;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1}if('clock'in v){put('rc','.rp-clock',fmt(v.clock));put('rm','.rp-mph',Math.round(v.mph)+' mph')}}
 const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function drawBoard(){const s=root.querySelector('[data-screen=board]'),q=c=>s.querySelector(c),r=B_.rows||[],lead=r[0]?.t;
@@ -532,6 +537,7 @@ function mount(el=document.body){
   addEventListener('pointerdown',()=>root.classList.remove('kb'),{capture:true});
   root.dataset.track=opt.track;
   addEventListener('pointerup',()=>music.unlock(),{capture:true});
+  root.addEventListener('pointerdown',()=>{if(screen==='replay')controls()});root.addEventListener('pointermove',e=>{if(screen==='replay'&&e.pointerType==='mouse')controls()});root.addEventListener('focusin',()=>{if(screen==='replay')controls()});
   addEventListener('blur',releaseAll);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(screen==='race')act('pause')}footage();music.follow()});
   for(const k of['selectstart','contextmenu'])root.addEventListener(k,e=>{if(!e.target.matches?.('input'))e.preventDefault()});

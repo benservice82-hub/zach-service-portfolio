@@ -241,12 +241,19 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui [data-screen=board] aside .hero dd{font-size:clamp(28px,3.4cqw,58px)}
 #raw-ui [data-screen=board] td:last-child{width:1%;padding-top:0;padding-bottom:0;text-align:right}
 #raw-ui .watch{margin:3px 0;min-height:38px;padding:0 14px;font:600 clamp(14px,1.2cqw,18px)/1 var(--label);background:rgba(233,234,229,.14)}
-/* watching a lap: the picture has the screen, with the name along the top and the clock along the bottom */
-#raw-ui [data-screen=replay]{display:flex;flex-direction:column;justify-content:space-between;padding-top:var(--st);pointer-events:none}
-#raw-ui [data-screen=replay][hidden]{display:none}#raw-ui [data-screen=replay] button{pointer-events:auto}
-#raw-ui [data-screen=replay] header{text-shadow:0 1px 8px rgba(0,0,0,.9)}#raw-ui .rp-place{color:var(--grey);font-weight:500}#raw-ui .rp-time{margin-left:auto;font:700 clamp(20px,2.2cqw,34px)/1 var(--display);font-variant-numeric:tabular-nums}
-#raw-ui .rp-bar{display:flex;align-items:center;gap:clamp(10px,1.6cqw,24px)}#raw-ui .rp-clock,#raw-ui .rp-mph{font:700 clamp(20px,2.2cqw,34px)/1 var(--display);font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(0,0,0,.9);white-space:nowrap}#raw-ui .rp-clock{min-width:3.6em}#raw-ui .rp-mph{min-width:4em;color:var(--grey);font-size:clamp(15px,1.4cqw,22px)}
-#raw-ui .rp-bar .seg{margin-left:auto;min-width:min(260px,36%);background:rgba(14,16,18,.55)}#raw-ui .rp-bar .btn{min-height:44px;background:rgba(14,16,18,.55);padding:0 18px;width:auto}
+/* watching a lap, as it would be on television: a strap in the corner, the clock and the order down the left, and the buttons only when the screen is touched */
+#raw-ui [data-screen=replay]{padding:0}#raw-ui [data-screen=replay][hidden]{display:none}
+#raw-ui .rp-strap{position:absolute;left:var(--sl);top:var(--st);display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:center;text-shadow:0 1px 5px rgba(0,0,0,.9)}
+#raw-ui [data-screen=replay]::before{content:"";position:absolute;left:0;top:0;width:60%;height:34%;background:radial-gradient(100% 100% at 0 0,rgba(6,8,10,.62),transparent 72%);pointer-events:none}
+#raw-ui .rp-strap b{grid-row:1/3;align-self:stretch;display:grid;place-items:center;padding-right:12px;border-right:2px solid var(--chalk);font:800 clamp(17px,2cqw,28px)/1 var(--display);letter-spacing:.06em}
+#raw-ui .rp-strap h2{margin:0;font:700 clamp(16px,1.7cqw,24px)/1.1 var(--label)}#raw-ui .rp-place{color:var(--grey)}#raw-ui .rp-strap small{font:600 clamp(12px,1.15cqw,16px)/1.2 var(--label);color:var(--grey)}
+#raw-ui .rp-tower{position:absolute;left:var(--sl);bottom:var(--sb);width:clamp(176px,22cqw,290px);font:600 clamp(13px,1.35cqw,18px)/1 var(--label);font-variant-numeric:tabular-nums}
+#raw-ui .rp-chip{display:inline-flex;align-items:baseline;gap:9px;margin:0 0 3px;padding:5px 10px 4px;background:#2f9a4b;color:#fff}#raw-ui .rp-chip b{min-width:3.1em;font:700 clamp(16px,1.7cqw,23px)/1 var(--label)}#raw-ui .rp-chip span{min-width:3.4em;opacity:.85}
+#raw-ui .rp-rows{list-style:none;margin:0;padding:0}#raw-ui .rp-rows li{display:grid;grid-template-columns:1.7em minmax(0,1fr) auto;align-items:center;gap:6px;height:clamp(20px,2.3cqw,30px);padding-right:8px;margin-top:1px;background:rgba(24,32,31,.66);color:#dfe4e2}
+#raw-ui .rp-rows i{align-self:stretch;display:grid;place-items:center;font-style:normal;background:rgba(233,234,229,.16)}#raw-ui .rp-rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#raw-ui .rp-rows em{font-style:normal;color:#b9c1be}
+#raw-ui .rp-rows .on{background:rgba(233,234,229,.92);color:#14171a}#raw-ui .rp-rows .on i{background:#14171a;color:#fff}#raw-ui .rp-rows .on em{color:#14171a}
+#raw-ui .rp-bar{position:absolute;right:var(--sr);bottom:var(--sb);display:flex;align-items:stretch;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s}#raw-ui.ctl .rp-bar,#raw-ui.kb .rp-bar:focus-within{opacity:1;pointer-events:auto}
+#raw-ui .rp-bar .seg{min-width:clamp(180px,24cqw,280px);background:rgba(14,16,18,.62)}#raw-ui .rp-bar .btn{min-height:44px;width:auto;padding:0 16px;background:rgba(14,16,18,.62)}
 #raw-ui .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #raw-ui .onboard{display:contents}#raw-ui .onboard[hidden]{display:none}
 #raw-ui .r-board{margin-left:auto;font:600 clamp(16px,1.4cqw,22px)/1 var(--label);color:var(--chalk)}

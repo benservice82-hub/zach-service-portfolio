@@ -32,7 +32,7 @@ export async function homeBoard({U,G,kart=()=>'hire',cfg,touch=false}){
   let P=null,on=-1,busy=false,cam='side';const laps={};
   U.on('watch',async({i,next})=>{if(busy)return;const n=Math.min(3,list.length);if(next)i=(on+1)%n;const x=list[i],k=view;if(!x)return;busy=true;G.snd.start();if(!next)show({fetching:i});
     try{if(!P){const m=await import('./replay.js');P=m.player({U,G,touch})}const b=board(k),q=k+x.k+x.t;let rec=laps[q];if(!rec){rec=await b.lap(x.k);laps[q]=rec}
-      if(U.screen!=='board'&&U.screen!=='replay')return;await P.start({kart:k,place:i+1,name:x.n,ms:x.t,lap:rec,cam,of:n});on=i;show({fetching:null,msg:''});if(U.screen!=='replay')U.show('replay')}
+      if(U.screen!=='board'&&U.screen!=='replay')return;await P.start({kart:k,place:i+1,name:x.n,ms:x.t,lap:rec,cam,of:n,rows:list.slice(0,6).map(r=>({n:r.n,t:r.t}))});on=i;show({fetching:null,msg:''});if(U.screen!=='replay')U.show('replay')}
     catch(e){console.warn('replay',e);P?.stop();if(U.screen==='replay')U.show('board');show({fetching:null,msg:e.message==='recording'?'That lap’s recording can’t be played.':'Couldn’t fetch that lap. Check your connection.',bad:true})}finally{busy=false}});
   U.on('replaycam',({cam:c})=>{cam=c;P?.cam(c)});
   U.on('screen',({name})=>{if(name!=='replay')P?.stop()});

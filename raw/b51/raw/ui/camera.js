@@ -4,15 +4,16 @@
 'use strict';
 const TABS=[['Lens',['vig','fringe','centre','soft','tilt','high','view','lens','glare','smudge']],['Motion',['blur','edgeblur','shake','neck','turn','wobble']],['Picture',['ev','auto','punch','sat','warm','grain','gsize','noise','sharp','crush']],['Floor',['polish','relief']]];
 const SAY={high:'All the way down sits it just over the steering wheel',tilt:'With the camera low, turn this up to look along the track',centre:'How much of the middle stays perfectly sharp',soft:'How soft it goes by the edge',fringe:'Colours pulling apart towards the edge',vig:'Darker corners',edgeblur:'More blur at the sides than in the middle',auto:'How far the camera brightens dark places',relief:'How rough the floor looks where light catches it'};
-const SPOTS=(()=>{try{return JSON.parse(localStorage.getItem('raw.clay.track'))==='sc'}catch(e){return false}})()?[40,180,300,430,560,640,760].map((s,i)=>['Spot '+(i+1),s]):[['Main straight',12],['Turn 2',66],['Under the deck',222],['Up the ramp',296],['Upper deck',448],['Blue corner',596],['Last bend',690]];
-const KEY='raw.cam',clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const SPOTS=(()=>{try{return JSON.parse(localStorage.getItem('raw.clay.track'))!=='bm'}catch(e){return true}})()?[40,180,300,430,560,640,760].map((s,i)=>['Spot '+(i+1),s]):[['Main straight',12],['Turn 2',66],['Under the deck',222],['Up the ramp',296],['Upper deck',448],['Blue corner',596],['Last bend',690]];
+const HERE=(()=>{const g=(k,d)=>{try{return JSON.parse(localStorage.getItem('raw.clay.'+k)??'null')??d}catch(e){return d}},t=g('track','cp');return t==='bm'?'':t==='sc'?(g('time.sc','night')==='day'?'.sc.day':'.sc.night'):'.cp'})();   // each circuit's camera is kept apart: moving one never moves another
+const KEY='raw.cam'+HERE,clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 let D=null,U=null,G=null,START={},el=null,tab=0,spot=0,live=true,own=false,held=null,open=false,onChange=()=>{};
 const $=s=>el.querySelector(s),pct=(k,v=D[k][1])=>Math.round((v-D[k][2])/(D[k][3]-D[k][2])*100);
 const zero=k=>D[k][2]<0,show=k=>zero(k)?(v=>(v>0?'+':v<0?'−':'')+Math.abs(v))(Math.round(D[k][1]/(D[k][1]<0?-D[k][2]:D[k][3])*100)):String(pct(k));
 const save=()=>{const o={};for(const k in START)if(Math.abs(D[k][1]-START[k])>1e-6)o[k]=+D[k][1].toFixed(4);store.set(o)};
 const set=(k,v)=>{D[k][1]=clamp(v,D[k][2],D[k][3]);onChange(k)};
-const text=()=>`KARTEL camera, ${window.RAW_BUILD||'test'}\n`+TABS.flatMap(t=>t[1]).map(k=>`${k} ${+D[k][1].toFixed(3)}${Math.abs(D[k][1]-START[k])>1e-6?' *':''}`).join('\n');
+const text=()=>`KARTEL camera, ${{'.cp':'Clay Pigeon','.sc.day':'South Coast by day','.sc.night':'South Coast after dark'}[HERE]||'TeamSport'}, ${window.RAW_BUILD||'test'}\n`+TABS.flatMap(t=>t[1]).map(k=>`${k} ${+D[k][1].toFixed(3)}${Math.abs(D[k][1]-START[k])>1e-6?' *':''}`).join('\n');
 
 function row(k){const p=pct(k),z=zero(k)?-D[k][2]/(D[k][3]-D[k][2])*100:0,s=(START[k]-D[k][2])/(D[k][3]-D[k][2])*100;
   return`<div class="cs" role="slider" tabindex="0" data-c="${k}" aria-label="${D[k][0]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><span class="cl">${D[k][0]}</span><b>${show(k)}</b><i class="ct"><u style="left:${Math.min(p,z)}%;width:${Math.abs(p-z)}%"></u><s style="left:${s}%"></s><em style="left:${p}%"></em></i>${SAY[k]?`<small>${SAY[k]}</small>`:''}</div>`}

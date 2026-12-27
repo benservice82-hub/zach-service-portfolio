@@ -41,7 +41,7 @@ const ROWS=[
   {k:'ctl',label:'Steer by',touch:true,tilt:true,o:[['tilt','Tilting'],['thumb','Thumb']]},
   {k:'feel',label:'Steering feel',o:[['gentle','Gentle'],['normal','Normal'],['quick','Quick']]},
   {k:'pedal',label:'Throttle',touch:true,o:[['auto','Automatic'],['man','Pedal']]},
-  {k:'from',label:'Start from',o:[['grid','Standing'],['fly','Rolling']]},
+  {k:'from',label:'Start from',o:[['grid','Standing'],['fly','Rolling'],['pits','Dummy grid']]},
   {k:'sound',label:'Sound',o:[[true,'On'],[false,'Off']]},
   {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
   {k:'hall',label:'Music on track',o:[['low','Low'],['normal','Normal'],['high','High'],['max','Max']]},
@@ -51,7 +51,7 @@ const ROWS=[
   {k:'kart',label:'Kart',o:[['hire','Hire kart'],['honda','Zach’s Honda']]},
   {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'grid',sound:true,music:true,hall:'normal',fx:!calm.matches,hud:'wheel',mp:true,kart:'hire',gfx:'auto',track:'cp'};
+const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'pits',sound:true,music:true,hall:'normal',fx:!calm.matches,hud:'wheel',mp:true,kart:'hire',gfx:'auto',track:'cp'};
 const KEY='raw.ui.';
 const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 const opt={};for(const k in DEF)opt[k]=store.get(k);
@@ -204,7 +204,8 @@ function drawTracks(){
 function drawSettings(){
   const touch=touchy();
   for(const r of ROWS){const el=root.querySelector(`[data-row="${r.k}"]`);el.hidden=!!(r.touch&&!touch)||(root.dataset.under==='race'&&opt.track!=='bm'&&(opt.track==='cp'?/^(kart|hall|mp)$/:/^(hall|mp)$/).test(r.k))||!!(r.tilt&&!tiltOk)||!!r.none;
-    const opts=el.querySelectorAll('button');opts.forEach((b,i)=>{const sel=r.o[i][0]===opt[r.k];b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1})}
+    const opts=el.querySelectorAll('button');opts.forEach((b,i)=>{const out=r.k==='from'&&opt.track!=='cp',v=out&&opt.from==='pits'?'grid':opt[r.k],sel=r.o[i][0]===v;if(r.k==='from'&&i===2)b.hidden=out;   // only Clay Pigeon has a dummy grid to drive out of
+      b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1})}
   const fl=root.querySelector('#l-feel');fl.textContent=touch&&opt.ctl==='tilt'&&tiltOk?'Tilt feel':'Steering feel';
   $('.n-tilt').hidden=!(touch&&!tiltOk);$('.n-keys').hidden=touch;
   $('.n-full').hidden=!(touch&&/iPhone/.test(navigator.userAgent)&&!navigator.standalone);

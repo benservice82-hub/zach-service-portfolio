@@ -223,7 +223,10 @@ let lineBoard=()=>{};
 {let lo=null;world.traverse(o=>{if(!lo&&o.isMesh&&/^lamp/.test(gname(o)))lo=o});if(lo){world.updateMatrixWorld(true);const z=new THREE.Box3().setFromObject(lo).getCenter(new THREE.Vector3()).y,[a,,b]=SC.lamps,gx=(b[0]-a[0])/.9,gy=(b[1]-a[1])/.9,q=T.pos(3),p=T.pos(0),L=Math.hypot(q.x-p.x,q.y-p.y),tx=(q.x-p.x)/L,ty=(q.y-p.y)/L,c=document.createElement('canvas');c.width=768;c.height=400;const x=c.getContext('2d');const paint=top=>{x.fillStyle='#1e2136';x.fillRect(0,0,768,400);x.fillStyle='#14162a';for(const u of[192,384,576])x.fillRect(u-2,0,4,400);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#f3f3fa';x.font='900 58px Archivo,Arial,sans-serif';x.fillText(top?'FASTEST LAP':'CLAY PIGEON',384,72);x.fillStyle='#ffce54';x.font='900 190px Archivo,Arial,sans-serif';x.fillText(top?fmt(top.t/1000):'815 m',384,205);if(top){x.fillStyle='#b48cf5';x.font='900 74px Archivo,Arial,sans-serif';x.fillText(top.n||'',384,340,720)}};paint(null);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=touch?8:16;const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.35),new THREE.MeshBasicMaterial({map:t}));m.position.set(a[0]-gx*1.75-tx*.34,z+.005,-(a[1]-gy*1.75-ty*.34));m.rotation.y=Math.atan2(-tx,ty);scene.add(m);lineBoard=q=>{paint(q);t.needsUpdate=true}}}
 const addSeg=s=>{segs.push(s);const n=Math.ceil(Math.hypot(s[2]-s[0],s[3]-s[1])/3)+1,put=new Set();for(let i=0;i<=n;i++)for(const dx of[-2,2])for(const dy of[-2,2])put.add(ck(lerp(s[0],s[2],i/n)+dx,lerp(s[1],s[3],i/n)+dy));for(const k of put)(cell.get(k)||cell.set(k,[]).get(k)).push(s)};
-{const A=[[75.61,114.35],[78.9,109.4],[80.98,103.93]];SC.barriers.north.push(...A.slice(1));for(let i=0;i<2;i++)addSeg([...A[i],...A[i+1]])}
+{const W=(x,d)=>{const u=-.3055,v=-.9522;return[77.9+u*x+.9522*d,80.7+v*x-.3055*d]},Z=[
+  [[75.6,114.3],[80.4,112.7],[84.7,107.1],[86.3,100],[86.7,90],W(0,9.9),W(12,9.9),W(12,12.1),W(19.3,12.1),W(19.3,9.7),W(22,9.7),W(22,12.2)],
+  [[81,103.9],[81.4,98],[81.7,89],W(0,5.6),W(12,5.6),W(12,.3),W(22,.3),W(22,3.2)],[W(0,5.6),W(0,0)],[W(16.9,5.6),W(17.1,5.6)],[W(21.9,5.6),W(22.1,5.6)],[W(16.9,9.7),W(17.1,9.7)],
+  [[81.4,57.3],[81.4,52.9],[82.6,51.4],[85.8,51.4],[85.8,57.8]]];for(const L of Z)for(let i=1;i<L.length;i++)addSeg([...L[i-1],...L[i],1])}
 const side=dress({scene:OLDW,SC,T,D,touch,world,grassAt,gz});for(const p of side.solid)addSeg([p.x-Math.cos(p.a)*.45,p.y-Math.sin(p.a)*.45,p.x+Math.cos(p.a)*.45,p.y+Math.sin(p.a)*.45]);
 for(const p of trees){p.build();side.keep.add(p)}
 // downland on the horizon
@@ -335,9 +338,9 @@ async function go(){if(asking)return;if(!nick){who(true);return}snd.start();if(t
 let wiping=false;function wipe(f){f?.();return;if(calm||window.CLAY_QUICK){f?.();return}if(wiping)return;wiping=true;const w=$('wipe');w.hidden=false;w.classList.remove('go');void w.offsetWidth;w.classList.add('go');setTimeout(()=>{try{f?.()}finally{wiping=false}},f?400:0);setTimeout(()=>{if(!wiping)w.hidden=true},950)}
 let noTilt=false,upT=0;
 const hints=firstGo(store);
-const P1=SC.grid.find(g=>g[2]===2&&g[3]===0),GA=Math.atan2(-.848,-.53);let outLap=false;
-function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=false;boxed=grid&&opt.from!=='fly';if(HC)HC.lights=boxed;runT=0;fpsT=fpsN=0;lapOn=false;
-  if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-2*N;lapT=0}
+const P1=[64.93,36.2],GA=Math.atan2(-.848,-.53);let outLap=false;
+function start(grid=false){snd.start();tune.play(0);$('now').hidden=true;outLap=grid&&opt.from==='pits';boxed=grid&&!outLap&&opt.from!=='fly';if(HC)HC.lights=boxed;runT=0;fpsT=fpsN=0;lapOn=false;
+  if(outLap){K.reset(P1[0],P1[1],GA,0);hint=T.find(P1[0],P1[1]).i;hint=((hint%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-N;lapT=0}
   else if(boxed){K.reset(BOX.x,BOX.y,BOX.h,0);hint=((T.find(BOX.x,BOX.y,N-12).i%N)+N)%N;acc=0;ks=0;stick.reset();prog=hint-N;lapT=0}
   else{place(START,T.at(Gh.v,START));prog=START-N;lapT=Gt(START,Gh)-Gh.T}
   valid=true;why='';real=0;secs=[];sIdx=0;last=null;cnt=2.09;beeped=0;note(outLap?'Out lap. The clock starts at the line':'',6);$('delta').textContent='';$('delta').lt='';$('menu').hidden=true;$('hud').hidden=false;mode='run';tyresIn();snapCam=true;marks.count=mi=0;lastM.fill(null);layout()}
@@ -394,13 +397,14 @@ function sim(dt){
     if(p0<0&&prog>=0&&!lapOn)line(clamp((prog)/Math.max(1e-4,d),0,1)*H);else if(p0<N&&prog>=N)line(clamp((prog-N)/Math.max(1e-4,d),0,1)*H);
     if(lapOn){while(sIdx<2&&prog>=D.sect[sIdx]*N){secs.push(lapT);const m=lapT-(sIdx?secs[sIdx-1]:0);secDone(sIdx,m);sIdx++}}
     const e=f.off>0?f.off-T.at(D.l,hint):-f.off-T.at(D.r,hint);
-    const al=(f.off>0?allow.L:allow.R)[Math.floor(hint)];if(e>al+.62&&lapOn&&valid&&K.vx>2){valid=false;why='';snd.cue('void');note('Off track, lap not counted',4)}
+    const al=(f.off>0?allow.L:allow.R)[Math.floor(hint)];if(e>al+.62&&lapOn&&valid&&K.vx>2){valid=false;why='';snd.cue('void');note(f.off>0&&K.x>70&&K.y>76?'Into the pits':'Off track, lap not counted',4)}
+    if(n===1){if(K.x>74&&K.y>58&&K.y<81)inLap=1;else if(inLap&&K.x>56&&K.x<82&&K.y>22&&K.y<57&&Math.abs(K.vx)<.7){if(inLap++>45){inLap=0;note('Back on the dummy grid. Session over',9)}}else if(K.x<50)inLap=0}
     if(n%4===0)hit();if(K.surf.includes('sausage')&&hop<=0&&K.vx>4){hopV=Math.min(1.05,K.vx*.06);hop=.001;shake=Math.max(shake,.45)}
     if(Math.abs(f.off)>34){rescue();break}
   }
   const slow=Math.hypot(K.vx,K.vy)<1.2&&(inp.thr>.5);stuck=slow?stuck+dt:0;if(stuck>1.6){stuck=0;rescue()}
 }
-let since=9,held=0;const KNOCK={x:0,y:0};function hit(){
+let inLap=0,since=9,held=0;const KNOCK={x:0,y:0};function hit(){
   const dt=H*4,S=cell.get(ck(K.x,K.y));since+=dt;if(since>.35)held=0;if(!S)return;const cs=Math.cos(K.yaw),sn=Math.sin(K.yaw);let on=false;
   for(const s of S)for(const q of[.5,-.45]){const px=K.x+cs*q,py=K.y+sn*q,dx=s[2]-s[0],dy=s[3]-s[1],t=clamp(((px-s[0])*dx+(py-s[1])*dy)/(dx*dx+dy*dy),0,1),nx=px-s[0]-dx*t,ny=py-s[1]-dy*t,d=Math.hypot(nx,ny),r=.82;
     if(d<r&&d>1e-4){const ux=nx/d,uy=ny/d;K.x+=ux*(r-d);K.y+=uy*(r-d);const c0=Math.cos(K.yaw),s0=Math.sin(K.yaw);let wx=K.vx*c0-K.vy*s0,wy=K.vx*s0+K.vy*c0;const vn=wx*ux+wy*uy;if(vn<0){const into=-vn,fresh=since>.09,V=Math.hypot(wx,wy),ox=wx,oy=wy,hard=s[4]?1:0;on=true;
@@ -524,7 +528,7 @@ function camera(dt,G,run,ob){
 }
 let hF=0;const M=$('map'),mx=M.getContext('2d');let mp=null;
 function hud(G,v){
-  const put=(e,t)=>{if(e.lt!==t){e.lt=t;e.textContent=t}};if(++hF%2&&!window.CLAY?.hold)return;put($('mph'),String(Math.round(v*2.23694)));put($('time'),lapOn?fmt(lapT).slice(0,-1):outLap&&prog<-N?'Dummy grid':'Out lap');
+  const put=(e,t)=>{if(e.lt!==t){e.lt=t;e.textContent=t}};if(++hF%2&&!window.CLAY?.hold)return;put($('mph'),String(Math.round(v*2.23694)));put($('time'),lapOn?fmt(lapT).slice(0,-1):outLap&&prog<-N*.082?'Dummy grid':'Out lap');
   secHud();if(!mine.L)put($('delta'),'');else if(lapOn&&prog>4){const d=lapT-Gt(Math.min(prog,N-.01)),e=$('delta');put(e,sgn(d));const cn='num '+(d<0?'up':'down');if(e.className!==cn)e.className=cn}
   if(hF%6)return;
   const w=M.clientWidth,h=M.clientHeight,q=Math.min(devicePixelRatio||1,2)*(+$('stage').style.getPropertyValue('--k')||1);if(!w)return;if(M.width!==Math.round(w*q)||!mp){M.width=Math.round(w*q);M.height=Math.round(h*q);const x0=Math.min(...D.x),x1=Math.max(...D.x),y0=Math.min(...D.y),y1=Math.max(...D.y),s=Math.min((w-12)/(x1-x0),(h-12)/(y1-y0))*q;mp=(x,y)=>[M.width/2+(x-(x0+x1)/2)*s,M.height/2-(y-(y0+y1)/2)*s];mp.p=new Path2D();D.x.forEach((x,i)=>{const a=mp(x,D.y[i]);i?mp.p.lineTo(...a):mp.p.moveTo(...a)});mp.p.closePath()}

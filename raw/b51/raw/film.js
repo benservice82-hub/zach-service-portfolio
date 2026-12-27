@@ -1,7 +1,8 @@
 // The helmet camera out of doors. The lens, the shutter, the glare, the exposure, the grain and the file are TeamSport's own (helmet/helmet.js), with the same dials; only the scene in front of it is different.
 import * as THREE from 'three';
 import {LOOKS} from './rig.js';
-import {DIAL,FSV,JOINF,DOWNF,UPF,LUMF,ADAPTF,LENSF,FILEF,QUARF,PLAINF,fitLens,grainPic} from '../helmet/helmet.js';
+import {DIAL,SHUTTER} from './dials.js';
+import {FSV,JOINF,DOWNF,UPF,LUMF,ADAPTF,LENSF,FILEF,QUARF,PLAINF,fitLens,grainPic} from '../helmet/helmet.js';
 export {DIAL};
 const V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k;
 
@@ -91,7 +92,7 @@ export function film({look={},R,scene,cam,me,P,K,T,opt,snd,tune,calm,low,nz,plan
     const c=k=>DIAL[k][1]*(look.k?.[k]??1),still=calm?0:1;let src=seen;
     if(Hc.still&&Hc.mv){pPV.copy(cam.projectionMatrix).multiply(mvT.multiplyMatrices(Hc.mv,cam.matrixWorld).invert())}else{Hc.mv??=new THREE.Matrix4();if(Hc.pw)Hc.mv.copy(cam.matrixWorld).invert().premultiply(Hc.pw);Hc.pw??=new THREE.Matrix4();Hc.pw.copy(cam.matrixWorld)}
     if(aFirst){pPV.copy(nPV)}
-    {const Q=mS.uniforms;Q.iv.value.copy(nPV).invert();Q.pv.value.copy(pPV);Q.cp.value.setFromMatrixPosition(cam.matrixWorld);const sl=Hc.shot?LOOKS[Hc.shot.kind][look.night?"night":"day"]:null;Hc.sl=sl;if(!Hc.still)Hc.bdt=dt;Q.uEd.value=c('edgeblur');Q.amt.value=Hc.cut?0:c('blur')*still*clamp((sl?sl.blur:look.shutter??.0100)/Math.max(Hc.bdt??dt,.004),0,1.4);}if(!Hc.still){pPV.copy(nPV);Hc.cut=false}else S.t+=dt;
+    {const Q=mS.uniforms;Q.iv.value.copy(nPV).invert();Q.pv.value.copy(pPV);Q.cp.value.setFromMatrixPosition(cam.matrixWorld);const sl=Hc.shot?LOOKS[Hc.shot.kind][look.night?"night":"day"]:null;Hc.sl=sl;if(!Hc.still)Hc.bdt=dt;Q.uEd.value=c('edgeblur');Q.amt.value=Hc.cut?0:c('blur')*still*clamp((sl?sl.blur:SHUTTER??look.shutter??.0100)/Math.max(Hc.bdt??dt,.004),0,1.4);}if(!Hc.still){pPV.copy(nPV);Hc.cut=false}else S.t+=dt;
     let s=src,sw=tj[0].width,sh=tj[0].height;for(const[i,t]of chain.entries()){mD.uniforms.t.value=s;mD.uniforms.px.value.set(1/sw,1/sh);mD.uniforms.thr.value=i?0:.9;pass(mD,t);s=t.texture;sw=t.width;sh=t.height}
     for(let i=chain.length-2;i>=0;i--){mU.uniforms.t.value=i===chain.length-2?chain[i+1].texture:ups[i+1].texture;mU.uniforms.t2.value=chain[i].texture;mU.uniforms.px.value.set(1/chain[i+1].width,1/chain[i+1].height);mU.uniforms.k.value=.60;pass(mU,ups[i])}
     mL.uniforms.t.value=src;pass(mL,lumT);mA.uniforms.t.value=lumT.texture;mA.uniforms.t2.value=adT[ai].texture;mA.uniforms.k.value=aFirst||Hc.meter?1:1-Math.exp(-dt*1.15);ai^=1;pass(mA,adT[ai]);aFirst=false;Hc.meter=false;

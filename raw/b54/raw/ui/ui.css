@@ -377,6 +377,9 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 /* South Coast's daylight or after dark, in the conditions line */
 #raw-ui .f-tod{margin-top:6px}
 #raw-ui .f-tod button{padding:0 6px;white-space:nowrap}
+/* Clay Pigeon's weather */
+#raw-ui .f-cond{margin-top:6px}
+#raw-ui .f-cond button{flex:1 1 auto;padding:0 5px;white-space:nowrap}
 #raw-ui .f-dir{margin-top:6px}
 #raw-ui .f-dir button{flex:1 1 auto;padding:0 5px;white-space:nowrap;font-size:clamp(14px,1.15cqw,17px);letter-spacing:-.01em}
 #raw-ui .trackmap .way path{stroke:var(--rec);stroke-width:4px;vector-effect:non-scaling-stroke;fill:none;stroke-linecap:square}

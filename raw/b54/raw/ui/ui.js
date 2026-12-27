@@ -30,7 +30,7 @@
 'use strict';
 const NAME={name:'KARTEL',sub:'Homeland'};            // working title: change it here and nowhere else
 const TRACKS=[
-  {id:'cp',name:'Clay Pigeon',place:'Dorset, outdoor',sky:'Grey sky',kart:'Zach’s Honda'},
+  {id:'cp',name:'Clay Pigeon',place:'Dorset, outdoor',sky:'',cond:1,kart:'Zach’s Honda'},
   {id:'bm',name:'TeamSport Bournemouth',place:'Indoor circuit',sky:'Indoors, floodlit hall',kart:'Hire kart'},
   {id:'sc',name:'South Coast Karting',place:'By Bournemouth Airport',sky:'Floodlit',tod:1,dir:1,kart:'Hire kart'}];
 // the tracks that are ready, in the order they are shown (index.html, RAW_SET). With only one, 'Drive' goes straight there
@@ -93,7 +93,7 @@ const markup=()=>`
   <header>${btn('title','Back','back')}<h2 id="h-tracks">Choose a track</h2></header>
   <div class="tracklist" role="radiogroup" aria-label="Track">${TRACKS.map(t=>`<button type="button" class="trk" role="radio" data-track="${t.id}">${outline(t.id,'mini')}<span class="tn">${t.name}</span><span class="tp">${t.place}</span></button>`).join('')}</div>
   <div class="trackmap"></div>
-  <dl class="facts"><div><dt>Length</dt><dd class="f-len"></dd></div><div class="wide"><dt>Conditions</dt><dd class="f-sky"></dd><div class="seg f-tod" role="radiogroup" aria-label="Conditions" hidden><button type="button" role="radio" data-tod="day">Daylight</button><button type="button" role="radio" data-tod="night">After dark</button></div></div><div class="wide dirrow" hidden><dt>Direction</dt><dd class="seg f-dir" role="radiogroup" aria-label="Direction"><button type="button" role="radio" data-dir="cw">Clockwise</button><button type="button" role="radio" data-dir="acw">Anti-clockwise</button></dd></div><div><dt>Kart</dt><dd class="f-kart"></dd></div><div class="bestrow"><dt>Your best lap</dt><dd class="f-best"></dd></div></dl>
+  <dl class="facts"><div><dt>Length</dt><dd class="f-len"></dd></div><div class="wide"><dt>Conditions</dt><dd class="f-sky"></dd><div class="seg f-tod" role="radiogroup" aria-label="Conditions" hidden><button type="button" role="radio" data-tod="day">Daylight</button><button type="button" role="radio" data-tod="night">After dark</button></div><div class="seg f-cond" role="radiogroup" aria-label="Weather" hidden><button type="button" role="radio" data-cond="grey">Overcast</button><button type="button" role="radio" data-cond="fog">Cold and misty</button></div></div><div class="wide dirrow" hidden><dt>Direction</dt><dd class="seg f-dir" role="radiogroup" aria-label="Direction"><button type="button" role="radio" data-dir="cw">Clockwise</button><button type="button" role="radio" data-dir="acw">Anti-clockwise</button></dd></div><div><dt>Kart</dt><dd class="f-kart"></dd></div><div class="bestrow"><dt>Your best lap</dt><dd class="f-best"></dd></div></dl>
   <div class="go">${btn('start','Go out','primary big')}</div>
 </section>
 
@@ -192,13 +192,15 @@ function driver(d){
 }
 // South Coast is there by day and after dark: the track module reads this when it loads
 function tod(v){try{if(v)localStorage.setItem('raw.clay.time.sc',JSON.stringify(v));return JSON.parse(localStorage.getItem('raw.clay.time.sc')||'"night"')==='day'?'day':'night'}catch(e){return'night'}}
+// Clay Pigeon overcast or in cold mist (raw/conditions.js reads this when it loads)
+function cond(v){try{if(v)localStorage.setItem('raw.clay.cond.cp',JSON.stringify(v));const c=JSON.parse(localStorage.getItem('raw.clay.cond.cp')||'"grey"');return c==='fog'?'fog':'grey'}catch(e){return'grey'}}
 // and either way round
 function dir(v){try{if(v)localStorage.setItem('raw.clay.dir.sc',JSON.stringify(v));return JSON.parse(localStorage.getItem('raw.clay.dir.sc')||'"cw"')==='acw'?'acw':'cw'}catch(e){return'cw'}}
 function drawTracks(){
   const t=track(opt.track),s=SHAPES[t.id],back=!!t.dir&&dir()==='acw',best=data.tracks.best?.[back?t.id+'r':t.id];
   for(const b of root.querySelectorAll('.trk')){const sel=b.dataset.track===t.id;b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}
   if($('.trackmap').dataset.id!==t.id){$('.trackmap').dataset.id=t.id;$('.trackmap').innerHTML=outline(t.id)}
-  $('.f-len').textContent=s.len+' m';$('.f-sky').textContent=t.sky;$('.f-sky').hidden=!!t.tod;$('.f-tod').hidden=!t.tod;for(const b of root.querySelectorAll('[data-tod]')){const sel=b.dataset.tod===tod();b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}$('.dirrow').hidden=!t.dir;for(const b of root.querySelectorAll('[data-dir]')){const sel=b.dataset.dir===dir();b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}$('.trackmap').classList.toggle('back',back);$('.f-kart').textContent=opt.kart==='honda'?'Zach’s Honda':t.kart;
+  $('.f-len').textContent=s.len+' m';$('.f-sky').textContent=t.sky;$('.f-sky').hidden=!!(t.tod||t.cond);$('.f-tod').hidden=!t.tod;$('.f-cond').hidden=!t.cond;for(const b of root.querySelectorAll('[data-cond]')){const sel=b.dataset.cond===cond();b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}for(const b of root.querySelectorAll('[data-tod]')){const sel=b.dataset.tod===tod();b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}$('.dirrow').hidden=!t.dir;for(const b of root.querySelectorAll('[data-dir]')){const sel=b.dataset.dir===dir();b.setAttribute('aria-checked',sel);b.tabIndex=sel?0:-1}$('.trackmap').classList.toggle('back',back);$('.f-kart').textContent=opt.kart==='honda'?'Zach’s Honda':t.kart;
   const e=$('.f-best');e.textContent=best!=null?fmt(best):'No lap yet';e.classList.toggle('none',best==null);
 }
 function drawSettings(){
@@ -459,6 +461,7 @@ function onClick(e){
   if(b.dataset.track){const same=opt.track===b.dataset.track;setOpt('track',b.dataset.track,true);drawTracks();b.focus({preventScroll:true});if(!same)emit('track',{id:opt.track})}
   else if(b.dataset.tod){tod(b.dataset.tod);drawTracks()}
   else if(b.dataset.dir){dir(b.dataset.dir);drawTracks()}
+  else if(b.dataset.cond){cond(b.dataset.cond);drawTracks()}
   else if(b.dataset.k){const r=ROWS.find(r=>r.k===b.dataset.k);setOpt(r.k,r.o[+b.dataset.i][0])}
   else if(b.dataset.act){act(b.dataset.act)}
   else if(b.dataset.board){B_.kart=b.dataset.board;emit('board',{kart:B_.kart})}

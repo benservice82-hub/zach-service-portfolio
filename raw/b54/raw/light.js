@@ -1,4 +1,5 @@
 // the light out of doors. grey: Clay Pigeon under one lid of cloud. blue: South Coast ten minutes after sunset, under its floodlights
+import {air} from './conditions.js';
 const HEAD=`
 uniform sampler2D nz;uniform vec3 kp;uniform vec4 kt,kb,kw;uniform float uPass;
 #define PI 3.14159265
@@ -23,7 +24,9 @@ const vec3 GND=vec3(.115,.12,.095);
 const BLUE=HEAD+`
 uniform sampler2D fld;uniform vec4 fb;uniform float fE;uniform vec3 lm[4];uniform vec4 la[4];uniform vec4 gp[8];uniform vec3 gx_[8];uniform float uPol,uRlf,uMb;
 // deep blue overhead, paler low down, a last trace of rose where the sun went, thin cloud
-vec3 sky(vec3 d,float blur){float y=max(d.y,0.);vec2 q=d.xz/(y+.30);float a=texture2D(nz,q*.026+.13,blur).b*.6+texture2D(nz,q*.07+.4,blur).b*.4;float k=smoothstep(.40,.66,a);float s=dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(-.8,0.,.45))),w=max(s,0.);vec3 c=mix(vec3(.034,.082,.215)*(1.05+.75*s),vec3(.0065,.0165,.064)*(1.1+.35*s),smoothstep(0.,.46,y));c+=vec3(.045,.115,.270)*(.35+.65*w)*exp(-y*7.5);c+=vec3(.20,.085,.050)*pow(w,4.)*exp(-y*13.);return mix(c,c*.42+vec3(.008,.010,.018),k*.80);}   // from a night onboard of the place: near black overhead, the glow low down and to one side, broken dark cloud across it
+// the thin damp air round the nearest lamps: what of each one's beam lies along the line of sight, a small glow and a faint cone below it
+vec3 veil(vec3 V,float d){float g=0.;for(int i=0;i<4;i++){vec3 q=lm[i]-cameraPosition;float t=clamp(-dot(q,V),0.,d);q+=V*t;float h=dot(q,q)+.5,r=sqrt(h),c=max(dot(q/r,la[i].xyz),0.);g+=la[i].w*(.10*c*c*c+.012/h)/r;}return vec3(1.,.965,.90)*min(g,.6)*.24;}
+vec3 sky(vec3 d,float blur){float y=max(d.y,0.);vec2 q=d.xz/(y+.30);float a=texture2D(nz,q*.026+.13,blur).b*.6+texture2D(nz,q*.07+.4,blur).b*.4;float k=smoothstep(.40,.66,a);float s=dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(-.8,0.,.45))),w=max(s,0.);vec3 c=mix(vec3(.034,.082,.215)*(1.05+.75*s),vec3(.0065,.0165,.064)*(1.1+.35*s),smoothstep(0.,.46,y));c+=vec3(.045,.115,.270)*(.35+.65*w)*exp(-y*7.5);c+=vec3(.20,.085,.050)*pow(w,4.)*exp(-y*13.);c=mix(c,c*.42+vec3(.008,.010,.018),k*.80);return blur<.1?c+veil(-d,60.):c;}   // from a night onboard of the place: near black overhead, the glow low down and to one side, broken dark cloud across it
 
 #define POOL .5
 const vec3 LC=vec3(1.0,.965,.90);
@@ -40,7 +43,7 @@ vec3 dk=P-kp;if(dot(dk,dk)<60.&&dk.y<.4){for(int i=0;i<4;i++){vec3 l;float g=giv
 float p=min(1.2,pow(max(F.w*POOL,.0001),1.0)*1.45);return LC*p*max(max(dot(n,a),0.)+.20*max(F.w-f,0.)+.045*F.w,0.);}   // POOL: how quickly the light falls away between one lamp and the next
 
 vec3 irr(vec3 P,vec3 n){float u=.5+.5*n.y;return mix(vec3(.006,.008,.011),vec3(.017,.030,.066),u)+lamps(P,n);}
-vec3 haze(vec3 c,vec3 V,float d){float k=1.-exp(-max(d-25.,0.)/950.);return mix(c,vec3(.026,.052,.125),k);}
+vec3 haze(vec3 c,vec3 V,float d){float k=1.-exp(-max(d-20.,0.)/430.);return mix(c,vec3(.030,.055,.125),k)+veil(V,d);}
 vec3 gleam(vec3 P,vec3 n,vec3 V,float ro,vec3 f){vec3 o=vec3(0.);float a=max(ro*ro,.03),a2=a*a;for(int i=0;i<4;i++){vec3 l;float g=give(i,P,l);vec3 h=normalize(V+l);float nh=max(dot(n,h),0.),nl=max(dot(n,l),0.),nv=max(dot(n,V),.03),d=nh*nh*(a2-1.)+1.;o+=LC*min(g*a2/(d*d)*nl/(4.*mix(nl*nv,.5*(nl+nv),.5)+.05)*.32,9.)*(f+(1.-f)*pow(1.-max(dot(h,V),0.),5.));}return o;}
 // the floodlights lying in the road: every lamp that matters from here, not only the ones overhead. Broad and low towards the horizon, broken up by the stones, never a mirror: the ground is dry
 vec3 shine(vec3 P,vec3 n,vec3 g,vec3 V,float ro,float f0){vec3 o=vec3(0.);float a=max(ro*ro,.045),a2=a*a,nv=max(dot(g,V),.02);for(int i=0;i<8;i++){float w=gp[i].w;if(w<=0.)continue;vec3 e=gp[i].xyz-P;float d2=max(dot(e,e),6.);vec3 l=e/sqrt(d2);float nl=dot(g,l);if(nl<=.01)continue;float c=max(-dot(l,gx_[i]),0.),I=70.*(.10+.90*c*c)/d2*w;vec3 h=normalize(V+l);float nh=max(dot(n,h),0.),q=nh*nh*(a2-1.)+1.,D=a2/(3.1416*q*q),k=a*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.),F=f0+(1.-f0)*pow(1.-max(dot(h,V),0.),5.);o+=LC*min(I*D*G*F*nl,2.6);}return o*uPol*2.1;}
@@ -48,14 +51,26 @@ vec3 shine(vec3 P,vec3 n,vec3 g,vec3 V,float ro,float f0){vec3 o=vec3(0.);float 
 const vec3 GND=vec3(.020,.020,.021);
 `;
 // South Coast by day: a flat winter overcast, as in the two films of the place. Brighter overhead than at the edges, a little blue in the shade
-const DAY=GREY.replace('vec2 q=d.xz/(y+.22);','vec2 q=d.xz/(y+.16)*vec2(.62,1.25);').replace('mix(vec3(.60,.635,.68),vec3(.93,.94,.95),k)','mix(vec3(.368,.385,.422),vec3(.660,.670,.695),k)').replace('mix(c,vec3(.86,.875,.89),smoothstep(.20,.0,y)*.85)','mix(c,vec3(.576,.588,.615),smoothstep(.16,.0,y)*.75)');   // the films' sky: greyer than Clay Pigeon's white lid, in long soft bands
+const DAY=GREY.replace(/vec3 sky\(vec3 d,float blur\)\{[^\n]*\n/,`const vec3 MIST=vec3(.400,.412,.446);
+vec3 sky(vec3 d,float blur){float y=max(d.y,0.);vec2 q=d.xz/(y+.20)*vec2(.75,1.45);
+// a heavy winter lid: greyer and a shade violet overhead, long soft rolls of darker cloud torn by smaller ones, thinner and brighter here and there low down
+float w=texture2D(nz,q*.050+.71,blur).b-.5;float a=texture2D(nz,q*.085+w*.13+.13,blur).b,b=texture2D(nz,q*.23+w*.20+.40,blur).b,e=texture2D(nz,q*.61+.57,blur).b;
+float m=a*.56+b*.30+e*.14,low=1.-smoothstep(.02,.34,y);vec3 c=mix(vec3(.405,.410,.440),vec3(.262,.265,.298),smoothstep(.03,.50,y));
+c*=1.+(smoothstep(.36,.66,m)-.5)*.50;c*=1.+.34*low*smoothstep(.50,.72,b*.55+a*.45);return mix(c,MIST,1.-smoothstep(.015,.24,y));}
+`)
+// cold, still, humid air: nothing within a dozen metres, soft by sixty, the far woods all but gone. Thicker lying on the ground, and patchy, and the colour goes out of things with distance
+.replace(/vec3 haze\(vec3 c,vec3 V,float d\)\{[^\n]*\n/,`vec3 haze(vec3 c,vec3 V,float d){if(d<12.)return c;vec3 P=cameraPosition-V*d;float h=max(P.y-kp.y,0.),n=texture2D(nz,P.xz*.0045+.31).b;
+float t=(d-12.)/125.*(.55+.70*exp(-h/6.))*(.45+1.1*smoothstep(.25,.75,n)),k=1.-exp(-t*sqrt(sqrt(t)));c=mix(c,vec3(dot(c,vec3(.25,.60,.15)))*vec3(.95,1.,1.08),.45*smoothstep(12.,70.,d));return mix(c,MIST,k);}
+`)
+// and no hard dark anywhere under such a sky: what the kart and the barriers keep off the ground is softened
+.replace('a*=mix(.16,1.,smoothstep(0.,.15,length(max(w,0.))));}return a;}','a*=mix(.16,1.,smoothstep(0.,.15,length(max(w,0.))));}return mix(a,1.,.28);}').replace('texture2D(aot,u).r;}','texture2D(aot,u).r*.75+.25;}');
 // Clay Pigeon as Ben's own films of it show it most often: broken cumulus, blue between, the sun in and out. The sky is a picture grown by assets/sky/sky.c (a real layer of cloud, marched through and lit), and the light has a side to it
 const CLAY=GREY.replace(/vec3 sky\(vec3 d,float blur\)\{[^\n]*\n/,`uniform sampler2D skt;
-vec3 sky(vec3 d,float blur){float a=atan(d.x,d.z)*.15915494,b=fract(a),w=fwidth(a),q=fwidth(b);vec3 c=texture2D(skt,vec2(w<q-.0005?a:b,pow(asin(clamp(d.y,0.,1.))*.63661977,.58823529)),blur).rgb;c=c*c*1.5*vec3(.895,.935,.96);return c*mix(vec3(1.),vec3(.60,.93,1.13),smoothstep(.02,.16,(c.b-c.r)/max(c.b,.01)));}
-`).replace('(1.+.10*dot(n,vec3(.55,.2,.6)))','(.86+vec3(.50,.46,.38)*max(dot(n,vec3(.449,.697,.562)),0.))').replace('vec3(.80,.82,.845)','vec3(.62,.685,.755)').replace('vec3(.78,.80,.83)','vec3(.835,.815,.795)')
+vec3 sky(vec3 d,float blur){float a=atan(d.x,d.z)*.15915494,b=fract(a),w=fwidth(a),q=fwidth(b);vec3 c=texture2D(skt,vec2(w<q-.0005?a:b,pow(asin(clamp(d.y,0.,1.))*.63661977,.58823529)),blur).rgb;c=c*c*1.5*vec3(.975,1.005,.975);float bl=smoothstep(.02,.16,(c.b-c.r)/max(c.b,.01));c*=mix(mix(vec3(.72,.80,.92),vec3(1.),max(smoothstep(.40,.95,c.g),bl)),vec3(.50,.55,1.06),bl);return c;}
+`).replace('(1.+.10*dot(n,vec3(.55,.2,.6)))','(.86+vec3(.50,.46,.38)*max(dot(n,vec3(.449,.697,.562)),0.))').replace('vec3(.80,.82,.845)','vec3(.44,.62,.90)').replace('/1900.','/1300.').replace('max(dot(n,vec3(.449,.697,.562)),0.))','max(dot(n,vec3(.449,.697,.562)),0.))+vec3(.27,.28,.29)*(1.-n.y*n.y)').replace('vec3(.78,.80,.83)','vec3(.835,.815,.795)')
   // and so the kart throws a shadow to one side, softer the higher the thing that throws it
   .replace('for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x','{float z=1.;for(int i=0;i<4;i++){float h=i<1?.16:i<2?.34:i<3?.62:.92;vec2 e=P.xz+vec2(.644,.806)*h-kt.xy,k=vec2(e.x*kt.z+e.y*kt.w,-e.x*kt.w+e.y*kt.z);vec3 o=i<1?vec3(.33,.90,.62):i<2?vec3(.70,.24,.17):i<3?vec3(-.18,.17,.20):vec3(-.22,.06,.06);vec2 u=abs(k-vec2(o.x,0.))-o.yz;float r=length(max(u,0.))+min(max(u.x,u.y),0.);z=min(z,smoothstep(i<3?-.05:.05,i<1?.07:i<3?.10:.17,r));}a*=mix(.56,1.,z);}for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x');
 export const MOOD={
-  grey:{glsl:CLAY,look:{key:.35,sat:1.12,lift:.55,shutter:.0100,ev:.45,}},
+  grey:{glsl:air(HEAD,CLAY),look:{key:.35,sat:1.12,lift:.55,shutter:.0100,ev:.45,}},
   day:{glsl:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.475,ev:.10}},
   blue:{glsl:BLUE,look:{night:1,ev:.10,pitch:-.475}}};

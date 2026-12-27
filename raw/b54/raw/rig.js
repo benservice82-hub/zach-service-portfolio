@@ -6,7 +6,7 @@ const V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,k)=>a+(b-a)*k,ease
 // the paint reads a picture of finger marks too: it must be given one, even an empty one, or the browser refuses to draw the kart at all
 const WT=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1),NM=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);WT.needsUpdate=NM.needsUpdate=true;
 // the whole kart with him in it, only fetched when such a shot is wanted
-export async function outside({kart,me,mat,low}){const get=n=>model(`raw/models/${n}.glb`),g=new THREE.Group(),drv='zach_drv'+(low?'_lo':''),
+export async function outside({kart,me,mat,low,suit}){const get=n=>model(`raw/models/${n}.glb`),g=new THREE.Group(),drv=(suit?'zach_ck':'zach_drv')+(low?'_lo':''),
   // the hire karts and his own Honda come as themselves, and their driver apart
   L_=await Promise.all(({sckart:[window.STILL_SC||'sckart_near',drv],teamsport:[window.STILL_TS||'kart_near',drv],zip:['zip',drv]}[kart.replace(/_lo$/,'')]||[`zach_${kart}${low?'_lo':''}`]).map(get));let zip=null;if(kart==='zip'){zip=fitZip(L_[0],low).scene;L_[0]={scene:zip};L_[1].scene.position.y=-.125}g.add(...L_.map(q=>q.scene));const f=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.anisotropy=8;x.needsUpdate=true}return x};
   g.traverse(o=>{if(!o.isMesh)return;const m=o.material,cloth=/suit|cloth|driver|glove/.test(m.name);o.material=mat({tc:{value:f(m.map)},tn:{value:f(m.normalMap)||NM},to:{value:f(m.roughnessMap||m.metalnessMap)},has:{value:m.map?1:0},cloth:{value:cloth?1:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:WT},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}});o.frustumCulled=false});

@@ -67,11 +67,11 @@ export function fitZip(gl,low){
   o.userData.roll=(lock,go)=>{d+=go*.121;fl.rotation.y=fr.rotation.y=lock;wl.rotation.x=wr.rotation.x=d/.1275;ax.rotation.x=d/.1398;o.updateMatrixWorld(true);for(const[r,i,u]of rods){i.getWorldPosition(a);u.getWorldPosition(b);r.parent.worldToLocal(a);r.position.copy(a);r.lookAt(b)}};
   return{scene:o};
 }
-export async function cockpit({kart,me,mat,low}){
-  const zip=kart==='zip',[K0,D_]=await Promise.all([load(M+kart+'.glb'),load(M+'driver.glb')]),K_=zip?fitZip(K0,low):K0,root=new THREE.Group();root.name='cockpit';
+export async function cockpit({kart,me,mat,low,suit}){
+  const zip=kart==='zip',[K0,D_,L_]=await Promise.all([load(M+kart+'.glb'),load(M+(suit?'driver_zach'+(low?'_lo':''):'driver')+'.glb'),suit?load(M+'zach_legs.glb'):null]),K_=zip?fitZip(K0,low):K0,root=new THREE.Group();root.name='cockpit';
   const skin=(o,isCloth)=>{const m=o.material,t=m.map,f=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.anisotropy=low?4:12;x.needsUpdate=true}return x};
     o.material=mat({tc:{value:f(t)},tn:{value:f(m.normalMap)||FLAT},to:{value:f(m.roughnessMap||m.metalnessMap)},has:{value:t?1:0},cloth:{value:isCloth?1:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}});o.frustumCulled=false};
-  const all=(g,c)=>g.traverse(o=>{if(o.isMesh)skin(o,c)});all(K_.scene,false);all(D_.scene,true);root.add(K_.scene,D_.scene);
+  const all=(g,c)=>g.traverse(o=>{if(o.isMesh)skin(o,c)});all(K_.scene,false);all(D_.scene,true);root.add(K_.scene,D_.scene);if(L_){all(L_.scene,true);root.add(L_.scene);for(const k of['glove_l','glove_r'])D_.scene.getObjectByName(k)?.traverse(o=>{if(o.isMesh)o.material.uniforms.col.value.setRGB(.80,.84,.79)})}
   const n=k=>root.getObjectByName(k),steer=n('steer'),fl=n('wheel_fl'),fr=n('wheel_fr'),q0=steer.quaternion.clone(),hub=steer.position.clone(),lcd=n('dash_lcd'),gl=n('glove_l'),gr=n('glove_r'),gq=gl.quaternion.clone(),old=gl.position.clone();
   // His hands hold the two grips and turn with the wheel, and the arm follows as one piece, the way it does in real helmet footage: the shoulder
   // stays put, the elbow hangs in the only ring it can reach, and of all the places on that ring he takes the one that leaves the wrist
@@ -112,7 +112,7 @@ export async function cockpit({kart,me,mat,low}){
       qa.setFromAxisAngle(a.fn,r/3);a.F1.quaternion.copy(qa);a.F2.quaternion.copy(qa);
       qb.copy(qe).multiply(qa).multiply(qa);a.W.quaternion.copy(qb).invert().multiply(qw)}
     spin.v-=roll;if(zip)K_.scene.userData.roll(lock,roll);else for(const w of[fl,fr])w.rotation.set(0,lock,spin.v,'YXZ')};
-  if(zip){const l=n('legs');if(l){l.position.y=hub.y-old.y;l.position.x=hub.x-old.x}}
+  if(zip&&!suit){const l=n('legs');if(l){l.position.y=hub.y-old.y;l.position.x=hub.x-old.x}}
   root.userData.arms=arms;
   // the wheel's black face is satin, not glossy: a lamp overhead must not grey it out
   if(kart!=='race'&&!zip){const wt=wheelWear(low);steer.traverse(o=>{const u=o.isMesh&&o.material.uniforms;if(!u?.rm)return;u.tw.value=wt;u.wear.value=o===lcd?.55:1;if(o!==lcd)u.rm.value.x*=1.3})}

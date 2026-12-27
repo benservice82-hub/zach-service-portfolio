@@ -80,8 +80,8 @@ function toTrack(k){
   leaving=true;$('bootname').textContent=NAMES[k];photo(k);$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;count.hidden=true;
   setTimeout(()=>{G.release();location.search?location.replace(location.pathname):location.reload()},60);
 }
-const light=()=>{try{return(localStorage.getItem('raw.clay.time.sc')||'"night"')+(localStorage.getItem('raw.clay.dir.sc')||'"cw"')}catch(e){return''}},lit=light();   // South Coast by day or after dark, and which way round, are chosen before it loads
-U.on('start',({track})=>{if(!G)return;tourOff();dropScene();if(track!==here||(here==='sc'&&light()!==lit)){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
+const light=()=>{if(here==='cp')try{return localStorage.getItem('raw.clay.cond.cp')||'"grey"'}catch(e){return''}try{return(localStorage.getItem('raw.clay.time.sc')||'"night"')+(localStorage.getItem('raw.clay.dir.sc')||'"cw"')}catch(e){return''}},lit=light();   // South Coast by day or after dark, and which way round, are chosen before it loads
+U.on('start',({track})=>{if(!G)return;tourOff();dropScene();if(track!==here||((here==='sc'||here==='cp')&&light()!==lit)){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
 U.on('pause',()=>{
   if(!G)return;
   const s=G.state;

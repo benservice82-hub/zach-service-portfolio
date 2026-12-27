@@ -1,0 +1,40 @@
+// Clay Pigeon in different weather (Ben, 27 December: of six he liked "somewhere between cold and foggy, and overcast", so those two are offered, on:1). Chosen on the track screen, kept on the device.
+// air: the shader text every surface out there is lit with. Light is in the same units as light.js: 1 is a white card under a bright sky
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('raw.clay.'+k)??'null')??d}catch(e){return d}},v3=a=>`vec3(${a.map(x=>Number(x).toFixed(4)).join(',')})`,f1=x=>Number(x).toFixed(4),nrm=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
+export const CONDS={
+  // a raw, still winter morning: no sun, thin mist. The far side of the circuit is there, but only as shapes
+  fog:{on:1,name:'Cold and misty',sky:'fog',lo:[.142,.147,.148],hi:[.590,.606,.632],haze:[12,165,[.500,.516,.545]],gnd:[.12,.125,.125],dead:.10,green:[.84,.85,.88]},
+  // one lid of cloud from edge to edge, flat light, damp air that greys the distance
+  grey:{on:1,name:'Overcast',sky:'lid',lo:[.130,.135,.125],hi:[.655,.670,.700],haze:[20,430,[.450,.465,.495]],gnd:[.11,.115,.105],dead:.07,green:[.87,.89,.90]},
+  // what it has been: sun and big white clouds, green grass (light.js)
+  sun:{name:'Sun and cloud'},
+  // a drought: hard high sun, straw-coloured grass, dust
+  dry:{name:'Dry summer',sky:'pic',tint:[1.02,1.0,.97],S:[.449,.697,.562],sun:[1.02,.95,.82],spec:[1.9,1.75,1.5],lo:[.150,.145,.115],hi:[.520,.560,.625],side:[.16,.165,.17],shade:.50,cast:.92,haze:[30,1500,[.62,.70,.82]],gnd:[.17,.145,.10],dead:.93,green:[1.0,.95,.80]},
+  // December, half past two: a clear cold sky and the sun fifteen degrees up, long shadows right across the road
+  low:{name:'Low winter sun',sky:'clear',S:[-.70,.265,.66],sun:[2.30,1.92,1.40],spec:[2.6,2.2,1.65],lo:[.085,.088,.090],hi:[.250,.315,.430],side:[.05,.06,.075],shade:.40,cast:1,haze:[24,620,[.56,.615,.69]],gnd:[.11,.105,.075],dead:.16,green:[.86,.86,.80]},
+  // light rain off a dark sky, water standing in the hollows, drops and dirt on the camera
+  wet:{name:'Light rain',sky:'rain',lo:[.095,.100,.102],hi:[.440,.458,.490],haze:[14,250,[.400,.420,.450]],gnd:[.075,.080,.078],dead:.04,green:[.78,.86,.72],wet:1},
+};
+export const TRACK=get('track','cp'),COND=TRACK==='cp'?(CONDS[get('cond.cp','grey')]?.on?get('cond.cp','grey'):'grey'):null,C=COND?CONDS[COND]:null;
+const SKY={
+  fog:`vec2 q=d.xz/(y+.22)*vec2(.7,1.15);float a=texture2D(nz,q*.020+.13,blur).b*.55+texture2D(nz,q*.052+.4,blur).b*.30+texture2D(nz,q*.14,blur).b*.15;vec3 c=mix(vec3(.500,.516,.545),mix(vec3(.330,.350,.392),vec3(.520,.534,.560),smoothstep(.34,.66,a)),smoothstep(.03,.42,y)*.80);return c;`,
+  lid:`vec2 q=d.xz/(y+.15)*vec2(.62,1.2);float a=texture2D(nz,q*.021+.13,blur).b*.46+texture2D(nz,q*.057+.4,blur).b*.30+texture2D(nz,q*.15,blur).b*.16+texture2D(nz,q*.41+.7,blur).b*.08;float k=smoothstep(.33,.67,a);vec3 c=mix(vec3(.205,.222,.262),vec3(.470,.482,.510),k);return mix(c,vec3(.440,.455,.485),smoothstep(.15,.0,y)*.75);`,
+  rain:`vec2 q=d.xz/(y+.17)*vec2(.7,1.1);float a=texture2D(nz,q*.019+.33,blur).b*.46+texture2D(nz,q*.050+.4,blur).b*.32+texture2D(nz,q*.14,blur).b*.22;float k=smoothstep(.34,.68,a);vec3 c=mix(vec3(.185,.205,.240),vec3(.480,.500,.535),k);return mix(c,vec3(.400,.420,.450),smoothstep(.17,.0,y)*.85);`,
+  // clear and cold: deep blue overhead, milky low down, brighter towards the sun, combed-out ice cloud
+  clear:`float m=max(dot(d,SD),0.),t=pow(1.-y,3.2);vec3 c=mix(vec3(.070,.165,.430),vec3(.500,.605,.735),t);c+=vec3(.42,.33,.20)*pow(m,7.)*(.35+.65*t);c+=vec3(1.5,1.25,.9)*pow(m,90.)*step(blur,1.5);
+vec2 q=mat2(.92,.39,-.39,.92)*(d.xz/(y+.20));float a=texture2D(nz,q*vec2(.012,.060)+.2,blur).b*.55+texture2D(nz,q*vec2(.030,.170)+.6,blur).b*.30+texture2D(nz,q*.09+.1,blur).g*.15;c=mix(c,mix(vec3(.76,.80,.86),vec3(1.05,.95,.80),pow(m,3.)),smoothstep(.50,.78,a)*.62*smoothstep(.02,.12,y));return c+vec3(26.,23.,18.)*smoothstep(.99955,.99975,dot(d,SD))*step(blur,.5);`};
+// the picture of the sky is light.js's own
+export function air(HEAD,CLAY){if(!C?.sky)return CLAY.replace('const vec3 GND','const vec3 SD=vec3(.449,.697,.562),SPC=vec3(1.55,1.42,1.18);const float KSH_=.56;float SHD=1.;\nconst vec3 GND');
+  const S=C.S?nrm(C.S):[0,1,0],sun=C.sun||[0,0,0],pic=C.sky==='pic'?/uniform sampler2D skt;\nvec3 sky\(vec3 d,float blur\)\{([^\n]*)\}\n/.exec(CLAY)[1]:null;
+  let head=HEAD;if(C.sun)head=head.replace('for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x',`{float z=1.;for(int i=0;i<4;i++){float h=i<1?.16:i<2?.34:i<3?.62:.92;vec2 e=P.xz+SD.xz/SD.y*h-kt.xy,k=vec2(e.x*kt.z+e.y*kt.w,-e.x*kt.w+e.y*kt.z);vec3 o=i<1?vec3(.33,.90,.62):i<2?vec3(.70,.24,.17):i<3?vec3(-.18,.17,.20):vec3(-.22,.06,.06);vec2 u=abs(k-vec2(o.x,0.))-o.yz;float r=length(max(u,0.))+min(max(u.x,u.y),0.);z=min(z,smoothstep(i<3?-.05:.05,i<1?.07:i<3?.10:.17,r));}KSUN=z;}for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x`).replace('dot(d,d)>9.','dot(d,d)>30.');
+  return head.replace('// the kart hides',`const vec3 SD=${v3(S)},SPC=${v3(C.spec||[0,0,0])};const float KSH_=1.;float SHD=1.,KSUN=1.;
+// the kart hides`)+`
+uniform sampler2D aot;uniform vec4 aox;
+float aoAt(vec2 p){vec2 u=(p-aox.xy)*aox.zw;return any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))?1.:texture2D(aot,u).r;}
+${pic?'uniform sampler2D skt;\nvec3 sky(vec3 d,float blur){'+pic.replace('return c;',`return c*${v3(C.tint)};`)+'}':`vec3 sky(vec3 d,float blur){float y=max(d.y,0.);${SKY[C.sky]}}`}
+vec3 irr(vec3 P,vec3 n){float u=.5+.5*n.y;return mix(${v3(C.lo)},${v3(C.hi)},smoothstep(0.,1.,u))+${v3(C.side||[0,0,0])}*(1.-n.y*n.y)+${v3(sun)}*max(dot(n,SD),0.)*SHD*KSUN;}
+vec3 haze(vec3 c,vec3 V,float d){float h=max(cameraPosition.y-V.y*d*.5,0.),k=1.-exp(-max(d-${f1(C.haze[0])},0.)/${f1(C.haze[1])}*exp(-h*${C.sky==='fog'?'.045':'.012'}));${C.sky==='fog'?'k=min(1.,k*(.90+.24*texture2D(nz,(cameraPosition-V*d).xz*.006+.3).b));':''}return mix(c,${v3(C.haze[2])}${C.sun?`+${v3(sun.map(x=>x*.10))}*pow(max(dot(-V,SD),0.),6.)`:''},k);}
+vec3 gleam(vec3 P,vec3 n,vec3 V,float ro,vec3 f){${C.sun?'vec3 h=normalize(V+SD);float a=max(ro*ro,.02),a2=a*a,nh=max(dot(n,h),0.),q=nh*nh*(a2-1.)+1.;return SPC*min(a2/(3.1416*q*q)*.25*max(dot(n,SD),0.),3.)*(f+(1.-f)*pow(1.-max(dot(V,h),0.),5.))*SHD;':'return vec3(0.);'}}
+#define AOT 1
+const vec3 GND=${v3(C.gnd)};
+`}

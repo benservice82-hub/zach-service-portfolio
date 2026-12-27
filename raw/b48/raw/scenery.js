@@ -1,21 +1,25 @@
 // trees, hedges, scrub and grass: pictures of real shapes that turn to face the lens, each with its own hollows and lie of the leaf, lit by the place they stand in
 import * as THREE from 'three';
 const D='raw/veg/';
-const VV=`attribute vec4 iP,iU,iS;attribute vec3 iT;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;
+const VV=`attribute vec4 iP,iU,iS;attribute vec3 iT;varying float vX;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;
 void main(){vec3 b=iP.xyz,e=cameraPosition-b;e.y=0.;vec3 f=normalize(e+vec3(1e-4,0.,0.));
 #ifdef FIXED
 f=vec3(sin(iP.w),0.,cos(iP.w));if(dot(f,e)<0.)f=-f;
 #endif
-vec3 r=vec3(f.z,0.,-f.x);vec3 p=b+r*position.x*iS.x+vec3(0.,position.y*iS.y-iS.z,0.);vR=r*iS.w;vF=f;vP=p;vH=position.y*iS.y;vT=iT;float x=iS.w>0.?position.x+.5:.5-position.x;vU=vec2(mix(iU.x,iU.z,x),mix(iU.w,iU.y,position.y));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
+vec3 r=vec3(f.z,0.,-f.x);vec3 p=b+r*position.x*iS.x+vec3(0.,position.y*iS.y-iS.z,0.);vX=position.x;vR=r*iS.w;vF=f;vP=p;vH=position.y*iS.y;vT=iT;float x=iS.w>0.?position.x+.5:.5-position.x;vU=vec2(mix(iU.x,iU.z,x),mix(iU.w,iU.y,position.y));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
 const VF=SKY=>`precision highp float;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;uniform sampler2D ca,cd;uniform vec2 sz;
 #ifdef BARE
-uniform float fr;
+uniform float fr;varying float vX;
 #endif
 ${SKY}
 void main(){vec2 q=vU*sz;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));vec4 c=texture2D(ca,vU);
 #ifdef BARE
 // twigs finer than a dot: laid over the sky by how much of the dot they fill, which is what a lens does with a winter crown
-float ba=clamp(c.a*1.12-.03,0.,1.);if(ba<.012)discard;
+float ba=clamp(c.a*1.12-.03,0.,1.);
+#ifndef FIXED
+ba*=smoothstep(.5,.36,abs(vX)+(texture2D(nz,vU*vec2(3.,9.)).g-.5)*.16);   // a hedge picture stops at its edge: let it thin out instead
+#endif
+if(ba<.012)discard;
 #else
 if(c.a*mix(1.,1.25,clamp(l*.25,0.,1.))<.5+(hash1(gl_FragCoord.xy)-.5)*.5*clamp(l*.5,0.,1.))discard;
 #endif
@@ -64,7 +68,7 @@ export async function grow(o){const{T,DD,trees,gz,grassAt,low,blue,sea,hedges=[]
     // hedges gone brown: along the lane, round the car park and behind the black fence
     for(const[P_,h]of[[[[-84,-48.5],[-39,-51.5],[7.5,-56],[52.6,-60],[68,-62]],2.3],[[[-84,-65],[-43,-67],[7.5,-72],[55,-76.5],[96,-80]],2.0],[[[-84,-84],[-47,-87],[0,-89.5],[50,-92],[100,-95]],2.6],[[[70,-62],[70,-86]],1.8],[[[-79.5,-34],[-80.5,-10],[-79,8],[-76,20],[-71,31]],2.4],[[[76,-44],[84,-20],[86,6],[80,26]],1.5]])for(let i=1;i<P_.length;i++){const[a,b]=[P_[i-1],P_[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/(h*1.7)));for(let j=0;j<n;j++){const u=(j+r()*.6+.2)/n;put(pk(W0.K.thicket),a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,h*(.85+r()*.4),{t:tint(.2),w:1,sx:.8+r()*.3})}}}
   for(const[x,y,h,w,k]of trees){const far=Math.hypot(x,y)>190;if(k==='c'){put(pk(K.conifer.filter(c=>!/2|5/.test(c.name)||r()<.12)),x,y,h*(.74+r()*.44),{t:tint(.22),sx:1.5+r()*.6});if(!far&&r()<.75)put(pk(K.conifer.filter(c=>!/2|5/.test(c.name))),x+(r()-.5)*4,y+(r()-.5)*4,h*(.6+r()*.4),{t:tint(.22),sx:1.5+r()*.6})}
-    else if(sea&&(k==='h'||h<3.4)){if(r()<.55)put(pk(W0.K.thicket),x,y,Math.max(1.2,h)*(.8+r()*.5),{t:tint(.2),w:1,sx:.45+r()*.2});else put(r()<.6?P.C.bramble:P.C.deadshrub,x+(r()-.5),y+(r()-.5),Math.max(.9,h*.6)*(.8+r()*.4),{t:tint(.25)})}
+    else if(sea&&(k==='h'||h<3.4)){if(r()<.55)put(pk(W0.K.thicket),x,y,Math.max(1.2,h)*(.8+r()*.5),{t:tint(.2),w:1,sx:.45+r()*.2});else{const on=gz(x,y)>.5,b=r()<.6;put(b?P.C.bramble:P.C.deadshrub,x+(r()-.5),y+(r()-.5),Math.max(.9,h*.6)*(.8+r()*.4)*(on?.62:1),{t:tint(.25).map((v,i)=>on?v*(b?[1.35,1.08,1.6]:[1.3,1.2,1.4])[i]:v)})}}
     else if(k==='h'||h<3.4){if(h<1.2){put(pk(K.scrub.slice(0,5)),x,y,1.1+r()*.6,{t:tint()});continue}for(let j=0;j<(low?1:2);j++)put(pk([...K.scrub.slice(0,4),...K.hedge]),x+(r()-.5)*1.6,y+(r()-.5)*1.6,h*(.8+r()*.45),{t:tint(.25)})}
     else if(sea){const Q=W0.K,big=h>11.5&&w*2>h*.7;put(big?pk(r()<.12?[W0.C.ivy]:[W0.C.oak1,W0.C.oak2,W0.C.oak1,W0.C.oak2,W0.C.multi,W0.C.oak]):h>6?pk([...Q.thin,W0.C.oak3,W0.C.oak4,W0.C.fan]):pk(Q.thicket),x,y,h*(h<10?1.3:1.08),{t:tint(.2),w:1,sx:h>6?1.05+r()*.25:.55})}
     else{put(pk(K.broadleaf),x,y,h*1.12,{t:tint(.25),sx:.95+r()*.3});if(!far&&r()<.5)put(pk(K.scrub.slice(0,4)),x+(r()-.5)*3,y+(r()-.5)*3,1.4+r(),{t:tint()})}}
@@ -74,7 +78,7 @@ export async function grow(o){const{T,DD,trees,gz,grassAt,low,blue,sea,hedges=[]
   // nothing may lean over the road: a crown is only as wide as there is room for
   for(const i of L){if(i.own)continue;const f=T.find(i.x,-i.z),j=((Math.round(f.i)%DD.n)+DD.n)%DD.n,room=Math.abs(f.off)-(f.off>0?DD.l:DD.r)[j]+.6,w=i.c.w*i.s*(i.sx||1)/2;if(w>room)i.sx=(i.sx||1)*Math.max(.25,room/w)}
   // scrub on a bank: [x, y, how many metres tall]
-  for(const[x,y,h,kd]of o.scrub||[]){const q=r();if(kd==='h'){put(q<.6?pk(K.hedge):q<.85?P.C.bramble:P.C.gorse,x,y,h*(.75+r()*.5),{t:tint(.25),sx:.7+r()*.4});continue}if(sea){const crest=h>1.15;put(q<(crest?.62:.40)?pk([P.C.longgrass,...K.drygrass]):q<.72?P.C.bramble:q<.88?P.C.bracken:P.C.deadshrub,x,y,h*(.6+r()*.6),{t:q<.62?tint(.3).map((v,i)=>v*[1.02,.96,.86][i]):tint(.3).map((v,i)=>v*[.86,.76,.70][i])});continue}
+  for(const[x,y,h,kd]of o.scrub||[]){const q=r();if(kd==='s'||kd==='m'||kd==='w'){const c=kd==='w'?(q<.34?P.C.bramble:q<.64?P.C.bracken:q<.80?P.C.deadshrub:pk([P.C.longgrass,...K.drygrass])):kd==='m'?(q<.08?P.C.bracken:pk([P.C.longgrass,P.C.longgrass,...K.drygrass])):pk([...K.drygrass,...K.drygrass,P.C.longgrass]),g=c===P.C.bramble?[1.85,1.62,2.2]:c===P.C.bracken?[1.75,1.08,1.9]:c===P.C.deadshrub?[1.35,1.22,1.5]:kd==='s'?[.98,.96,1.25]:kd==='w'?[.86,.80,1.0]:[.74,.80,.85];put(c,x,y,h*(.75+r()*.5)*(c===P.C.bramble?1.05:1),{t:tint(.34).map((v,i)=>v*g[i]),sx:.85+r()*.45});continue}if(kd==='h'){put(q<.6?pk(K.hedge):q<.85?P.C.bramble:P.C.gorse,x,y,h*(.75+r()*.5),{t:tint(.25),sx:.7+r()*.4});continue}if(sea){const crest=h>1.15;put(q<(crest?.62:.40)?pk([P.C.longgrass,...K.drygrass]):q<.72?P.C.bramble:q<.88?P.C.bracken:P.C.deadshrub,x,y,h*(.6+r()*.6),{t:q<.62?tint(.3).map((v,i)=>v*[1.02,.96,.86][i]):tint(.3).map((v,i)=>v*[.86,.76,.70][i])});continue}
     put(q<.46?P.C.longgrass:q<.62?P.C.bramble:q<.74?P.C.bracken:q<.84?P.C.nettles:q<.90?P.C.gorse:q<.92?P.C.deadshrub:pk(K.drygrass),x,y,h*(.7+r()*.7),{t:tint(.3)})}
   // nothing grows in front of the outside barriers or up through them
   if(!sea&&o.walls){const W_=new Float32Array(T.n);for(const B of o.walls)for(let i=1;i<B.length;i++)for(let k=0;k<=12;k++){const u=k/12,f=T.find(B[i-1][0]+(B[i][0]-B[i-1][0])*u,B[i-1][1]+(B[i][1]-B[i-1][1])*u),j=((Math.round(f.i)%T.n)+T.n)%T.n;if(Math.abs(f.off)<34)for(let q=-2;q<3;q++){const g=((j+q)%T.n+T.n)%T.n;W_[g]=Math.max(W_[g]||0,f.off)}}

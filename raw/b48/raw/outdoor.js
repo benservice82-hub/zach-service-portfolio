@@ -7,7 +7,7 @@ import {outside,shots} from './rig.js';
 import {MOOD} from './light.js';
 import {cockpit,COCKV,cockF,dashScreen} from './cockpit.js';
 import {alfano,revs} from './honda.js';
-const V3=THREE.Vector3,D='raw/tex/';
+const V3=THREE.Vector3,D='raw/tex/',clamp01=v=>v<0?0:v>1?1:v;
 const ENVS=`vec3 envS(vec3 r,float ro){vec3 g=GND;return mix(g,sky(normalize(r+vec3(0.,.02,0.)),ro*6.),smoothstep(-.12-ro*.5,.10+ro*.5,r.y));}`;
 const SHADE=ENVS+`
 vec3 SHADE(vec3 P,vec3 n,vec3 g,vec3 V,vec3 c,float ro,float me,float occ,float d,float cloth){c=lin(c);float low=mix(.38,1.,smoothstep(.02,.40,P.y-kp.y+(n.y>.2?.14:0.)));vec3 L=irr(P,n)*occ*low;vec3 f=mix(vec3(.04),c,me);float nv=max(dot(n,V),0.);float F=pow(1.-nv,5.)*max(1.-ro,.04);vec3 r=reflect(-V,n);vec3 s=envS(r,ro)*mix(.25,1.,occ)*low;if(cloth>.5)return c*L*(1.+.35*pow(1.-nv,3.))+irr(P,n)*.012;return c*(1.-me)*L+s*(f+(1.-f)*F)+gleam(P,n,V,ro,f)*occ;}`;
@@ -42,7 +42,7 @@ ${SKYG}${ENVS}
 #define RLF 1.
 #define MB 0.
 #endif
-void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN+vec3(0.,1e-5,0.));if(dot(g,V)<0.)g=-g;vec2 p=vP.xz,su=(p-sx.xy)*sx.zw;vec3 s1=vec3(0.),s2=s1;if(all(greaterThan(su,vec2(.001)))&&all(lessThan(su,vec2(.999)))){s1=texture2D(sa,su).rgb;s2=texture2D(sb,su).rgb;}float dp=0.;float n1=1.-smoothstep(5.,24.,d),n2=1.-smoothstep(18.,80.,d);vec3 c=vC;float ro=.85,occ=1.;vec2 sl=vec2(0.);
+void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN+vec3(0.,1e-5,0.));if(dot(g,V)<0.)g=-g;vec2 p=vP.xz,su=(p-sx.xy)*sx.zw;vec3 s1=vec3(0.),s2=s1;if(all(greaterThan(su,vec2(.001)))&&all(lessThan(su,vec2(.999)))){s1=texture2D(sa,su).rgb;s2=texture2D(sb,su).rgb;}float dp=0.;float n1=1.-smoothstep(5.,24.,d),n2=1.-smoothstep(18.,80.,d);vec3 c=vC;float ro=.85,occ=1.;vec2 sl=vec2(0.),bk=vec2(0.);
 vec3 m0=texture2D(nz,p*.011).rgb,m1=texture2D(nz,p*.047+.3).rgb,m2=texture2D(nz,p*.21+.7).rgb;mat2 R=mat2(.8,.6,-.6,.8);
 #if KIND==0 || KIND==6 || KIND==9
 vec3 a=texture2D(ga,p*.71).rgb,b=texture2D(gb,R*p*.93).rgb,t=mix(a,b,smoothstep(.38,.62,m1.b))*2.318;vec3 fa=texture2D(ga,R*p*.13,2.).rgb*2.318;t=mix(mix(vec3(.72,1.10,.38)*1.3,fa,.45),t,n2);{vec3 g3=texture2D(ga,R*p*.31+.2,2.6).rgb*2.318,g4=texture2D(gb,p*.083+.6,2.6).rgb*2.318;t=mix(t,t*(.45+.55*g3)*(.55+.45*g4),.75);}c=t*vec3(.165,.160,.115);c=mix(c,vec3(.186,.200,.072)*(.35+.68*t.g),.62);
@@ -61,10 +61,17 @@ float tk=clamp(t.g*.55+.35,0.,1.6),w3=texture2D(nz,p*.031+.21).r*.5+m1.b*.5;vec3
 c*=vec3(1.17,1.13,1.34);
 {float gr=length((p-vec2(27.,45.))*vec2(.42,.56))+(m2.b-.5)*1.1+(m1.g-.5)*.5,rk=smoothstep(1.02,.86,gr);if(rk>0.)c=mix(c,vec3(.46,.43,.375)*(.35+1.1*texture2D(tb,p*1.7).g*1.6)*(.8+.4*m2.g),rk);}
 #endif
+#ifdef BANK
+// the face: matted bramble, bracken and dead stems with ivy in the hollows along the back straight, rough tussock further round; straw along the top
+{float st=1.-g.y,fc=smoothstep(.02,.10,st),up=smoothstep(.7,2.0,vP.y),wild=smoothstep(63.,50.,p.x+(m1.g-.5)*14.);vec3 q0=texture2D(nz,p*.37+.17).rgb,q1=texture2D(nz,p*.093+.6).rgb,q2=texture2D(nz,p*1.1+.4).rgb;
+vec3 bro=mix(vec3(.108,.086,.076),vec3(.180,.146,.112),smoothstep(.30,.70,q0.g)),grn=mix(vec3(.084,.094,.038),vec3(.128,.118,.058),q1.b),ivy=vec3(.030,.040,.017)*(.6+1.1*q2.r);float br=smoothstep(.24,.72,q1.g*.30+q0.b*.28+q2.r*.28+up*.14+wild*.10);
+vec3 h=mix(grn,bro,br*(.45+.45*wild));h=mix(h,ivy,smoothstep(.54,.70,q1.r*.40+q0.r*.35+q2.b*.25)*(.12+.70*wild)*(1.-up*.4));{float st1=texture2D(gb,p*2.3+.2).g*2.318,st2=texture2D(ga,mat2(.6,-.8,.8,.6)*p*1.37).g*2.318;h*=(.40+.70*tk)*mix(1.,(.35+.75*st1)*(.45+.65*st2),.85*n2+.15)*(.62+.76*q2.g);}float tp=smoothstep(1.9,2.35,vP.y)*(1.-fc);h=mix(h,mix(vec3(.225,.182,.128),grn,.35)*(.55+.6*tk),tp);
+c=mix(c,h,max(fc,tp));occ*=mix(1.,.55+.8*q0.g,fc);bk=(vec2(q0.r,q0.b)-.5)*1.1+(vec2(q2.g,q2.b)-.5)*.8;bk*=fc;}
+#endif
 #if KIND!=6 || DRY==0
 float so=smoothstep(.44,.56,s1.r+e1*.35);c=mix(c,(DRY>0?vec3(.142,.118,.088):vec3(.185,.150,.112))*(.62+.8*texture2D(tb,p*1.3).g*1.1)*(.8+.4*m1.b),so*.88);
 #endif
-float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=(DRY>0?vec3(.440,.385,.345):vec3(.500,.430,.365))*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);
+float ap=smoothstep(.47,.53,s2.r+e1*.12);if(ap>.0){vec3 A=texture2D(tb,p*1.3).rgb*2.318;vec3 q=(DRY>0?vec3(.525,.440,.392):vec3(.500,.430,.365))*mix(vec3(1.),A,n2*.6)*(.80+.35*m1.b);
 #if DRY
 q=mix(q,vec3(.330,.205,.178)*(.75+.5*m2.b),smoothstep(.46,.54,s2.b+e1*.10)*(.55+.45*smoothstep(.36,.60,m2.g*.6+m1.r*.4)));
 #else
@@ -134,7 +141,7 @@ float kw=mix(.92,.55,gd);
 float we=smoothstep(.44,.66,m2.b*.45+m2.g*.35+m1.b*.20+(na.r-.5)*.5*n2);vec3 bare=vec3(.40,.385,.35)*mix(vec3(1.),A,n2*.7);c=mix(mix(wh,red,pt)*(.86+.25*m2.g),bare,mix(1.,we*kw,pw));c*=.90+.2*hash1(vec2(id,3.));
 float jn=smoothstep(.93,.985,abs(fract(vU.y/jp)-.5)*2.);c*=1.-.6*jn*(1.-smoothstep(.08,.3,fw));c=mix(c,vec3(.045),smoothstep(.50,.75,texture2D(nz,vec2(vU.y*.05,vU.x*.8)).b)*.55);sl=(na.gb-.5)*.7*n1;c=mix(c,vec3(.10,.095,.085),smoothstep(.80,1.,abs(vU.x-.5)*2.+(m2.b-.5)*.5)*.6);occ=mix(1.,.6+.8*na.r,n1*.6);ro=.72;
 #elif KIND==5                  // concrete
-vec3 A=texture2D(tb,p*1.3).rgb*2.318,na=texture2D(tbn,p*1.3).rgb;c=(DRY>0?vec3(.400,.370,.330):vec3(.42,.40,.36))*mix(vec3(1.),A,n2*.8)*(.72+.5*m1.b);c=mix(c,vec3(.10,.095,.085),smoothstep(.5,.78,m2.b*.6+m0.b*.4)*.6);
+vec3 A=texture2D(tb,p*1.3).rgb*2.318,na=texture2D(tbn,p*1.3).rgb;c=(DRY>0?vec3(.535,.445,.395):vec3(.42,.40,.36))*mix(vec3(1.),A,n2*.8)*(.72+.5*m1.b);c=mix(c,vec3(.10,.095,.085),smoothstep(.5,.78,m2.b*.6+m0.b*.4)*.6);
 #if DRY
 c=mix(c,vec3(.320,.190,.165)*(.7+.6*m2.b),smoothstep(.46,.54,s2.b+(m2.b-.5)*.05)*(.5+.5*smoothstep(.36,.60,m2.g*.6+m1.r*.4)));
 #endif
@@ -149,7 +156,7 @@ vec2 lf=p*7.,li=floor(lf);float lh=hsh(li);vec2 lq=fract(lf)-.5-(vec2(hsh(li+3.)
 #endif
 sl=(na.gb-.5)*.7*n1;ro=.8;
 #endif
-vec3 n=normalize(g-vec3(sl.x,0.,sl.y));float un=under(vP);
+vec3 n=normalize(g-vec3(sl.x+bk.x,0.,sl.y+bk.y));float un=under(vP);
 #ifdef AOT
 un*=mix(.10,1.,aoAt(vP.xz));
 #endif
@@ -196,10 +203,17 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
       {const w=Math.hypot(c.x-q.x,c.y-q.y)||1,o=.28;c={x:c.x+(c.x-q.x)/w*o,y:c.y+(c.y-q.y)/w*o}}
       if(i)L+=Math.hypot(q.x-px,q.y-py);px=q.x;py=q.y;const w=Math.hypot(c.x-q.x,c.y-q.y);for(let j=0;j<=4;j++){const u=j/4,x=q.x+(c.x-q.x)*u,y=q.y+(c.y-q.y)*u;P.push(x,land.gz(x,y)+.028,-y);U.push(w*u,L);Q.push(Math.min(1,(1-u)*w),Math.min(1,Math.min(i,n-i)*.35),1)}if(i<n)for(let j=0;j<4;j++){const a=i*5+j;I.push(a,a+1,a+5,a+1,a+6,a+5)}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(Q,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide}));m.name='g2_startribs_apron';scene.add(m)}
+  // South Coast's bank gets a mesh of its own, a point every half metre with the tussocks in it; the two-metre ground goes down out of its way
+  if(land&&sea){const gz=land.gz,[X0,X1,Y0,Y1]=[9,91,-47,31],st=.5,nx=Math.round((X1-X0)/st)+1,ny=Math.round((Y1-Y0)/st)+1,Z=new Float32Array(nx*ny),id=new Int32Array(nx*ny).fill(-1),P=[],I=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)Z[j*nx+i]=gz(X0+i*st,Y0+j*st);
+    const hh=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)},vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return(hh(i,j)*(1-u)+hh(i+1,j)*u)*(1-v)+(hh(i,j+1)*(1-u)+hh(i+1,j+1)*u)*v};
+    const vt=(i,j)=>{const k=j*nx+i;if(id[k]<0){const x=X0+i*st,y=Y0+j*st,z=Z[k],w=clamp01((z-.35)/.5);id[k]=P.length/3;P.push(x,z+w*(.30*(vn(x*.95,y*.95)-.5)+.22*(vn(x*1.9+7,y*1.9)-.5)),-y)}return id[k]};
+    for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i;if(Math.max(Z[k],Z[k+1],Z[k+nx],Z[k+nx+1])<.17)continue;const a=vt(i,j),b=vt(i+1,j),c=vt(i,j+1),d=vt(i+1,j+1);(i+j)&1?I.push(a,b,c,b,d,c):I.push(a,b,d,a,d,c)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial());m.name='g0grass_bank';scene.add(m);
+    const o=scene.getObjectByName('g0grass'),q=o.geometry.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=-q.getZ(i);if(x<X0+2||x>X1-2||y<Y0+2||y>Y1-2||gz(x,y)<.2)continue;let lo=9;for(let k=0;k<8;k++)lo=Math.min(lo,gz(x+3*Math.cos(k*.785),y+3*Math.sin(k*.785)));if(lo>.2)q.setY(i,q.getY(i)-.9)}q.needsUpdate=true}
   const kindOf=n=>/^g0_?grass|^g\d_?grass|^outfield|^scrub/.test(n)?0:/verge/.test(n)?6:/wornstrip|dirt|sand|earth/.test(n)?9:/rubber/.test(n)?8:/g3_track|runL|pitout|runoff|tarmac$/.test(n)?1:/_old|seam/.test(n)?2:/grid|arrow|white|g5_block/.test(n)?3:/kerb/.test(n)?4:/estrip|startribs|concrete|slab|pave|strip/.test(n)?5:-1;
   const cache=new Map(),swap=o=>{const m=o.material;if(!m||Array.isArray(m)||m.isShaderMaterial||m.userData.raw)return;const g=o.geometry.attributes,n=o.name||o.parent?.name||'',k=kindOf(n),key=[m.uuid,k,!!g.uv,!!(g.color&&m.vertexColors),n.slice(0,6)].join();if(!cache.has(key)){
       const defs={};if(g.uv)defs.HASUV=1;if(g.color&&m.vertexColors)defs.HASVC=1;const un={...G,...TX,col:u(m.color?m.color.clone():new THREE.Color(1,1,1)),map:u(m.map||null),hasMap:u(m.map&&g.uv&&k<0?1:0)};let f=SF(SKYG);
-      if(k>=0){f=GF(SKYG);defs.KSH=1;defs.KIND=k;defs.RIB=/_apron/.test(n)?2:/startrib/.test(n)?1:0;defs.PMAP='0.';const pr={0:0,6:.02,9:.03,5:.05,2:.06,1:.08,8:.10,4:.12,3:.14}[k];defs.DRY=sea?1:0;defs.PULL=(pr+(/_apron/.test(n)?.038:0)+.001).toFixed(3)}
+      if(k>=0){f=GF(SKYG);defs.KSH=1;defs.KIND=k;defs.RIB=/_apron/.test(n)?2:/startrib/.test(n)?1:0;defs.PMAP='0.';const pr={0:0,6:.02,9:.03,5:.05,2:.06,1:.08,8:.10,4:.12,3:.14}[k];defs.DRY=sea?1:0;if(/_bank$/.test(n))defs.BANK=1;defs.PULL=(pr+(/_apron/.test(n)?.038:/_bank$/.test(n)?.012:0)+.001).toFixed(3)}
       else{defs.KIND=/hedge|outland|tree|bush|woods|windbreak/.test(n)?1:/tyre/.test(n)?2:0;defs.CUT=m.transparent||m.alphaTest>0?1:0;if(defs.CUT&&!m.map)defs.CUT=0;defs.HGT='fract(1.)+.6'}
       const s=new THREE.ShaderMaterial({vertexShader:GV,fragmentShader:f,uniforms:un,defines:defs,side:THREE.DoubleSide});s.color=un.col.value;if(defs.HASVC)s.vertexColors=true;s.userData.raw=1;cache.set(key,s)}o.material=cache.get(key);o.castShadow=o.receiveShadow=false};
   const inMe=o=>{for(let q=o;q;q=q.parent)if(q===me)return true;return false};

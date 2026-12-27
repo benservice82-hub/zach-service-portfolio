@@ -47,7 +47,7 @@ vec3 shine(vec3 P,vec3 n,vec3 g,vec3 V,float ro,float f0){vec3 o=vec3(0.);float 
 const vec3 GND=vec3(.020,.020,.021);
 `;
 // South Coast by day: a flat winter overcast, as in the two films of the place. Brighter overhead than at the edges, a little blue in the shade
-const DAY=GREY;
+const DAY=GREY.replace('vec2 q=d.xz/(y+.22);','vec2 q=d.xz/(y+.16)*vec2(.62,1.25);').replace('mix(vec3(.60,.635,.68),vec3(.93,.94,.95),k)','mix(vec3(.385,.402,.440),vec3(.690,.700,.725),k)').replace('mix(c,vec3(.86,.875,.89),smoothstep(.20,.0,y)*.85)','mix(c,vec3(.600,.612,.640),smoothstep(.16,.0,y)*.75)');   // the films' sky: greyer than Clay Pigeon's white lid, in long soft bands
 export const MOOD={
   grey:{glsl:GREY,look:{key:.35,sat:1.12,lift:.55,shutter:.0100,ev:1.0,k:{noise:.22,grain:.34,vig:.52,soft:.55,edgeblur:.6,fringe:.6,smudge:.35,glare:.6,sat:1.30,crush:.7,punch:1.12}}},
   day:{glsl:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.50,ev:.10,

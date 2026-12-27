@@ -337,10 +337,10 @@ c*=vec3(.70,.70,.68);ro=.80;
 dl=(1.-smoothstep(.25,1.5,abs(vRL.x+(m2.b-.5)*.9+(m1.g-.5)*.5)))*vRL.y;
 #endif
 // it runs to the edges and lies in the hollows; a puddle has a shore, and round it the road is soaked but not covered
-float lo_=texture2D(nz,p*.037+.2).b*.50+texture2D(nz,p*.013+.6).g*.32+texture2D(nz,p*.11+.45).b*.18+.075*smoothstep(1.,.15,eg)-.035*dl+(m2.g-.5)*.055+(m1.g-.5)*.05,pu=smoothstep(.535,.553,lo_),so=smoothstep(.470,.537,lo_);
-float br=texture2D(nz,p*.43+.7).g*.6+m1.b*.4,fm=mix(.30,1.,so)*(1.-.45*dl)*mix(.75,1.15,br);   // how much water stands between the stones
-c*=mix(mix(vec3(.68,.685,.70),vec3(.52,.53,.55),clamp(fm,0.,1.)),vec3(.32,.325,.34),pu);c=mix(c,SOIL*.34,pu*.45*smoothstep(.9,.1,eg)+.16*so*smoothstep(.7,.1,eg));
-ro=mix(mix(.34,.09,clamp(fm,0.,1.))+.10*(m1.b-.5),.012,pu);sl*=mix(mix(.75,.22,clamp(fm,0.,1.)),.0,pu);bk*=1.-pu;occ=mix(occ,1.,.4+.6*pu);
+float lo_=texture2D(nz,p*.037+.2).b*.50+texture2D(nz,p*.013+.6).g*.32+texture2D(nz,p*.11+.45).b*.18+.075*smoothstep(1.,.15,eg)-.035*dl+(m2.g-.5)*.055+(m1.g-.5)*.05${SCW?'-.020':''},pu=smoothstep(.622,.642,lo_),so=smoothstep(.548,.630,lo_);   // Ben, 27 December, 16:18: "wet, but it's not like a river... a few puddles of standing water". It was a third of the road; now about one yard in fourteen
+float br=texture2D(nz,p*.43+.7).g*.6+m1.b*.4,fm=mix(.10,.80,so)*(1.-.45*dl)*mix(.75,1.15,br);   // how much water stands between the stones
+c*=mix(mix(vec3(.71,.715,.73),vec3(.52,.53,.55),clamp(fm,0.,1.)),vec3(.32,.325,.34),pu);c=mix(c,SOIL*.34,pu*.45*smoothstep(.9,.1,eg)+.16*so*smoothstep(.7,.1,eg));
+ro=mix(mix(.42,.10,clamp(fm,0.,1.))+.10*(m1.b-.5),.012,pu);sl*=mix(mix(.75,.22,clamp(fm,0.,1.)),.0,pu);bk*=1.-pu;occ=mix(occ,1.,.4+.6*pu);
 if(pu>0.&&d<30.){vec2 wv=vec2(texture2D(nz,p*1.7+vec2(tm*.21,tm*.13)).g,texture2D(nz,p*1.9-vec2(tm*.17,-tm*.19)).b)-.5;sl+=wv*pu*.045*(1.-d/30.);}   // a breath of wind on it
 if(d<20.)for(int i=0;i<2;i++){float fi=float(i);vec2 rq=p*(4.1+2.3*fi)+fi*.37,ci=floor(rq);float h=hsh(ci+fi*9.),ph=tm*(1.5+.4*fi)+h*7.,tt=fract(ph),k=floor(ph);vec2 e=fract(rq)-.5-(vec2(hsh(ci+k),hsh(ci+k+3.))-.5)*.5;float r=length(e),w=tt*.40,a=(1.-tt)*smoothstep(.07,.0,abs(r-w))*(1.-d/20.);sl+=e/max(r,.01)*a*sin((r-w)*70.)*mix(.05,.26,pu)*step(.45,h);}}
 #endif

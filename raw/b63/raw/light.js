@@ -86,7 +86,7 @@ vec3 veil(vec3 V,float d){float g=0.;`)
   .replace('#define SHINE 1',`#define SHINE 1
 // a lamp in wet tarmac: narrow from side to side, very long up and down, broken by the stones
 vec3 streak(vec3 P,vec3 n,vec3 g,vec3 V,float ro){vec3 o=vec3(0.),r=reflect(-V,n);vec2 a=normalize(r.xz+1e-5);float w=.009+ro*.085,h=.075+ro*1.0,F=.025+.975*pow(1.-clamp(dot(g,V),0.,1.),4.);
-for(int i=0;i<8;i++){float m=gp[i].w;if(m<=0.)continue;vec3 l=normalize(gp[i].xyz-P);vec2 b=normalize(l.xz+1e-5);if(dot(a,b)<=0.)continue;float x=(a.x*b.y-a.y*b.x)/w,y=(r.y-l.y)/h;if(abs(x)>2.6||abs(y)>2.6)continue;float c=max(-dot(l,gx_[i]),0.);o+=LC*exp(-x*x-y*y)*(.30+.70*c*c)*m;}return o*F*11.;}`);
+for(int i=0;i<8;i++){float m=gp[i].w;if(m<=0.)continue;vec3 l=normalize(gp[i].xyz-P);vec2 b=normalize(l.xz+1e-5);if(dot(a,b)<=0.)continue;float x=(a.x*b.y-a.y*b.x)/w,y=(r.y-l.y)/h;if(abs(x)>2.6||abs(y)>2.6)continue;float c=max(-dot(l,gx_[i]),0.);o+=LC*exp(-x*x-y*y)*(.30+.70*c*c)*m;}return o*F*11.*clamp(.13/(ro+.03),.18,1.);}`);
 export const MOOD={
   grey:{glsl:air(HEAD,CLAY),look:{key:.35,sat:1.12,lift:.55,shutter:.0100,ev:.45,}},
   day:{glsl:SCW?DAY_WET:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.475,ev:.10}},

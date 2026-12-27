@@ -3,6 +3,8 @@ export let depthAt=()=>0;
 // light rain at Clay: drops in the air as short bright threads, and the water his own front wheels throw up. Both are drawn into the finished frame before the lens gets it, so they bend and blur with everything else.
 // Nothing sits on the glass.
 import * as THREE from 'three';
+// the fan off the front wheels, as Ben wants it: "keep it as it is, but make the opacity like 15-20%, so it's less blatant"
+const FAN='.18';
 const V3=THREE.Vector3,BL={side:THREE.DoubleSide,transparent:true,depthWrite:false,depthTest:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor};
 const FR=`precision highp float;varying vec3 q;varying float a,vd;uniform sampler2D dp;uniform vec2 rs;uniform vec3 ink;void main(){float e=(1.-q.x*q.x)*smoothstep(1.,.55,abs(q.y));if(e<=0.)discard;float d=texture2D(dp,gl_FragCoord.xy/rs).a*64.;if(d<vd)discard;gl_FragColor=vec4(ink,a*e);}`;
 // a quad drawn from A to B, w wide, never thinner than a dot: what it loses in width it loses in strength
@@ -20,14 +22,14 @@ void main(){q=vec3(position.xy*2.,0.);vec3 c=cp,p=c+(fract(sd.xyz+(of-c)/bx)-.5)
   const dyn=(n,k)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*k),k);a.setUsage(THREE.DynamicDrawUsage);return a},sa=dyn(M,3),sz=sa.array;gg.setAttribute('sz',sa);gg.instanceCount=0;
   // what stands in front hides it; his own kart is written with its distance negative (cockpit.js), so only the size of it counts and the fan can cross it
   const spr=new THREE.Mesh(gg,new THREE.ShaderMaterial({...BL,vertexShader:`attribute vec3 pa,pb,sz;uniform vec3 cp,ink;uniform vec2 rs;varying vec3 q,cl;varying float a,vd;${LENSG}${LINE}
-void main(){q=vec3(position.xy*2.,0.);float k,d=length(pa-cp);gl_Position=thread(pa,pb,sz.x,k);vd=max(d-.08,0.);a=min(k*2.6,1.)*sz.y*smoothstep(.12,.35,d);cl=sz.z<.5?ink:sz.z<1.5?vec3(.43,.44,.29):sz.z<2.5?vec3(.070,.052,.028):vec3(.095,.165,.030);}`,
+void main(){q=vec3(position.xy*2.,0.);float k,d=length(pa-cp);gl_Position=thread(pa,pb,sz.x,k);vd=max(d-.08,0.);a=min(k*2.6,1.)*sz.y*smoothstep(.12,.35,d)*(sz.z<.5?${FAN}:.55);cl=sz.z<.5?ink:sz.z<1.5?vec3(.43,.44,.29):sz.z<2.5?vec3(.070,.052,.028):vec3(.095,.165,.030);}`,
     fragmentShader:`precision highp float;varying vec3 q,cl;varying float a,vd;uniform sampler2D dp;uniform vec2 rs;void main(){float e=(1.-q.x*q.x)*smoothstep(1.,.35,abs(q.y));if(e<=0.)discard;float d=abs(texture2D(dp,gl_FragCoord.xy/rs).a)*64.;if(d<vd)discard;gl_FragColor=vec4(cl,a*e);}`,uniforms:{...LN,cp,rs,dp,ink:u(new V3(.70,.72,.75))}}));spr.frustumCulled=false;spr.renderOrder=2;S.add(spr);
   const HM=low?36:64,hg=quad(),ha=dyn(HM,3),hb=dyn(HM,4),hc=dyn(HM,3),hp=ha.array,hq=hb.array,hv=hc.array;hg.setAttribute('pa',ha);hg.setAttribute('pv',hc);hg.setAttribute('pm',hb);hg.instanceCount=0;
   const haze=new THREE.Mesh(hg,new THREE.ShaderMaterial({...BL,vertexShader:`attribute vec3 pa,pv;attribute vec4 pm;uniform vec3 cp;uniform vec2 rs;varying vec3 q,cl;varying float a,vd;${LENSG}
 void main(){q=vec3(position.xy*2.,fract(pm.z));vec4 c=projectionMatrix*viewMatrix*vec4(pa,1.);float d=length(pa-cp);a=0.;vd=0.;cl=vec3(0.);if(c.w<.15){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec2 v=unbend(c.xy/c.w*tn)/as;float R=min(pm.x*projectionMatrix[1][1]/c.w,.42);
 vec4 c2=projectionMatrix*viewMatrix*vec4(pa+pv*.05,1.);vec2 asp=vec2(rs.x/rs.y,1.),t=(unbend(c2.xy/max(c2.w,.15)*tn)/as-v)*asp;float l=length(t);t=l>1e-4?t/l:vec2(0.,1.);float st=1.+min(1.1,l*6.);
-gl_Position=vec4(v+(vec2(-t.y,t.x)*position.x*2.*R+t*position.y*2.*R*st)/asp,0.,1.);vd=max(d-pm.x*.4,0.);a=pm.y*smoothstep(.20,.60,d);cl=pm.z<1.?vec3(.505,.525,.565):vec3(.34,.345,.22);}`,
+gl_Position=vec4(v+(vec2(-t.y,t.x)*position.x*2.*R+t*position.y*2.*R*st)/asp,0.,1.);vd=max(d-pm.x*.4,0.);a=pm.y*smoothstep(.20,.60,d)*(pm.z<1.?${FAN}:.55);cl=pm.z<1.?vec3(.505,.525,.565):vec3(.34,.345,.22);}`,
     fragmentShader:`precision highp float;varying vec3 q,cl;varying float a,vd;uniform sampler2D dp,nz;uniform vec2 rs;void main(){vec2 p=q.xy;float r=dot(p,p);if(r>=1.)discard;
 float n=texture2D(nz,p*vec2(.34,.11)+q.z*7.31).b,g=texture2D(nz,p*vec2(1.1,.42)+q.z*3.17).g,f=(1.-r)*(1.-r)*(1.-r*.5);f*=smoothstep(.34,.68,n)*1.3+.35;f*=1.+(g-.5)*.9;
 float d=abs(texture2D(dp,gl_FragCoord.xy/rs).a)*64.,al=min(a*f,.75)*smoothstep(-.25,.20,d-vd);if(al<.004)discard;gl_FragColor=vec4(cl*(1.+.08*(g-.5)),al);}`,uniforms:{...LN,cp,rs,dp,nz:u(nz)}}));haze.frustumCulled=false;haze.renderOrder=1;S.add(haze);
@@ -40,7 +42,7 @@ float d=abs(texture2D(dp,gl_FragCoord.xy/rs).a)*64.,al=min(a*f,.75)*smoothstep(-
   const water=(x,z)=>tx(x*.037+.2,z*.037+.2,2)*.50+tx(x*.013+.6,z*.013+.6,1)*.32+tx(x*.11+.45,z*.11+.45,2)*.18;
   const w=new V3(),f=new V3(),s=new V3();
   depthAt=(x,z)=>Math.max(0,Math.min(1,(water(x,z)-api.level+.03)/.05));
-  const api={scene:S,water,wet:0,grass:0,level:.535,
+  const api={scene:S,water,wet:0,grass:0,level:.612,
     // cam: where the lens is; dt; the frame before, for what stands in front; the size it is drawn at
     step(cam,dt,depth,W,H_,run){dp.value=depth;rs.value.set(W,H_);cp.value.setFromMatrixPosition(cam.matrixWorld);off.addScaledVector(fall,dt);for(const k of['x','y','z'])off[k]%=BX[k]*64;
       const h=me.rotation.y,vx=K.vx,vy=K.vy,sp=Math.hypot(vx,vy);w.set(run?vx*Math.cos(h)-vy*Math.sin(h):0,0,run?-(vx*Math.sin(h)+vy*Math.cos(h)):0);vc.value.copy(fall).sub(w);

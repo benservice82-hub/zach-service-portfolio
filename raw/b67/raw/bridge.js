@@ -171,7 +171,7 @@ function dropScene(){
 }
 // ---------- the leaderboard (homeboard.js): a screen off the main menu, and best laps go up by themselves
 let HB=null;
-function homeBoard(){if(!G?.board)return;import('./homeboard.js').then(m=>m.homeBoard({U,G,cfg:window.RAW_BOARD,kart:()=>window.RAW_HONDA?'honda':'hire'})).then(b=>{HB=b;U.boardOn(true);setTimeout(()=>b.post(),4000)}).catch(e=>console.warn('board',e))}
+function homeBoard(){if(!G?.board)return;import('./homeboard.js').then(m=>m.homeBoard({U,G,cfg:window.RAW_BOARD,kart:()=>window.RAW_HONDA?'honda':'hire',touch})).then(b=>{HB=b;U.boardOn(true);setTimeout(()=>b.post(),4000)}).catch(e=>console.warn('board',e))}
 
 // ---------- after the entrance: a slow look round the circuit (tour.js), with the quickest lap on the leaderboard going by. Then the entrance again.
 const ENTRANCE=16,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -257,6 +257,7 @@ window.RAWBRIDGE={
     if(leaving)return;
     if(booting){if(G&&++frames>=3)ready();return}
     padMenus();
+    if(U.screen==='replay')HB?.step(dt);
     if(U.screen!=='race'){counting=false;goT=0;return}
     G.pad.steer=U.input.steer;G.pad.brake=U.input.brake;G.pad.go=U.input.throttle;   // every frame, so that nothing the phone does in between can lose a pedal
     const s=G.state,run=s.mode==='run';
@@ -289,7 +290,7 @@ window.RAWBRIDGE={
     if(mode!==drawMode){drawMode=mode;drawn=0}
     if(!booting&&mode==='menu'&&!window.RAWCAM?.open&&stageFor()){const r=titlePicture();if(r!==null)return r}
     else if(leg==='tour'||te)tourOff();
-    if(mode==='run'||booting||window.RAWCAM?.open)return true;
+    if(mode==='run'||booting||window.RAWCAM?.open||U.screen==='replay')return true;
     if(mode==='menu')return drawn++%10===0;
     return drawn++<3;
   }

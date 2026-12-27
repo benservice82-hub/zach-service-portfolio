@@ -10,6 +10,8 @@ import {cockpit,COCKV,cockF,dashScreen} from './cockpit.js';
 import {alfano,alfano7,revs} from './honda.js';
 const V3=THREE.Vector3,D='raw/tex/',clamp01=v=>v<0?0:v>1?1:v;
 import {C as CC} from './conditions.js';
+import {rain} from './rain.js';
+import {LENSG} from '../helmet/helmet.js';
 const FLATN=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);FLATN.needsUpdate=true;
 const ENVS=`vec3 envS(vec3 r,float ro){vec3 g=GND;return mix(g,sky(normalize(r+vec3(0.,.02,0.)),ro*6.),smoothstep(-.12-ro*.5,.10+ro*.5,r.y));}`;
 const SHADE=ENVS+`
@@ -61,7 +63,10 @@ ${SKYG}${ENVS}
 #ifdef EDG
 uniform sampler2D edm;uniform vec4 edx;
 #ifdef WETG
-uniform float tm;
+uniform float tm;uniform sampler2D rfl;uniform mat4 rfV;uniform float rfK;
+// what stands round the place, upside down in the water (drawn from under the road, below): sharp in a puddle, drawn out towards him where only a film lies on the stones
+vec3 wetR(vec3 P,vec2 sl,float ro,float di,vec3 env){vec4 a=rfV*vec4(P-vec3(sl.x,0.,sl.y)*1.6,1.),b=rfV*vec4(P+vec3(0.,.5,0.),1.),o=rfV*vec4(P,1.);vec2 u=a.xy/a.w*.5+.5,e=b.xy/b.w-o.xy/o.w;e/=length(e)+1e-5;float s=ro*.34,l=clamp(ro*7.,0.,3.2),w=0.;vec3 c=vec3(0.);
+for(int i=0;i<4;i++){float t=(float(i)+di)*.25,k=1.-t*.7;c+=texture2DLodEXT(rfl,clamp(u-e*s*(t-.25),.002,.998),l).rgb*k;w+=k;}return mix(env,c/w,rfK);}
 #endif
 // metres from where the hard surface stops (tarmac, kerb or slab): plus out on the grass, minus on the hard. Good to a metre either way (edgeMap below)
 float edgeAt(vec2 q){vec2 e=(q-edx.xy)*edx.zw;if(any(lessThan(e,vec2(.002)))||any(greaterThan(e,vec2(.998))))return 1.;return 1.-2.*texture2D(edm,e).r;}
@@ -313,11 +318,19 @@ float tf=smoothstep(.045,-.045,ed-cw+jag-(bl-1.)*.05);c=mix(c,SWARD*(.24+.62*bl)
 #ifdef WETG
 // rain on it: everything darker, the road shining, water standing in the hollows with rings running out where drops land
 #if KIND==0 || KIND==6 || KIND==9
-c*=.74;ro=.80;
+c*=vec3(.70,.70,.68);ro=.80;
 #else
-{float lo_=texture2D(nz,p*.037+.2).b*.55+texture2D(nz,p*.013+.6).g*.45,pu=smoothstep(.545,.605,lo_+(m2.g-.5)*.12+(m1.g-.5)*.10);
-c*=mix(vec3(.60,.61,.63),vec3(.36,.375,.41),pu);ro=mix(.24+.12*m1.b,.03,pu);sl*=mix(.42,.0,pu);bk*=1.-pu;occ=mix(occ,1.,.4+.6*pu);
-if(d<20.)for(int i=0;i<2;i++){float fi=float(i);vec2 rq=p*(4.1+2.3*fi)+fi*.37,ci=floor(rq);float h=hsh(ci+fi*9.),ph=tm*(1.5+.4*fi)+h*7.,tt=fract(ph),k=floor(ph);vec2 e=fract(rq)-.5-(vec2(hsh(ci+k),hsh(ci+k+3.))-.5)*.5;float r=length(e),w=tt*.40,a=(1.-tt)*smoothstep(.07,.0,abs(r-w))*(1.-d/20.);sl+=e/max(r,.01)*a*sin((r-w)*70.)*mix(.10,.30,pu);}}
+{float eg=clamp(-edgeAt(p),0.,1.),dl=0.;   // eg: 0 at the edge of the hard, 1 a metre in. dl: the driven line, where the tyres keep throwing the water off
+#ifdef HASRL
+dl=(1.-smoothstep(.25,1.5,abs(vRL.x+(m2.b-.5)*.9+(m1.g-.5)*.5)))*vRL.y;
+#endif
+// it runs to the edges and lies in the hollows; a puddle has a shore, and round it the road is soaked but not covered
+float lo_=texture2D(nz,p*.037+.2).b*.50+texture2D(nz,p*.013+.6).g*.32+texture2D(nz,p*.11+.45).b*.18+.075*smoothstep(1.,.15,eg)-.035*dl+(m2.g-.5)*.055+(m1.g-.5)*.05,pu=smoothstep(.535,.553,lo_),so=smoothstep(.470,.537,lo_);
+float br=texture2D(nz,p*.43+.7).g*.6+m1.b*.4,fm=mix(.30,1.,so)*(1.-.45*dl)*mix(.75,1.15,br);   // how much water stands between the stones
+c*=mix(mix(vec3(.68,.685,.70),vec3(.52,.53,.55),clamp(fm,0.,1.)),vec3(.32,.325,.34),pu);c=mix(c,SOIL*.34,pu*.45*smoothstep(.9,.1,eg)+.16*so*smoothstep(.7,.1,eg));
+ro=mix(mix(.34,.09,clamp(fm,0.,1.))+.10*(m1.b-.5),.012,pu);sl*=mix(mix(.75,.22,clamp(fm,0.,1.)),.0,pu);bk*=1.-pu;occ=mix(occ,1.,.4+.6*pu);
+if(pu>0.&&d<30.){vec2 wv=vec2(texture2D(nz,p*1.7+vec2(tm*.21,tm*.13)).g,texture2D(nz,p*1.9-vec2(tm*.17,-tm*.19)).b)-.5;sl+=wv*pu*.045*(1.-d/30.);}   // a breath of wind on it
+if(d<20.)for(int i=0;i<2;i++){float fi=float(i);vec2 rq=p*(4.1+2.3*fi)+fi*.37,ci=floor(rq);float h=hsh(ci+fi*9.),ph=tm*(1.5+.4*fi)+h*7.,tt=fract(ph),k=floor(ph);vec2 e=fract(rq)-.5-(vec2(hsh(ci+k),hsh(ci+k+3.))-.5)*.5;float r=length(e),w=tt*.40,a=(1.-tt)*smoothstep(.07,.0,abs(r-w))*(1.-d/20.);sl+=e/max(r,.01)*a*sin((r-w)*70.)*mix(.05,.26,pu)*step(.45,h);}}
 #endif
 #endif
 #ifdef CAST
@@ -333,7 +346,7 @@ vec3 L=irr(vP,n)*occ*un;float nv=max(dot(n,V),0.),F=fres(nv,.035,ro);vec3 sun=ve
 #endif
 vec3 es=envS(reflect(-V,n),ro);
 #ifdef WETG
-{float ry=reflect(-V,n).y;es*=mix(.26,1.,smoothstep(.02,.17,ry));}   // what stands round the place, dark in the wet road
+es=wetR(vP,vec2(n.x-g.x,n.z-g.z)*-1.,ro,fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+tm*7.13)),es);
 #elif !DRY && (KIND==1 || KIND==2 || KIND==3 || KIND==8)
 es=mix(es,vec3(dot(es,vec3(.3,.55,.15)))*vec3(1.02,1.,.99),.4);
 #endif
@@ -370,7 +383,7 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
   const THIS={},low=touch,TL=new THREE.TextureLoader(),an=low?4:16,get=(n,a=an)=>new Promise((ok,no)=>TL.load(D+n,t=>{t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=a;ok(t)},undefined,no));
   const[sa,sb,nz,st,stn,tb,ga,gb]=await Promise.all([...['a','b'].map(k=>`${sea?'sc':'cp'}_${k}${low?'_s':''}.webp`),'nz.jpg',`stone${low?'_s':''}.jpg`,`stone_n${low?'_s':''}.jpg`,'tarC.jpg','grassA.jpg','grassB.jpg'].map(n=>get(n)));
   const sj=await fetch(D+(sea?'sc':'cp')+'_map.json').then(q=>q.json()),sx=new THREE.Vector4(sj.x0,-sj.y1,1/(sj.x1-sj.x0),1/(sj.y1-sj.y0));for(const q of[sa,sb]){q.wrapS=q.wrapT=THREE.ClampToEdgeWrapping;q.needsUpdate=true}
-  const u=v=>({value:v}),G={nz:u(nz),kp:u(new V3()),kt:u(new THREE.Vector4()),kb:u(new THREE.Vector4(...(kart==='sckart'?[.24,.98,.68,0]:[.33,.84,.54,0]))),kw:u(new THREE.Vector4(...(kart==='sckart'?[.68,.475,-.40,.50]:[.66,.41,-.25,.51]))),uPass:u(0),tm:u(0)};if(mood==='grey'&&(!CC?.sky||CC.sky==='pic'))G.skt=u(await get('sky_cp.webp',2).then(t=>{t.wrapT=THREE.ClampToEdgeWrapping;t.flipY=true;t.needsUpdate=true;return t}));if(mood==='blue'){const J=await fetch('raw/field.json').then(q=>q.json()),b=new Uint8Array(await new Response((await fetch('raw/field.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),f=new THREE.DataTexture(b,J.w,J.h,THREE.RGBAFormat);f.minFilter=f.magFilter=THREE.LinearFilter;f.needsUpdate=true;Object.assign(G,{fld:u(f),fb:u(new THREE.Vector4(J.x0,J.z0,1/(J.x1-J.x0),1/(J.z1-J.z0))),fE:u(J.em),lm:u([0,1,2,3].map(()=>new V3())),la:u([0,1,2,3].map(()=>new THREE.Vector4())),gp:u([...Array(8)].map(()=>new THREE.Vector4())),gx_:u([...Array(8)].map(()=>new V3())),uPol:u(1),uRlf:u(1),uMb:u(0)});G.J=J.lamps}
+  const u=v=>({value:v}),G={nz:u(nz),rfl:u(null),rfV:u(new THREE.Matrix4()),rfK:u(0),kp:u(new V3()),kt:u(new THREE.Vector4()),kb:u(new THREE.Vector4(...(kart==='sckart'?[.24,.98,.68,0]:[.33,.84,.54,0]))),kw:u(new THREE.Vector4(...(kart==='sckart'?[.68,.475,-.40,.50]:[.66,.41,-.25,.51]))),uPass:u(0),tm:u(0)};if(mood==='grey'&&(!CC?.sky||CC.sky==='pic'))G.skt=u(await get('sky_cp.webp',2).then(t=>{t.wrapT=THREE.ClampToEdgeWrapping;t.flipY=true;t.needsUpdate=true;return t}));if(mood==='blue'){const J=await fetch('raw/field.json').then(q=>q.json()),b=new Uint8Array(await new Response((await fetch('raw/field.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),f=new THREE.DataTexture(b,J.w,J.h,THREE.RGBAFormat);f.minFilter=f.magFilter=THREE.LinearFilter;f.needsUpdate=true;Object.assign(G,{fld:u(f),fb:u(new THREE.Vector4(J.x0,J.z0,1/(J.x1-J.x0),1/(J.z1-J.z0))),fE:u(J.em),lm:u([0,1,2,3].map(()=>new V3())),la:u([0,1,2,3].map(()=>new THREE.Vector4())),gp:u([...Array(8)].map(()=>new THREE.Vector4())),gx_:u([...Array(8)].map(()=>new V3())),uPol:u(1),uRlf:u(1),uMb:u(0)});G.J=J.lamps}
   if(mood!=='blue'){const q=await fetch(D+(sea?'sc':'cp')+'_o.json').then(r=>r.json()),o=await get((sea?'sc':'cp')+'_o.webp',2);o.wrapS=o.wrapT=THREE.ClampToEdgeWrapping;o.needsUpdate=true;G.aot=u(o);G.aox=u(new THREE.Vector4(q[0],-q[3],1/(q[1]-q[0]),1/(q[3]-q[2])))}
   const LAMPS=G.J;delete G.J;const TX={st:u(st),stn:u(stn),tb:u(tb),ga:u(ga),gb:u(gb),sa:u(sa),sb:u(sb),sx:u(sx)};
   // the wide apron of ribbed concrete outside the start line, as measured from the films (study/cp/TV.md 10): from the last grid boxes to the first corner
@@ -438,9 +451,16 @@ export async function make({R,scene,cam,me,touch,calm,opt,K,T,snd,tune,marks,kar
   // his Alfano: laps done, and the engine speed for this gearing (6,400 at the end of the longest straight)
   const LP=[];let wasV=true,wasL=null;const zipDash=()=>{const s=dash();if(s.last!==wasL){if(s.last!=null)LP.push({n:LP.length+1,t:s.last,ok:wasV});wasL=s.last}wasV=s.valid;return{...s,laps:LP,rpm:revs(s.U/.878*60*3.78,s.thr,s.wait)}};
   const plane={rf:u(null),px:u(new THREE.Vector2()),pl:u(new THREE.Vector4()),polish:u(1),rk:u(0)},Hc=film({R,scene,cam,me,P,K,T,opt,snd,tune,calm,low,nz,plane,far:1400,look:zip?{...MD.look,pitch:-.385}:MD.look,mount:zip?{x:.195,y:.625}:{x:.12,y:.660}});
+  // a wet road: the scene drawn once more from under it, small, for the reflections. The mirror lies along the road ahead of him, so it follows the hills
+  const mir=CC?.wet&&land?(()=>{const mc=new THREE.PerspectiveCamera(),RM=new THREE.Matrix4(),nn=new V3(),f=new V3(),cc=new THREE.Color();let rt=null,W=0,H=0,sf=null,ss=0,n=0;mc.matrixAutoUpdate=false;mc.matrixWorldAutoUpdate=false;mc.layers.set(1);Hc.mark=o=>{if(o.layers.mask&&!inMe(o)&&(o.isMesh||o.isPoints)&&(o===sk||o.userData.keep||kindOf(o.name||o.parent?.name||'')<0)&&!/feet|shadow/.test(o.name))o.layers.enable(1)};
+    return()=>{if(Hc.noMirror){G.rfK.value=0;return}const[w,h]=Hc.wh(),k=low?.34:window.RAW_PC?.8:.5,a=Math.max(2,Math.round(w*k)),b=Math.max(2,Math.round(h*k));if(a!==W||b!==H){W=a;H=b;rt?.dispose();rt=new THREE.WebGLRenderTarget(a,b,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,samples:low?0:2});G.rfl.value=rt.texture}
+      const m=me.position,q=me.rotation.y,fx=Math.cos(q),fz=-Math.sin(q),gz=(x,z)=>land.gz(x,-z),y0=gz(m.x,m.z),s1=(gz(m.x+fx*16,m.z+fz*16)-y0)/16,s2=(gz(m.x-fz*3,m.z+fx*3)-gz(m.x+fz*3,m.z-fx*3))/6,kk=sf===null||Hc.cut?1:Math.min(1,Hc.ldt*5);sf=(sf??0)+(s1-(sf??0))*kk;ss+=(s2-ss)*kk;
+      nn.set(-sf*fx+ss*fz,1,-sf*fz-ss*fx).normalize();const d=nn.x*m.x+nn.y*(y0+.02)+nn.z*m.z;RM.set(1-2*nn.x*nn.x,-2*nn.x*nn.y,-2*nn.x*nn.z,2*d*nn.x,-2*nn.x*nn.y,1-2*nn.y*nn.y,-2*nn.y*nn.z,2*d*nn.y,-2*nn.x*nn.z,-2*nn.y*nn.z,1-2*nn.z*nn.z,2*d*nn.z,0,0,0,1);
+      cam.updateMatrixWorld();mc.projectionMatrix.copy(cam.projectionMatrix);mc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);mc.matrixWorld.multiplyMatrices(RM,cam.matrixWorld);mc.matrixWorldInverse.copy(mc.matrixWorld).invert();mc.near=cam.near;mc.far=cam.far;G.rfV.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);G.rfK.value=1;
+      const bg=scene.background,ac=R.autoClear,t=R.getRenderTarget();scene.background=null;R.getClearColor(cc);const ca=R.getClearAlpha();R.setClearColor(0x6a7078,1);R.autoClear=true;const mb=Hc.bias?.value;if(Hc.bias)Hc.bias.value=.5;R.setRenderTarget(rt);R.clear();R.render(scene,mc);R.setRenderTarget(t);if(Hc.bias)Hc.bias.value=mb;R.autoClear=ac;R.setClearColor(cc,ca);scene.background=bg}})():null;if(mir){scene.traverse(Hc.mark);Hc.rain=rain({nz,low,gz:land.gz,me,K,LN:Hc.LN,LENSG})}
   let sp=0;Hc.light=()=>{G.tm.value=performance.now()/1000%600;const m=me.position,h=me.rotation.y;G.kp.value.copy(m);G.kt.value.set(m.x,m.z,Math.cos(h),-Math.sin(h));for(const o of keep)o.visible=false;if(LAMPS){const n=LAMPS.map(l=>[(l[0]-m.x)**2+(l[2]-m.z)**2,l]).sort((a,b)=>a[0]-b[0]);for(let i=0;i<4;i++){const l=n[i][1],k=n[4][0]-n[i][0];G.lm.value[i].set(l[0],l[1],l[2]);G.la.value[i].set(l[3],l[4],l[5],Math.min(1,k/90))}
     // the lamps that lie in the road from where the lens is: nearest first, those ahead of the kart before those behind it. They come and go by degrees
-    const cx=cam.position.x,cz=cam.position.z,fx=Math.cos(h),fz=-Math.sin(h),q=LAMPS.map(l=>{const x=l[0]-cx,z=l[2]-cz,D=Math.hypot(x,z)+.01,c=(x*fx+z*fz)/D;return[(1.15+c)/(D*D*(.25+D*.012)+40),l]}).sort((a,b)=>b[0]-a[0]);for(let i=0;i<8;i++){const l=q[i][1];G.gp.value[i].set(l[0],l[1],l[2],clamp_((q[i][0]-q[8][0])/(q[i][0]*.35),0,1));G.gx_.value[i].set(l[3],l[4],l[5])}G.uPol.value=Hc.DIAL.polish[1]/.829;G.uRlf.value=Hc.DIAL.relief[1];Hc.bias=G.uMb}extra?.step?.(cam);if(++sp%40===1)all();const turn=zip?1.35*Math.tanh(K.steer*2.3/1.35):clamp_(K.steer*3.1,-1.9,1.9);ck.userData.pose(turn,K.steer,Hc.S.run?Math.hypot(K.vx,K.vy)*Hc.ldt/.127:0);if(ds&&dash)zip?ds.draw(zipDash(),performance.now()):ds.draw(dash())};
+    const cx=cam.position.x,cz=cam.position.z,fx=Math.cos(h),fz=-Math.sin(h),q=LAMPS.map(l=>{const x=l[0]-cx,z=l[2]-cz,D=Math.hypot(x,z)+.01,c=(x*fx+z*fz)/D;return[(1.15+c)/(D*D*(.25+D*.012)+40),l]}).sort((a,b)=>b[0]-a[0]);for(let i=0;i<8;i++){const l=q[i][1];G.gp.value[i].set(l[0],l[1],l[2],clamp_((q[i][0]-q[8][0])/(q[i][0]*.35),0,1));G.gx_.value[i].set(l[3],l[4],l[5])}G.uPol.value=Hc.DIAL.polish[1]/.829;G.uRlf.value=Hc.DIAL.relief[1];Hc.bias=G.uMb}extra?.step?.(cam);if(++sp%40===1){all();if(mir)scene.traverse(Hc.mark)}mir?.();const turn=zip?1.35*Math.tanh(K.steer*2.3/1.35):clamp_(K.steer*3.1,-1.9,1.9);ck.userData.pose(turn,K.steer,Hc.S.run?Math.hypot(K.vx,K.vy)*Hc.ldt/.127:0);if(ds&&dash)zip?ds.draw(zipDash(),performance.now()):ds.draw(dash())};
   const clamp_=(x,a,b)=>x<a?a:x>b?b:x;Hc.shots=shots({T,gz:land?.gz,me,K});let out=null;Hc.show=async on=>{if(on&&!out)out=await outside({kart:kart==='race'?'race':kart,me,mat:mats,low,suit:true});if(out)out.visible=on;ck.visible=!on;Hc.out=out};
   {const p=ck.userData.pose;ck.userData.pose=(a,b,c)=>{ck.userData.am=Hc.S.run?Hc.am||0:0;ck.userData.at=Hc.at||0;p(a,b,c);if(out?.visible)out.userData.pose(a,b,c,clamp_(K.steer*.8,-.35,.35))}}
   Hc.G=G;Hc.world=THIS;Hc.ck=ck;Hc.mats=cache;return Hc}

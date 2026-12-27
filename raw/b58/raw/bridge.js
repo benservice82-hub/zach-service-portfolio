@@ -187,14 +187,18 @@ function drawScene(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&buzz)buzz.gain.value=0});
 
 // ---------- gamepad in the menus: A presses what is in focus, Start pauses and carries on. Driving stays with the game ----------
-let was={};
+let was={},held=0;
 function padMenus(){
-  let a=false,s=false;for(const g of navigator.getGamepads?.()||[])if(g?.connected){a||=!!g.buttons[0]?.pressed;s||=!!g.buttons[9]?.pressed}
-  const A=a&&!was.a,S=s&&!was.s;was={a,s};if(!A&&!S)return;
+  let a=false,b=false,s=false,x=0,y=0;for(const g of navigator.getGamepads?.()||[])if(g?.connected){const B=i=>!!g.buttons[i]?.pressed;a||=B(0);b||=B(1);s||=B(9);x=x||(B(15)?1:0)-(B(14)?1:0)||(Math.abs(g.axes[0])>.6?Math.sign(g.axes[0]):0);y=y||(B(13)?1:0)-(B(12)?1:0)||(Math.abs(g.axes[1])>.6?Math.sign(g.axes[1]):0)}
+  const A=a&&!was.a,B=b&&!was.b,S=s&&!was.s,now=performance.now(),D=(x||y)&&(x!==was.x||y!==was.y?(held=now+380,true):now>held&&(held=now+130,true));was={a,b,s,x,y};if(!A&&!B&&!S&&!D)return;
   const scr=U.screen,press=q=>root.querySelector(q)?.click();
-  if(scr==='race'){if(S)press('.tools [data-act="pause"]')}
-  else if(S&&scr==='pause')press('[data-screen="pause"] [data-act="resume"]');
-  else if(A){const f=document.activeElement;(f&&root.contains(f)&&f.tagName==='BUTTON'?f:root.querySelector(`[data-screen="${scr}"] .primary`))?.click()}
+  if(scr==='race'){if(S)press('.tools [data-act="pause"]');return}
+  if(S&&scr==='pause')return press('[data-screen="pause"] [data-act="resume"]');
+  if(B&&scr!=='title')return dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));
+  const f=document.activeElement,here=f&&root.contains(f)&&f.tagName==='BUTTON'&&f.offsetParent?f:null;
+  if(A)(here||root.querySelector(`[data-screen="${scr}"] .primary`))?.click();
+  // the stick or the cross moves to the nearest button that way
+  else if(D){const L=[...root.querySelectorAll('button')].filter(q=>q!==here&&!q.disabled&&q.offsetParent&&!q.closest('[hidden]')&&!q.closest('.tools')),m=q=>{const r=q.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};if(!here)return(root.querySelector(`[data-screen="${scr}"] .primary`)||L[0])?.focus();const[p,q]=m(here);let best=null,d=1e9;for(const e of L){const[u,v]=m(e),along=x?(u-p)*x:(v-q)*y,off=x?Math.abs(v-q):Math.abs(u-p);if(along<4)continue;const c=along+off*2.4;if(c<d){d=c;best=e}}root.classList.add('kb');best?.focus()}
 }
 
 function ready(){

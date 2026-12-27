@@ -46,7 +46,7 @@ const ROWS=[
   {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
   {k:'hall',label:'Music on track',o:[['low','Low'],['normal','Normal'],['high','High'],['max','Max']]},
   {k:'fx',label:'Camera effects',o:[[true,'On'],[false,'Off']]},
-  {k:'cam',label:'Camera (outdoor)',o:[['classic','Classic'],['action','Action cam']]},
+  {k:'cam',label:'Camera',o:[['classic','Classic'],['action','Action cam']]},
   {k:'hud',label:'Lap times',o:[['wheel','On the wheel'],[true,'On screen too'],[false,'Hidden']]},
   {k:'mp',label:'Other drivers',o:[[true,'On'],[false,'Off']]},
   {k:'kart',label:'Kart',o:[['hire','Hire kart'],['honda','Zach’s Honda']]},
@@ -94,7 +94,7 @@ const markup=()=>`
   <header>${btn('title','Back','back')}<h2 id="h-tracks">Choose a track</h2></header>
   <div class="tracklist" role="radiogroup" aria-label="Track">${TRACKS.map(t=>`<button type="button" class="trk" role="radio" data-track="${t.id}">${outline(t.id,'mini')}<span class="tn">${t.name}</span><span class="tp">${t.place}</span></button>`).join('')}</div>
   <div class="trackmap"></div>
-  <dl class="facts"><div><dt>Length</dt><dd class="f-len"></dd></div><div class="wide"><dt>Conditions</dt><dd class="f-sky"></dd><div class="seg f-tod" role="radiogroup" aria-label="Conditions" hidden><button type="button" role="radio" data-tod="day">Daylight</button><button type="button" role="radio" data-tod="night">After dark</button></div><div class="seg f-cond" role="radiogroup" aria-label="Weather" hidden><button type="button" role="radio" data-cond="grey">Overcast</button><button type="button" role="radio" data-cond="fog">Cold and misty</button></div></div><div class="wide dirrow" hidden><dt>Direction</dt><dd class="seg f-dir" role="radiogroup" aria-label="Direction"><button type="button" role="radio" data-dir="cw">Clockwise</button><button type="button" role="radio" data-dir="acw">Anti-clockwise</button></dd></div><div><dt>Kart</dt><dd class="f-kart"></dd></div><div class="bestrow"><dt>Your best lap</dt><dd class="f-best"></dd></div></dl>
+  <dl class="facts"><div><dt>Length</dt><dd class="f-len"></dd></div><div class="wide"><dt>Conditions</dt><dd class="f-sky"></dd><div class="seg f-tod" role="radiogroup" aria-label="Conditions" hidden><button type="button" role="radio" data-tod="day">Daylight</button><button type="button" role="radio" data-tod="night">After dark</button></div><div class="seg f-cond" role="radiogroup" aria-label="Weather" hidden><button type="button" role="radio" data-cond="grey">Overcast</button><button type="button" role="radio" data-cond="fog">Cold and misty</button><button type="button" role="radio" data-cond="wet">Wet</button></div></div><div class="wide dirrow" hidden><dt>Direction</dt><dd class="seg f-dir" role="radiogroup" aria-label="Direction"><button type="button" role="radio" data-dir="cw">Clockwise</button><button type="button" role="radio" data-dir="acw">Anti-clockwise</button></dd></div><div><dt>Kart</dt><dd class="f-kart"></dd></div><div class="bestrow"><dt>Your best lap</dt><dd class="f-best"></dd></div></dl>
   <div class="go">${btn('start','Go out','primary big')}</div>
 </section>
 
@@ -194,7 +194,7 @@ function driver(d){
 // South Coast is there by day and after dark: the track module reads this when it loads
 function tod(v){try{if(v)localStorage.setItem('raw.clay.time.sc',JSON.stringify(v));return JSON.parse(localStorage.getItem('raw.clay.time.sc')||'"night"')==='day'?'day':'night'}catch(e){return'night'}}
 // Clay Pigeon overcast or in cold mist (raw/conditions.js reads this when it loads)
-function cond(v){try{if(v)localStorage.setItem('raw.clay.cond.cp',JSON.stringify(v));const c=JSON.parse(localStorage.getItem('raw.clay.cond.cp')||'"grey"');return c==='fog'?'fog':'grey'}catch(e){return'grey'}}
+function cond(v){try{if(v)localStorage.setItem('raw.clay.cond.cp',JSON.stringify(v));const c=JSON.parse(localStorage.getItem('raw.clay.cond.cp')||'"grey"');return c==='fog'||c==='wet'?c:'grey'}catch(e){return'grey'}}
 // and either way round
 function dir(v){try{if(v)localStorage.setItem('raw.clay.dir.sc',JSON.stringify(v));return JSON.parse(localStorage.getItem('raw.clay.dir.sc')||'"cw"')==='acw'?'acw':'cw'}catch(e){return'cw'}}
 function drawTracks(){

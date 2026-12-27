@@ -13,7 +13,7 @@ export const CONDS={
   // December, half past two: a clear cold sky and the sun fifteen degrees up, long shadows right across the road
   low:{name:'Low winter sun',sky:'clear',S:[-.70,.265,.66],sun:[2.30,1.92,1.40],spec:[2.6,2.2,1.65],lo:[.085,.088,.090],hi:[.250,.315,.430],side:[.05,.06,.075],shade:.40,cast:1,haze:[24,620,[.56,.615,.69]],gnd:[.11,.105,.075],dead:.16,green:[.86,.86,.80]},
   // light rain off a dark sky, water standing in the hollows, drops and dirt on the camera
-  wet:{name:'Light rain',sky:'rain',lo:[.095,.100,.102],hi:[.440,.458,.490],haze:[14,250,[.400,.420,.450]],gnd:[.075,.080,.078],dead:.04,green:[.78,.86,.72],wet:1},
+  wet:{on:1,name:'Wet',sky:'rain',lo:[.095,.100,.102],hi:[.440,.458,.490],haze:[14,250,[.400,.420,.450]],gnd:[.075,.080,.078],dead:.04,green:[.78,.86,.72],wet:1},
 };
 export const TRACK=get('track','cp'),COND=TRACK==='cp'?(CONDS[get('cond.cp','grey')]?.on?get('cond.cp','grey'):'grey'):null,C=COND?CONDS[COND]:null;
 const SKY={

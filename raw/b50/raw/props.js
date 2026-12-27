@@ -50,22 +50,22 @@ export function clay(K,{SC,T,gz}){
   const C=[[.44,.055,.050],[.62,.61,.585],[.055,.13,.40],[.60,.30,.20]].map(c=>new THREE.Color(...c).convertLinearToSRGB());
   for(const[x,y,a,l,k]of SC.blocks)for(const s of[-.5,.5]){const n=K.pick([1,2,3,4]);K.put('clay_block_'+n,{x:x+Math.cos(a)*(s*l/2-(K.r()-.5)*.03)-Math.cos(a)*l/4,y:y+Math.sin(a)*(s*l/2)-Math.sin(a)*l/4,a:a+(K.r()-.5)*.05,sx:l/2,s:1.12,c:C[k]})}
   // marshals' places: white boxes glazed round the top, and one open steel shelter in the infield
-  SC.kiosks.forEach(([x,y,a],i)=>put(i===3?'clay_canopy':'clay_box2',x,y,road(x,y)+PI/2));
+  SC.kiosks.map(([x,y])=>[T.find(x,y).i,x,y]).sort((a,b)=>a[0]-b[0]).forEach(([,x,y],k)=>put('clay_post'+Math.min(k+1,7),x,y,road(x,y)+PI/2));
   // the clubhouse along the start straight, race control and the gantry at the line, the black stand just past it
-  {const[a,,,d]=SC.club;put('clay_house2',a[0],a[1],Math.atan2(d[1]-a[1],d[0]-a[0]),{h:-.06})}
+  put('clay_house2',47.9,11.4,Math.atan2(-21.4,-10.1),{h:-.06});
   put('clay_tower2',28.75,-18.4,-PI/2-.10);put('clay_gantry2',27.3,-23.2,PI-.10,{h:-.10});put('clay_stand2',25.75,-28.3,-PI/2-.06);
-  put('clay_cabin2',3.2,-22.6,-PI/2-.62);put('clay_cabinw',58.6,25.6,-1.98);put('clay_shed2',81,73,Math.atan2(-22,-6.8));
+  put('clay_cabin2',3.2,-22.6,-PI/2-.62);put('clay_cabinw',56.4,21.3,.335);put('clay_gatepole',58.4,22.8,1.2);put('clay_shed2',77.9,80.7,Math.atan2(-21.2,-6.8));put('clay_flag_en',59.6,26.6,-.5);put('clay_flag_or',61.2,19.4,-.42);
   {const L=B.north,h=L[8]||L[5];face('clay_hut2',1.2,115.6,3);face('clay_shelter2',10.6,121.6,6.2);face('clay_shelter2',73.4,133.2,6.2)}face('clay_shelter2',70.3,-121,6.2);face('clay_shelter2',62.9,-129.4,6.2);
   put('clay_butt',52.1,31.35,.95);for(const[x,y,a]of[[-6.5,-62,.3],[-5.2,-61.2,1.2],[-6,-63.3,2.1]])put('clay_tyre_bundle',x,y,a);
   // masts, bare flagpoles, twin lamps, the wires along the north side
-  put('clay_mast_n2',98,102,.4,{s:.9});put('clay_mast_s2',66,-72,.2,{s:.95});for(const[x,y]of[[59.6,26.6],[61.2,19.4],[69.5,46.5],[75.4,58.5]])put('clay_mast_flag',x,y);for(const[x,y,a]of[[34.5,-27.6,2.6],[31,137.2,-1.6],[88,96,3.1]])put('clay_lamp2',x,y,a);
+  put('clay_mast_n2',98,102,.4,{s:.9});put('clay_stump',100.2,107,-PI/2-.15);put('clay_mast_s2',66,-72,.2,{s:.95});for(const[x,y]of[[59.6,26.6],[61.2,19.4],[69.5,46.5],[75.4,58.5]])put('clay_mast_flag',x,y);for(const[x,y,a]of[[34.5,-27.6,2.6],[31,137.2,-1.6],[88,96,3.1]])put('clay_lamp2',x,y,a);
   {const W=[[-62,103],[-27,122.5],[8,141.5],[43,160]];W.forEach(([x,y])=>put('clay_mast_wood',x,y,Math.atan2(19,35)+PI/2));for(let i=0;i<3;i++){const[a,b]=[W[i],W[i+1]];put('clay_wire',a[0],a[1],Math.atan2(b[1]-a[1],b[0]-a[0]),{h:8.3,sx:Math.hypot(b[0]-a[0],b[1]-a[1])/40})}}
   // small things: the yellow cone and floor sign on the start straight
   {const p=by(771,1,2.2),q=by(776,-1,1.4);put('clay_cone2',p.x,p.y);put('clay_asign',q.x,q.y,q.h+PI/2)}
   // the paddock behind it all
   for(const[n,x,y,a]of[['tent_white',53.6,-23.5,.4],['tent_white',56.8,-24.6,.4],['tent_white',54.9,-27.0,.4],['trailer2',41.5,-19.5,1.2],['van2',44.5,-28.5,.5],['van2',40.2,-45.6,-1.0],['tent_red',45.4,-51.8,-.95],['tent_black',48.6,-49.6,-.95],['tent_red',43.0,-48.4,-.95],['caravan2',50.6,-56.4,-1.0],['caravan2',55.4,-62.2,-1.0],['caravan2',58.8,-55.6,-1.1],['tent_black',56.5,-38.5,.3],['car_dark',50.8,-41.8,.6],['car_silver',62.5,-61.5,-1.0],['car_blue',61.2,-49.0,.4],['van2',64.8,-69.0,-1.0],['car_white',57,-71.6,-.95],['car_dark',66,-78.5,-.98]])put('clay_'+n,x,y,a);
   // cars, a caravan and a dark tent between the east barrier and the bank, and round the top
-  {const L=B.east.slice(0,8);let q=0;const E=['car_dark','car_white','car_silver','van2','car_white','tent_black','caravan2','car_blue','car_dark','car_silver','van2'];for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;for(const d of[.2,.7]){const n=E[q++];if(!n)break;put('clay_'+n,a[0]+u*l*d-v*6.4,a[1]+v*l*d+u*6.4,Math.atan2(v,u)+(n==='tent_black'?0:PI/2+.06*(q%3-1)))}}}
+  {const L=B.east.slice(0,8);let q=0;const E=['car_dark','car_white','car_silver','van2','car_white','tent_black','caravan2','car_blue','car_dark','car_silver','van2'];for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l;for(const d of[.2,.7]){const n=E[q++];if(!n)break;const cx=a[0]+u*l*d-v*6.4,cy=a[1]+v*l*d+u*6.4,bu=((cx-77.9)*-21.2*0+(cx-77.9)*-6.8+(cy-80.7)*-21.2)/22.26,bv=((cx-77.9)*21.2-(cy-80.7)*6.8)/22.26;if(bu>-3&&bu<25&&bv>-2&&bv<16)continue;put('clay_'+n,a[0]+u*l*d-v*6.4,a[1]+v*l*d+u*6.4,Math.atan2(v,u)+(n==='tent_black'?0:PI/2+.06*(q%3-1)))}}}
   for(const[n,x,y,a]of[['tent_black',21.5,130.2,.5],['cabinw',27.6,134.2,.5],['van2',14.5,128.8,.55]])put('clay_'+n,x,y,a);
   // farm sheds and a static caravan over the hedge beyond the hairpin
   put('clay_barn2',-148,92,-.55,{h:.6});put('clay_barn2',-138,128,-.62,{h:.4,s:.9});put('clay_barn2',-104,146,-.6,{h:.2,s:.8});put('clay_static',-96,68,.9);

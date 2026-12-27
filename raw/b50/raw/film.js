@@ -53,7 +53,7 @@ export function film({look={},R,scene,cam,me,P,K,T,opt,snd,tune,calm,low,nz,plan
     if(f.knock){const q=f.knock,a=clamp(-q.x,-7,7),b=clamp(-q.y,-7,7);if(q.x||q.y){S.vx=(S.vx||0)+a*.085*nk;S.vp=(S.vp||0)-a*.20*nk;S.vpy=(S.vpy||0)+b*.075*nk;S.vr=(S.vr||0)-b*.11*nk;q.x=q.y=0}}
     for(let n=Math.max(1,Math.ceil(dt/.008)),i=0,d=dt/n;i<n;i++){spring('look',want*DIAL.turn[1],1.5,.85,d);spring('p',clamp(K.ax*.0125,-.115,.05)*nk,2.6,.42,d);spring('r',clamp(K.ay*.0095,-.12,.12)*nk,2.2,.45,d);spring('x',clamp(-K.ax*.0042,-.02,.045)*nk,2.8,.5,d);spring('py',clamp(-K.ay*.0036,-.05,.05)*nk,2.4,.5,d)}
     // no springs on a kart: what the wheels feel arrives at once, and small
-    S.t+=dt;const sh=DIAL.shake[1]*live,q=clamp(v/13,0,1.1),am=sh*(.10+q*.55+f.rough*2.2+Math.min(1.4,f.jolt*.9)+f.shake*2.2)*(v>.4?1:.12),t=S.t;S.j=am;
+    S.t+=dt;const sh=DIAL.shake[1]*live,q=clamp(v/13,0,1.1),am=sh*(.10+q*.55+f.rough*2.2+Math.min(1.4,f.jolt*.9)+f.shake*2.2)*(v>.4?1:.12),t=S.t;S.j=am;Hc.am=am;Hc.at=t;
     const N=w=>Math.sin(t*w)*.5+Math.sin(t*w*1.618+1.7)*.32+Math.sin(t*w*2.71+.4)*.18,kick=(f.jolt*.0032+f.shake*.010)*sh*(Math.random()-.35);
     me.updateMatrixWorld(true);const X=mount.x+S.x,Y=mount.y+DIAL.high[1]-Math.abs(S.p)*.05+am*.0011*N(171)+kick,Z=-S.py+am*.0007*N(139);cam.position.set(X,Y,Z).applyMatrix4(me.matrixWorld);
     e0.set(0,0,0);me.matrixWorld.decompose(vv,q0,vb_);cam.quaternion.copy(q0);cam.quaternion.multiply(q1.setFromEuler(e0.set(0,-Math.PI/2,0)));

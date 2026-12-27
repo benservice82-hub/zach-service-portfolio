@@ -81,9 +81,12 @@ export async function cockpit({kart,me,mat,low}){
   // the elbow swung sw round that ring (out is minus): how good is it?
   const elbow=(a,phi,sw)=>{E_.copy(S_).addScaledVector(ax,rA).addScaledVector(P0,rR*Math.cos(sw)).addScaledVector(P1,rR*Math.sin(sw));d.copy(E_).sub(W).normalize();
     const f=Math.atan2(d.dot(nn),-d.dot(h)),s=Math.asin(clamp(d.dot(ll),-1,1)),rib=Math.max(0,.155-E_.z*a.side);a.flex=f;a.dev=s;return f*f+1.5*s*s+.3*sw*sw+.45*phi*phi+45*rib*rib};
-  const spin={v:0};
+  const spin={v:0},hub0=hub.clone(),wb=(t,w)=>Math.sin(t*w)*.5+Math.sin(t*w*1.618+1.7)*.32+Math.sin(t*w*2.71+.4)*.18;
   // turn: angle of the wheel, positive to the left. lock: angle of the front wheels
-  root.userData.pose=(turn,lock,roll)=>{qz.setFromAxisAngle(Z,turn);qt.copy(q0).multiply(qz);steer.quaternion.copy(qt);
+  root.userData.pose=(turn,lock,roll)=>{
+    // a kart has no springs: the wheel is never still in his hands. How much was measured off Ben's own film of the Honda at Clay Pigeon, frame by frame against the chassis: half a degree of twist and about a millimetre either way at speed, more over kerbs (the hire kart's is heavier and calmer)
+    {const m=(root.userData.am||0)*(zip?1:.55),t=root.userData.at||0;turn+=m*.0155*wb(t,53);hub.set(hub0.x+m*.0011*wb(t,61),hub0.y+m*.0026*wb(t,71),hub0.z+m*.0018*wb(t,47));steer.position.copy(hub)}
+    qz.setFromAxisAngle(Z,turn);qt.copy(q0).multiply(qz);steer.quaternion.copy(qt);
     for(const a of arms){
       // the shoulders turn a little with the wheel
       a.Sx.copy(a.S0);{const y=turn*.22,c=Math.cos(y),s=Math.sin(y),x=a.Sx.x+.10,z=a.Sx.z;a.Sx.x=x*c+z*s-.10;a.Sx.z=-x*s+z*c}

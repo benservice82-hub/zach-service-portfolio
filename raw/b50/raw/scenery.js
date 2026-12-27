@@ -7,9 +7,9 @@ void main(){vec3 b=iP.xyz,e=cameraPosition-b;e.y=0.;vec3 f=normalize(e+vec3(1e-4
 f=vec3(sin(iP.w),0.,cos(iP.w));if(dot(f,e)<0.)f=-f;
 #endif
 vec3 r=vec3(f.z,0.,-f.x);vec3 p=b+r*position.x*iS.x+vec3(0.,position.y*iS.y-iS.z,0.);vX=position.x;vR=r*iS.w;vF=f;vP=p;vH=position.y*iS.y;vT=iT;float x=iS.w>0.?position.x+.5:.5-position.x;vU=vec2(mix(iU.x,iU.z,x),mix(iU.w,iU.y,position.y));gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
-const VF=SKY=>`precision highp float;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;uniform sampler2D ca,cd;uniform vec2 sz;
+const VF=SKY=>`precision highp float;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;uniform sampler2D ca,cd;uniform vec2 sz;varying float vX;
 #ifdef BARE
-uniform float fr;varying float vX;
+uniform float fr;
 #endif
 ${SKY}
 void main(){vec2 q=vU*sz;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));vec4 c=texture2D(ca,vU);
@@ -21,6 +21,9 @@ ba*=smoothstep(.5,.36,abs(vX)+(texture2D(nz,vU*vec2(3.,9.)).g-.5)*.16);   // a h
 #endif
 if(ba<.012)discard;
 #else
+#ifndef FIXED
+c.a*=smoothstep(.5,.40,abs(vX)+(texture2D(nz,vU*vec2(5.,13.)).g-.5)*.22);
+#endif
 if(c.a*mix(1.,1.25,clamp(l*.25,0.,1.))<.5+(hash1(gl_FragCoord.xy)-.5)*.5*clamp(l*.5,0.,1.))discard;
 #endif
 vec3 k=texture2D(cd,vU).rgb;vec3 V=cameraPosition-vP;float d=length(V);V/=d;
@@ -73,8 +76,14 @@ export async function grow(o){const{T,DD,trees,gz,grassAt,low,blue,sea,hedges=[]
     else if(sea){const Q=W0.K,big=h>11.5&&w*2>h*.7;put(big?pk(r()<.12?[W0.C.ivy]:[W0.C.oak1,W0.C.oak2,W0.C.oak1,W0.C.oak2,W0.C.multi,W0.C.oak]):h>6?pk([...Q.thin,W0.C.oak3,W0.C.oak4,W0.C.fan]):pk(Q.thicket),x,y,h*(h<10?1.3:1.08),{t:tint(.2),w:1,sx:h>6?1.05+r()*.25:.55})}
     else{put(pk(K.broadleaf),x,y,h*1.12,{t:tint(.25),sx:.95+r()*.3});if(!far&&r()<.5)put(pk(K.scrub.slice(0,4)),x+(r()-.5)*3,y+(r()-.5)*3,1.4+r(),{t:tint()})}}
   // Clay Pigeon's outside banks, thick with scrub right along the crest (study/cp): laps' left, from the first corner to the second and round the top
-  if(!sea)for(const[a,b,n]of[[64,112,low?160:290],[572,702,low?300:560]])for(let q=0;q<n;q++){const i=a+(b-a)*r(),o=7.5+Math.pow(r(),.8)*13,j=((Math.round(i)%T.n)+T.n)%T.n,p=T.pos(i,DD.l[j]+o),e=r(),f=T.find(p.x,p.y);if(Math.abs(f.off)<DD.l[j]+6)continue;
-    if(e<.34)put(pk(K.hedge),p.x,p.y,1.3+r()*1.5,{t:tint(.25).map((v,k)=>v*[1.12,1.08,.86][k]),sx:.8+r()*.4});else if(e<.55)put(P.C.bramble,p.x,p.y,1.0+r()*1.0,{t:tint(.3)});else put(e<.86?pk([P.C.longgrass,...K.drygrass]):P.C.bracken,p.x,p.y,.8+r()*.8,{t:tint(.3).map((v,k)=>v*[1.05,1.0,.80][k])})}
+  const CLR=[[70.3,-121,7],[62.9,-129.4,7],[66.6,-125,6],[1.2,115.6,5],[10.6,121.6,6],[73.4,133.2,6],[100,104,5]];   // nothing grows in front of the little stands, the huts or the brick tower
+  if(!sea){const st=low?2.5:1.62,Q=[];for(let x=-122;x<121;x+=st)for(let y=-170;y<167;y+=st){const X=x+(r()-.5)*st,Y=y+(r()-.5)*st;if(X>112||X<-60&&Y<100)continue;const z=gz(X,Y),e=1.4,sx=(gz(X+e,Y)-gz(X-e,Y))/(2*e),sy=(gz(X,Y+e)-gz(X,Y-e))/(2*e),sl=Math.hypot(sx,sy),up=z-(gz(X+7,Y)+gz(X-7,Y)+gz(X,Y+7)+gz(X,Y-7))/4;if(sl<.20&&up<.9)continue;const f=T.find(X,Y);if(Math.abs(f.off)<DD.l[((Math.round(f.i)%T.n)+T.n)%T.n]+7)continue;if(CLR.some(([a,b,q])=>Math.hypot(X-a,Y-b)<q))continue;Q.push([X,Y,sl,up])}
+    for(const[x,y,sl,up]of Q){const e=r(),south=y<-58,wood=south?.40:.12;   // the south banks carry a thicket of hazel and thorn, the long east one bramble and rank grass with a bush here and there
+      if(e<wood)put(pk(K.hedge),x,y,(south?2.0:1.2)+r()*(south?2.0:1.1),{t:tint(.3).map((v,k)=>v*(south?[1.55,1.70,1.10]:[1.60,1.55,1.15])[k]),sx:.7+r()*.4});
+      else if(e<wood+.30)put(P.C.bramble,x,y,.9+r()*.9,{t:tint(.34).map((v,k)=>v*[1.55,1.55,1.30][k]),sx:.9+r()*.5});
+      else if(e<wood+.36)put(P.C.deadshrub,x,y,.9+r()*.7,{t:tint(.3)});
+      else put(e<.93?pk([P.C.longgrass,P.C.longgrass,...K.drygrass]):P.C.bracken,x,y,.7+r()*.7,{t:tint(.34).map((v,k)=>v*[1.25,1.25,.95][k])})}}
+  if(!sea)for(let i=L.length-1;i>=0;i--)if(CLR.some(([a,b,q])=>Math.hypot(L[i].x-a,-L[i].z-b)<q*.85))L.splice(i,1);
   // nothing may lean over the road: a crown is only as wide as there is room for
   for(const i of L){if(i.own)continue;const f=T.find(i.x,-i.z),j=((Math.round(f.i)%DD.n)+DD.n)%DD.n,room=Math.abs(f.off)-(f.off>0?DD.l:DD.r)[j]+.6,w=i.c.w*i.s*(i.sx||1)/2;if(w>room)i.sx=(i.sx||1)*Math.max(.25,room/w)}
   // scrub on a bank: [x, y, how many metres tall]
@@ -90,6 +99,6 @@ export async function grow(o){const{T,DD,trees,gz,grassAt,low,blue,sea,hedges=[]
   const W=[],n=26;for(const[rad,h]of[[430,15],[560,22]])for(let i=0;i<n;i++){const a=(i+(rad>500?.5:0))/n*Math.PI*2,x=Math.cos(a)*rad,y=Math.sin(a)*rad,c=pk(sea?W0.K.woods:K.treeline);W.push({c,x,z:-y,y:(o.sky0??-3)-(rad>500?0:2),s:h/c.h*(.8+r()*.4),sx:2*Math.PI*rad/n/c.w/(h/c.h)*1.15,a:Math.PI/2+a,t:tint(),f:r()<.5})}(W0||P).plant(W,'fixed');
   // rough grass: thick at the foot of anything, thin out on the mown part
   const g=[],N=DD.n,dry=sea?.06:.10,gt=sea?(blue?[.95,1.0,.62]:[1.75,1.75,1.05]):[2.0,1.75,1.5];const add=(x,y,s)=>{if(!grassAt(x,y))return;const q=r()<dry?pk(K.drygrass):r()<.04?pk(K.weed):pk(K.grass),v=.8+r()*.4;g.push({c:q,x,z:-y,y:gz(x,y)-.01,s:s*(.7+r()*.6),t:q.kind==='grass'?gt.map(k=>k*v):blue?[.80*v,.74*v,.62*v]:[1.3*v,1.25*v,1.1*v],f:r()<.5})};
-  for(let i=0;i<N;i+=low?.30:.11)for(const s of[-1,1]){const j=Math.floor(i)%N,e=(s>0?DD.l:DD.r)[j],k=r(),p=T.pos(i,s*(e+.12+k*k*k*7));add(p.x,p.y,k<.35?.55:.36)}
+  for(let i=0;i<N;i+=low?.30:.11)for(const s of[-1,1]){const j=Math.floor(i)%N,e=(s>0?DD.l:DD.r)[j],k=r(),p=T.pos(i,s*(e+.12+k*k*k*(sea?7:1.5)));add(p.x,p.y,k<.35?.55:sea?.36:.26)}
   for(const B of banks)for(let i=1;i<B.length;i++){const[a,b]=[B[i-1],B[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let q=0;q<l;q+=low?.7:.28){const u=q/l;add(a[0]+(b[0]-a[0])*u+(r()-.5)*.9,a[1]+(b[1]-a[1])*u+(r()-.5)*.9,.95)}}
   P.plant(g,'small',{size:24,far:low?30:46});P.count=[L.length,H.length,g.length];if(W0){const s=P.step;P.step=c=>{s(c);W0.step(c);W0.U.fr.value=(W0.U.fr.value+1)%32}}return P}

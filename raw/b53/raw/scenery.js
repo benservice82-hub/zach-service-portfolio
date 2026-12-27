@@ -12,8 +12,10 @@ const VF=SKY=>`precision highp float;varying vec2 vU;varying vec3 vP,vR,vF,vT;va
 uniform float fr;
 #endif
 ${SKY}
-void main(){vec2 q=vU*sz;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));vec4 c=texture2D(ca,vU);
+void main(){vec2 q=vU*sz;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));
 #ifdef BARE
+vec4 c=texture2D(ca,vU,.55);   // a touch softer than the graphics chip would have it: twigs smear into a haze, they do not sparkle
+c.rgb*=mix(1.18,.58,smoothstep(.62,.98,c.a));   // trunk and boughs stand dark against the haze of twigs
 // twigs finer than a dot: laid over the sky by how much of the dot they fill, which is what a lens does with a winter crown
 float ba=clamp(c.a*1.12-.03,0.,1.);
 #ifndef FIXED
@@ -21,13 +23,14 @@ ba*=smoothstep(.5,.36,abs(vX)+(texture2D(nz,vU*vec2(3.,9.)).g-.5)*.16);   // a h
 #endif
 if(ba<.012)discard;
 #else
+vec4 c=texture2D(ca,vU);
 #ifndef FIXED
 c.a*=smoothstep(.5,.40,abs(vX)+(texture2D(nz,vU*vec2(5.,13.)).g-.5)*.22);
 #endif
 if(c.a*mix(1.,1.25,clamp(l*.25,0.,1.))<.5+(hash1(gl_FragCoord.xy)-.5)*.5*clamp(l*.5,0.,1.))discard;
 #endif
 vec3 k=texture2D(cd,vU).rgb;vec3 V=cameraPosition-vP;float d=length(V);V/=d;
-vec2 m=k.gb*2.-1.;float occ=.10+.98*k.r;
+vec2 m=k.gb*2.-1.;float occ=.24+.84*k.r;
 #ifdef SMALL
 occ=.45+.6*k.r;vec3 n=normalize(vec3(0.,1.,0.)+vR*m.x*.35);
 #else
@@ -70,19 +73,22 @@ export async function grow(o){const{T,DD,trees,gz,grassAt,low,blue,sea,hedges=[]
     for(const[x,y,h,w]of o.S.ever){const c=h>9?pk(K.conifer.filter(c=>!/2|5/.test(c.name))):pk(K.hedge);put(c,x,y,h,{t:[.62,.66,.60],sx:h>9?1.2:w*2/(c.w*h/c.h)})}
     // hedges gone brown: along the lane, round the car park and behind the black fence
     for(const[P_,h]of[[[[-84,-48.5],[-39,-51.5],[7.5,-56],[52.6,-60],[68,-62]],2.3],[[[-84,-65],[-43,-67],[7.5,-72],[55,-76.5],[96,-80]],2.0],[[[-84,-84],[-47,-87],[0,-89.5],[50,-92],[100,-95]],2.6],[[[70,-62],[70,-86]],1.8],[[[-79.5,-34],[-80.5,-10],[-79,8],[-76,20],[-71,31]],2.4],[[[76,-44],[84,-20],[86,6],[80,26]],1.5]])for(let i=1;i<P_.length;i++){const[a,b]=[P_[i-1],P_[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/(h*1.7)));for(let j=0;j<n;j++){const u=(j+r()*.6+.2)/n;put(pk(W0.K.thicket),a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,h*(.85+r()*.4),{t:tint(.2),w:1,sx:.8+r()*.3})}}}
-  for(const[x,y,h,w,k]of trees){const far=Math.hypot(x,y)>190;if(k==='c'){put(pk(K.conifer.filter(c=>!/2|5/.test(c.name)||r()<.12)),x,y,h*(.74+r()*.44),{t:tint(.22),sx:1.5+r()*.6});if(!far&&r()<.75)put(pk(K.conifer.filter(c=>!/2|5/.test(c.name))),x+(r()-.5)*4,y+(r()-.5)*4,h*(.6+r()*.4),{t:tint(.22),sx:1.5+r()*.6})}
+  for(const[x,y,h,w,k]of trees){const far=Math.hypot(x,y)>190;if(k==='c'&&!sea){const kc=()=>r()<.26?pk([P.C.conifer4,P.C.conifer5]):pk([P.C.conifer1,P.C.conifer2,P.C.conifer3,P.C.conifer6]),q=()=>{const c=kc();return[c,{t:tint(.26).map((v,i)=>v*[.86,.92,1.02][i]),sx:/4|5/.test(c.name)?.95+r()*.25:1.15+r()*.5}]};   // a shelter belt: spires of all heights crowded together, not one row of cushions
+    {const[c,o_]=q();put(c,x,y,h*(.72+r()*.50),o_)}if(!far||r()<.4){const[c,o_]=q();put(c,x+(r()-.5)*5,y+(r()-.5)*5,h*(.55+r()*.62),o_)}if(!far&&!low&&r()<.6){const[c,o_]=q();put(c,x+(r()-.5)*6,y+(r()-.5)*6,h*(.5+r()*.45),o_)}}
+    else if(k==='c'){put(pk(K.conifer.filter(c=>!/2|5/.test(c.name)||r()<.12)),x,y,h*(.74+r()*.44),{t:tint(.22),sx:1.5+r()*.6});if(!far&&r()<.75)put(pk(K.conifer.filter(c=>!/2|5/.test(c.name))),x+(r()-.5)*4,y+(r()-.5)*4,h*(.6+r()*.4),{t:tint(.22),sx:1.5+r()*.6})}
     else if(sea&&(k==='h'||h<3.4)){if(r()<.55)put(pk(W0.K.thicket),x,y,Math.max(1.2,h)*(.8+r()*.5),{t:tint(.2),w:1,sx:.45+r()*.2});else{const on=gz(x,y)>.5,b=r()<.6;put(b?P.C.bramble:P.C.deadshrub,x+(r()-.5),y+(r()-.5),Math.max(.9,h*.6)*(.8+r()*.4)*(on?.62:1),{t:tint(.25).map((v,i)=>on?v*(b?[1.35,1.08,1.6]:[1.3,1.2,1.4])[i]:v)})}}
     else if(k==='h'||h<3.4){if(h<1.2){put(pk(K.scrub.slice(0,5)),x,y,1.1+r()*.6,{t:tint()});continue}for(let j=0;j<(low?1:2);j++)put(pk([...K.scrub.slice(0,4),...K.hedge]),x+(r()-.5)*1.6,y+(r()-.5)*1.6,h*(.8+r()*.45),{t:tint(.25)})}
     else if(sea){const Q=W0.K,big=h>11.5&&w*2>h*.7;put(big?pk(r()<.12?[W0.C.ivy]:[W0.C.oak1,W0.C.oak2,W0.C.oak1,W0.C.oak2,W0.C.multi,W0.C.oak]):h>6?pk([...Q.thin,W0.C.oak3,W0.C.oak4,W0.C.fan]):pk(Q.thicket),x,y,h*(h<10?1.3:1.08),{t:tint(.2),w:1,sx:h>6?1.05+r()*.25:.55})}
     else{put(pk(K.broadleaf),x,y,h*1.12,{t:tint(.25),sx:.95+r()*.3});if(!far&&r()<.5)put(pk(K.scrub.slice(0,4)),x+(r()-.5)*3,y+(r()-.5)*3,1.4+r(),{t:tint()})}}
   // Clay Pigeon's outside banks, thick with scrub right along the crest (study/cp): laps' left, from the first corner to the second and round the top
-  const CLR=[[70.3,-121,7],[62.9,-129.4,7],[66.6,-125,6],[1.2,115.6,5],[10.6,121.6,6],[73.4,133.2,6],[100,104,5]];   // nothing grows in front of the little stands, the huts or the brick tower
+  const CLR=[[70.3,-121,7],[62.9,-129.4,7],[66.6,-125,6],[1.2,115.6,5],[10.6,121.6,6],[73.4,133.2,6],[100.2,107,2.6]];   // nothing grows in front of the little stands, the huts or the brick tower
   if(!sea){const st=low?2.5:1.62,Q=[];for(let x=-122;x<121;x+=st)for(let y=-170;y<167;y+=st){const X=x+(r()-.5)*st,Y=y+(r()-.5)*st;if(X>112||X<-60&&Y<100)continue;const z=gz(X,Y),e=1.4,sx=(gz(X+e,Y)-gz(X-e,Y))/(2*e),sy=(gz(X,Y+e)-gz(X,Y-e))/(2*e),sl=Math.hypot(sx,sy),up=z-(gz(X+7,Y)+gz(X-7,Y)+gz(X,Y+7)+gz(X,Y-7))/4;if(sl<.20&&up<.9)continue;const f=T.find(X,Y);if(Math.abs(f.off)<DD.l[((Math.round(f.i)%T.n)+T.n)%T.n]+7)continue;if(CLR.some(([a,b,q])=>Math.hypot(X-a,Y-b)<q))continue;Q.push([X,Y,sl,up])}
-    for(const[x,y,sl,up]of Q){const e=r(),south=y<-58,wood=south?.40:.12;   // the south banks carry a thicket of hazel and thorn, the long east one bramble and rank grass with a bush here and there
-      if(e<wood)put(pk(K.hedge),x,y,(south?2.0:1.2)+r()*(south?2.0:1.1),{t:tint(.3).map((v,k)=>v*(south?[1.55,1.70,1.10]:[1.60,1.55,1.15])[k]),sx:.7+r()*.4});
-      else if(e<wood+.30)put(P.C.bramble,x,y,.9+r()*.9,{t:tint(.34).map((v,k)=>v*[1.55,1.55,1.30][k]),sx:.9+r()*.5});
-      else if(e<wood+.36)put(P.C.deadshrub,x,y,.9+r()*.7,{t:tint(.3)});
-      else put(e<.93?pk([P.C.longgrass,P.C.longgrass,...K.drygrass]):P.C.bracken,x,y,.7+r()*.7,{t:tint(.34).map((v,k)=>v*[1.25,1.25,.95][k])})}}
+    for(const[x,y,sl,up]of Q){const e=r(),south=y<-58,wood=south?.40:.20;   // the south banks carry a thicket of hazel and thorn, the long east one bramble and rank grass with a bush here and there
+      if(e<wood)put(pk(K.hedge),x,y,(south?2.0:1.7)+r()*(south?2.0:1.7),{t:tint(.3).map((v,k)=>v*(south?[1.9,1.85,1.35]:[2.05,1.80,1.35])[k]),sx:.9+r()*.5});
+      else if(e<wood+.34)put(P.C.bramble,x,y,1.3+r()*1.2,{t:tint(.34).map((v,k)=>v*[2.05,1.95,1.35][k]),sx:1.0+r()*.6});
+      else if(e<wood+.37)put(P.C.deadshrub,x,y,1.2+r()*.8,{t:tint(.3).map((v,k)=>v*[.60,.66,.66][k])});
+      else if(e<wood+.62)put(pk([P.C.grass4,P.C.grass6,P.C.nettles]),x,y,.9+r()*.8,{t:tint(.34).map((v,k)=>v*[1.75,1.45,1.15][k]),sx:1.2+r()*.6});   // rank green grass, the dry stems of last year among it
+      else put(pk([P.C.longgrass,P.C.longgrass,...K.drygrass]),x,y,1.0+r()*.8,{t:tint(.30).map((v,k)=>v*[.62,.72,.66][k]),sx:1.1+r()*.5})}}
   if(!sea)for(let i=L.length-1;i>=0;i--)if(CLR.some(([a,b,q])=>Math.hypot(L[i].x-a,-L[i].z-b)<q*.85))L.splice(i,1);
   // nothing may lean over the road: a crown is only as wide as there is room for
   for(const i of L){if(i.own)continue;const f=T.find(i.x,-i.z),j=((Math.round(f.i)%DD.n)+DD.n)%DD.n,room=Math.abs(f.off)-(f.off>0?DD.l:DD.r)[j]+.6,w=i.c.w*i.s*(i.sx||1)/2;if(w>room)i.sx=(i.sx||1)*Math.max(.25,room/w)}

@@ -5,6 +5,13 @@ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('raw.clay.'+k)??'nu
 export const WHERE=track==='sc'?night?'sc.night':'sc.day':'cp';
 // where it sits is matched to Zach's own film of the Honda at Clay: low, close behind the wheel, looking along the road (outdoor.js, mount)
 const DAY={tilt:0,high:0,vig:.10,fringe:.14,centre:.72,soft:.12,glare:.55,smudge:.10,blur:1,edgeblur:.10,shake:1.35,neck:1.45,wobble:.8,ev:.796,auto:.30,punch:1.18,sat:1.06,warm:.03,grain:.045,gsize:.20,noise:.18,sharp:2.3,crush:.45};
-const SET={cp:DAY,'sc.day':{...DAY,sat:1.0,punch:1.12,warm:.0},'sc.night':{tilt:0,high:0}};   // after dark South Coast keeps the hall's camera until its own film says otherwise
-export const SHUTTER={cp:.0030,'sc.day':.0036}[WHERE];
+const SET={cp:{...DAY,blur:.85,sharp:1.8,crush:.55},'sc.day':{...DAY,sat:1.0,punch:1.12,warm:.0},'sc.night':{tilt:0,high:0,vig:.35,fringe:.22,centre:.66,soft:.30,glare:1.3,smudge:.35,blur:.8,edgeblur:.25,shake:1.35,neck:1.45,wobble:.8,noise:.85,grain:.22,sharp:1.5,crush:.8,punch:1.12,sat:1.08}};   // after dark: there is no film of South Coast at night, so these are what a small camera does under floodlights: a longer shutter than by day but half the hall's, noise in the shadows, soft
+export const SHUTTER={cp:.0030,'sc.day':.0036,'sc.night':.0065}[WHERE];
 export const DIAL=Object.fromEntries(Object.entries(HALL).map(([k,[n,v,a,b]])=>[k,[n,SET[WHERE][k]??v,a,b]]));
+// the last step of the picture, per circuit, from its own films.
+// hue: more (or less) colour in what is red, green, blue; then how much lighter or darker the greens. tone: middle greys up, bright things up, dark things down, the black level. gain: white balance
+export const GRADE={
+  cp:{hue:[.55,.02,.30,-.13],tone:[.20,.50,.16,.028],gain:[1.000,.985,.955]},
+  'sc.day':{hue:[0,-.33,0,-.05],tone:[-.14,0,-.12,.032],gain:[.960,.968,.962]},
+  'sc.night':{hue:[0,0,0,0],tone:[0,0,0,.015],gain:[.972,.980,.970]},
+}[WHERE];

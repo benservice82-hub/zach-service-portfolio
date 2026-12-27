@@ -14,15 +14,26 @@ void main(){vU=uv;vO=position;
 vec4 w=modelMatrix*vec4(transformed,1.);vP=w.xyz;vN=mat3(modelMatrix)*objectNormal;gl_Position=projectionMatrix*viewMatrix*w;}`;
 // SHADE is supplied by the track: vec3 SHADE(P,n,g,V,c,ro,me,occ,d,cloth)
 export const cockF=LIGHT=>`precision highp float;varying vec3 vP,vN,vO;varying vec2 vU;uniform sampler2D tc,tn,to,tw;uniform float has,cloth,glow,scr,wear;uniform vec3 col;uniform vec2 rm;
+#ifdef OPEN
+uniform float grip;
+#endif
 ${LIGHT}
 void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN);if(dot(g,V)<0.)g=-g;vec3 n=g,c=col,o=vec3(1.,rm);
 if(has>.5){c*=texture2D(tc,vU).rgb;o=texture2D(to,vU).rgb*vec3(1.,rm);vec3 m=texture2D(tn,vU).xyz*2.-1.;m.xy*=1.-.85*(1.-cloth)*smoothstep(1.6,2.6,c.b/max(c.r,.004));vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 a=cross(q1,g),b=cross(g,q0),t=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float k=max(dot(t,t),dot(u,u));if(k>0.){k=inversesqrt(k);n=normalize(t*(m.x*k)+u*(m.y*k)*FLIPY+g*m.z);}}
 if(scr>.5){c=texture2D(tc,vU).rgb;o=vec3(1.,.09,0.);}vec3 lit_=c*glow;if(scr>1.5){lit_=pow(c,vec3(2.2))*glow;c=vec3(.045);o.g=.36;}
+#ifdef OPEN
+if(scr>2.5){vec3 q=texture2D(tc,vU).rgb;float gy=dot(q,vec3(.33));lit_=pow(q,vec3(2.2))*glow*.16;c=mix(vec3(.085,.10,.13),vec3(.40,.49,.55),smoothstep(.06,.70,gy))*(.80+.45*smoothstep(.1,.9,vU.y*.7+vU.x*.35)*(.6+.8*texture2D(nz,vU*.6+.2).b));o.g=.10;}
+// the wheel's rim: black rubber with a fine dimple, polished where the hands go, and what is left of its maker's coloured lettering along the top
+if(grip>.5){float rr=length(vO.xz*vec2(.80,1.)),e=smoothstep(.093,.099,rr);if(e>0.){float an=atan(vO.x,vO.z),w1=texture2D(nz,vec2(an*1.3,vO.y*9.)).g,w2=texture2D(nz,vec2(an*5.1+.3,rr*21.)).b,sd=smoothstep(.72,.80,abs(an));
+vec2 q=vec2(an*.128,vO.y+rr)/.0032;q.x+=.5*floor(mod(q.y,2.));float px=fwidth(q.y),dm=length(fract(q)-.5);vec3 rb=mix(vec3(.150,.152,.160),vec3(.115,.108,.112),sd);rb*=.80+.42*w1;rb*=1.-.45*(1.-sd)*smoothstep(.42,.25,dm)*(1.-smoothstep(.3,.9,px));
+float rough=mix(.42+.25*w2,.80,sd);float tp=smoothstep(.0,.006,vO.z-.108)*smoothstep(-.0035,-.0015,vO.y)*(1.-smoothstep(.0055,.0075,vO.y))*(1.-smoothstep(.30,.36,abs(an-.02)));float ch=smoothstep(.40,.46,texture2D(nz,vec2(an*2.9+.1,.37)).b)*smoothstep(.36,.42,texture2D(nz,vec2(an*7.,vO.y*22.)).g);rb=mix(rb,an>.03?vec3(.56,.58,.20):vec3(.62,.31,.15),tp*ch*.72*step(.24,fract(an*17.)));
+c=mix(c,rb,e);o.g=mix(o.g,rough,e);o.b*=1.-e;n=normalize(mix(n,g,e*.85));}}
+#endif
 // finger marks, wiped film and hairline scratches on the wheel's black face and its glass: they change how it shines, not its colour
 if(wear>0.){vec3 w=texture2D(tw,vec2(vO.x/.31+.5,vO.y/.20+.5)).rgb;float f=wear*(scr>.5?1.:smoothstep(.001,.004,vO.z)*(1.-smoothstep(.108,.116,abs(vO.x)))),s=w.g*f;
 o.g=clamp(o.g-w.r*.36*f+w.b*.22*f*(1.-w.g),.17,1.);c+=vec3(.010,.0098,.0092)*w.b*f*(1.-w.g)+vec3(.030)*s;o.g=mix(o.g,.27,s*.8);n=normalize(n+s*.55*vec3(sin(w.b*44.),cos(w.b*71.),sin(w.b*27.+1.)));}
 {vec3 dn=fwidth(n);o.g=sqrt(min(1.,o.g*o.g+min(.22,dot(dn,dn)*.35)));}
-gl_FragColor=vec4(SHADE(vP,n,g,V,c,mix(clamp(max(o.g,.25*(1.-cloth)*step(scr,.5)),.06,1.),clamp(o.g,.06,1.),step(.5,o.b)),o.b,o.r,d,cloth)*(scr>1.5?.80:1.)+lit_,-d/64.);}`;
+gl_FragColor=vec4(SHADE(vP,n,g,V,c,mix(clamp(max(o.g,.25*(1.-cloth)*step(scr,.5)),.06,1.),clamp(o.g,.06,1.),step(.5,o.b)),o.b,o.r,d,cloth)*(scr>1.5&&scr<2.5?.80:1.)+lit_,-d/64.);}`;
 // red: greasy finger marks, smoother than the rest. green: scratches. blue: dry film left by a cloth (under a scratch, which way it leans)
 function wheelWear(low){const W=low?768:1240,H=W*200/310,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),mm=W/310;let s=77;const R=()=>(s=(s*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*R(),X=a=>(a+155)*mm,Y=a=>(100-a)*mm;
   x.fillStyle='#000';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';

@@ -47,7 +47,7 @@ export function clay(K,{SC,T,gz}){
   // boards on the barriers: red on white in fours down the west side and round the hairpin, black ones between
   {const A=['b_race','b_race','b_race','b_race','b_kart',0,'b_red','b_race','b_kart','b_green',0];let q=0;const f=()=>{const k=A[q++%A.length];return k?'clay_'+k:'none'};K.run(B.westfence.slice(4,17),f,{T,len:3.6,off:-.07,h:.02});K.run(B.hairpin,f,{T,len:3.6,off:.54,h:.34});K.run(B.north.slice(12,24),f,{T,len:3.6,off:.54,h:.34});q=5;K.run(B.billys.slice(8,16),f,{T,len:3.6,off:.54,h:.34});K.run(B.billys.slice(20,24),()=>'clay_b_blue',{T,len:7.2,off:.54,h:.34})}
   for(const i of[662,669,676,683,690])if(K.has('clay_chev2')){const p=by(i,1,5.5),f=T.find(p.x,p.y);K.run([[p.x,p.y],[p.x+Math.cos(p.h)*1.2,p.y+Math.sin(p.h)*1.2]],()=>'clay_chev2',{T,len:1.2,off:-.12,h:.32})}
-  const C=[[.44,.055,.050],[.62,.61,.585],[.055,.13,.40],[.60,.30,.20]].map(c=>new THREE.Color(...c).convertLinearToSRGB());
+  const C=[[.66,.050,.062],[.90,.90,.885],[.045,.215,.60],[.70,.23,.21]].map(c=>new THREE.Color(...c).convertLinearToSRGB());
   for(const[x,y,a,l,k]of SC.blocks)for(const s of[-.5,.5]){const n=K.pick([1,2,3,4]);K.put('clay_block_'+n,{x:x+Math.cos(a)*(s*l/2-(K.r()-.5)*.03)-Math.cos(a)*l/4,y:y+Math.sin(a)*(s*l/2)-Math.sin(a)*l/4,a:a+(K.r()-.5)*.05,sx:l/2,s:1.12,c:C[k]})}
   // marshals' places: white boxes glazed round the top, and one open steel shelter in the infield
   SC.kiosks.map(([x,y])=>[T.find(x,y).i,x,y]).sort((a,b)=>a[0]-b[0]).forEach(([,x,y],k)=>put('clay_post'+Math.min(k+1,7),x,y,road(x,y)+PI/2));
@@ -58,7 +58,7 @@ export function clay(K,{SC,T,gz}){
   // the way back in: chevrons either side of the gate, PITS on its post, tyres painted red and white, a steel fence on the right of the lane, the white barrier with tyres and orange mesh on the left; then the yard: barrels, a store, the mesh fence (Ben's in-lap)
   {const seg=(L,n,o)=>{for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.round(l/o.len));for(let j=0;j<k;j++){const u=j/k,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u,x2=a[0]+(b[0]-a[0])*(j+1)/k,y2=a[1]+(b[1]-a[1])*(j+1)/k;K.put(typeof n==='function'?n(j):n,{x,y,x2,y2,a:Math.atan2(b[1]-a[1],b[0]-a[0])+(o.t||0),sx:l/k/o.len*1.01,h:o.h||0,rx:o.rx||0})}}},dots=(L,st,f)=>{let d=0,q=0;for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(d<l){f(a[0]+(b[0]-a[0])*d/l,a[1]+(b[1]-a[1])*d/l,q++);d+=st}d-=l}};
    const LF=[[87.3,77.8],[86.9,90],[86.5,100],[84.9,107],[80.6,112.6]],RT=[[81.0,104.0],[81.3,98],[81.6,89],[82.9,79.2]];
-   seg(LF.map(([x,y])=>[x+.55,y+.1]),'clay_rail_white',{len:4,h:.10});seg(LF.slice(0,4).map(([x,y])=>[x+.62,y+.1]),'clay_fence_over',{len:2.4});seg(RT,'clay_fence_dark',{len:2.4});
+   seg(LF.map(([x,y])=>[x+.55,y+.1]).reverse(),'clay_rail_white',{len:4,h:.10});seg(LF.slice(0,4).map(([x,y])=>[x+.62,y+.1]),'clay_fence_over',{len:2.4});seg(RT,'clay_fence_dark',{len:2.4});
    dots(LF,.70,(x,y)=>{const h=K.r();K.put('clay_tyre_bare',{x,y,a:K.r()*6.28,s:.98+K.r()*.06});});
    dots([[80.2,113.2],[76.6,115.9],[73.8,118.6],[71.4,121.9]],.68,(x,y,q)=>put('clay_tyre_'+(q%2?'red':'white'),x,y,K.r()*6.28));dots([[80.9,103.7],[79.9,100.2]],.68,(x,y,q)=>put('clay_tyre_'+(q%2?'white':'red'),x-1.1,y,K.r()*6.28));
    put('clay_chevL',79.6,113.0,-2.35,{h:.25});put('clay_chevR',79.4,103.4,-2.75,{h:.25});put('clay_pitpost',80.7,104.5,-2.6);put('clay_pitpost',81.4,112.2,-2.5);
@@ -66,7 +66,7 @@ export function clay(K,{SC,T,gz}){
   {const L=B.north,h=L[8]||L[5];face('clay_hut2',1.2,115.6,3);face('clay_shelter2',10.6,121.6,6.2);face('clay_shelter2',73.4,133.2,6.2)}face('clay_shelter2',70.3,-121,6.2);face('clay_shelter2',62.9,-129.4,6.2);
   put('clay_butt',52.1,31.35,.95);for(const[x,y,a]of[[-6.5,-62,.3],[-5.2,-61.2,1.2],[-6,-63.3,2.1]])put('clay_tyre_bundle',x,y,a);
   // masts, bare flagpoles, twin lamps, the wires along the north side
-  put('clay_mast_n2',98,102,.4,{s:.9});put('clay_stump',100.2,107,-PI/2-.15);put('clay_mast_s2',66,-72,.2,{s:.95});for(const[x,y]of[[59.6,26.6],[61.2,19.4],[69.5,46.5],[75.4,58.5]])put('clay_mast_flag',x,y);for(const[x,y,a]of[[34.5,-27.6,2.6],[31,137.2,-1.6],[88,96,3.1]])put('clay_lamp2',x,y,a);
+  put('clay_mast_n2',98,102,.4,{s:.9});put('clay_stump',100.2,107,-PI/2-.15,{h:-1.3});put('clay_mast_s2',66,-72,.2,{s:.95});for(const[x,y]of[[59.6,26.6],[61.2,19.4],[69.5,46.5],[75.4,58.5]])put('clay_mast_flag',x,y);for(const[x,y,a]of[[34.5,-27.6,2.6],[31,137.2,-1.6],[88,96,3.1]])put('clay_lamp2',x,y,a);
   {const W=[[-62,103],[-27,122.5],[8,141.5],[43,160]];W.forEach(([x,y])=>put('clay_mast_wood',x,y,Math.atan2(19,35)+PI/2));for(let i=0;i<3;i++){const[a,b]=[W[i],W[i+1]];put('clay_wire',a[0],a[1],Math.atan2(b[1]-a[1],b[0]-a[0]),{h:8.3,sx:Math.hypot(b[0]-a[0],b[1]-a[1])/40})}}
   // small things: the yellow cone and floor sign on the start straight
   {const p=by(771,1,2.2),q=by(776,-1,1.4);put('clay_cone2',p.x,p.y);put('clay_asign',q.x,q.y,q.h+PI/2)}

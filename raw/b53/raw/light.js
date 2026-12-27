@@ -6,7 +6,8 @@ vec3 lin(vec3 c){return c*c*(c*.305+.682)+c*.0125;}
 float hash1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float fres(float nv,float f0,float ro){return f0+(max(1.-ro,f0)-f0)*pow(1.-clamp(nv,0.,1.),5.);}
 // the kart hides part of the sky from the ground under and beside it
-float under(vec3 P){vec2 d=P.xz-kt.xy;if(abs(P.y-kp.y)>.6||dot(d,d)>9.)return 1.;vec2 q=vec2(d.x*kt.z+d.y*kt.w,-d.x*kt.w+d.y*kt.z);vec2 b=abs(q-vec2(kb.x,0.))-kb.yz;float s=length(max(b,0.))+min(max(b.x,b.y),0.);float a=mix(.20,1.,smoothstep(-.24,.09,s))*mix(.62,1.,smoothstep(0.,.85,s));for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x,abs(q.y))-(i<1?kw.xy:kw.zw))-vec2(.05,.055);a*=mix(.16,1.,smoothstep(0.,.15,length(max(w,0.))));}return a;}
+float under(vec3 P){vec2 d=P.xz-kt.xy;if(abs(P.y-kp.y)>.6||dot(d,d)>9.)return 1.;vec2 q=vec2(d.x*kt.z+d.y*kt.w,-d.x*kt.w+d.y*kt.z);vec2 b=abs(q-vec2(kb.x,0.))-kb.yz;float s=length(max(b,0.))+min(max(b.x,b.y),0.);float a=mix(.20,1.,smoothstep(-.24,.03,s))*(1.-.44*(1.-max(s,0.)/sqrt(s*s+.045)));   // a low thing under a whole sky darkens only the first hand's breadth beside it
+for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x,abs(q.y))-(i<1?kw.xy:kw.zw))-vec2(.05,.055);a*=mix(.16,1.,smoothstep(0.,.15,length(max(w,0.))));}return a;}
 `;
 const GREY=HEAD+`
 uniform sampler2D aot;uniform vec4 aox;
@@ -47,11 +48,11 @@ vec3 shine(vec3 P,vec3 n,vec3 g,vec3 V,float ro,float f0){vec3 o=vec3(0.);float 
 const vec3 GND=vec3(.020,.020,.021);
 `;
 // South Coast by day: a flat winter overcast, as in the two films of the place. Brighter overhead than at the edges, a little blue in the shade
-const DAY=GREY.replace('vec2 q=d.xz/(y+.22);','vec2 q=d.xz/(y+.16)*vec2(.62,1.25);').replace('mix(vec3(.60,.635,.68),vec3(.93,.94,.95),k)','mix(vec3(.385,.402,.440),vec3(.690,.700,.725),k)').replace('mix(c,vec3(.86,.875,.89),smoothstep(.20,.0,y)*.85)','mix(c,vec3(.600,.612,.640),smoothstep(.16,.0,y)*.75)');   // the films' sky: greyer than Clay Pigeon's white lid, in long soft bands
+const DAY=GREY.replace('vec2 q=d.xz/(y+.22);','vec2 q=d.xz/(y+.16)*vec2(.62,1.25);').replace('mix(vec3(.60,.635,.68),vec3(.93,.94,.95),k)','mix(vec3(.368,.385,.422),vec3(.660,.670,.695),k)').replace('mix(c,vec3(.86,.875,.89),smoothstep(.20,.0,y)*.85)','mix(c,vec3(.576,.588,.615),smoothstep(.16,.0,y)*.75)');   // the films' sky: greyer than Clay Pigeon's white lid, in long soft bands
 // Clay Pigeon as Ben's own films of it show it most often: broken cumulus, blue between, the sun in and out. The sky is a picture grown by assets/sky/sky.c (a real layer of cloud, marched through and lit), and the light has a side to it
 const CLAY=GREY.replace(/vec3 sky\(vec3 d,float blur\)\{[^\n]*\n/,`uniform sampler2D skt;
-vec3 sky(vec3 d,float blur){float a=atan(d.x,d.z)*.15915494,b=fract(a),w=fwidth(a),q=fwidth(b);vec3 c=texture2D(skt,vec2(w<q-.0005?a:b,pow(asin(clamp(d.y,0.,1.))*.63661977,.58823529)),blur).rgb;return c*c*1.5*vec3(.93,.93,.94);}
-`).replace('(1.+.10*dot(n,vec3(.55,.2,.6)))','(.86+vec3(.50,.46,.38)*max(dot(n,vec3(.449,.697,.562)),0.))').replace('vec3(.80,.82,.845)','vec3(.62,.685,.755)')
+vec3 sky(vec3 d,float blur){float a=atan(d.x,d.z)*.15915494,b=fract(a),w=fwidth(a),q=fwidth(b);vec3 c=texture2D(skt,vec2(w<q-.0005?a:b,pow(asin(clamp(d.y,0.,1.))*.63661977,.58823529)),blur).rgb;c=c*c*1.5*vec3(.895,.935,.96);return c*mix(vec3(1.),vec3(.60,.93,1.13),smoothstep(.02,.16,(c.b-c.r)/max(c.b,.01)));}
+`).replace('(1.+.10*dot(n,vec3(.55,.2,.6)))','(.86+vec3(.50,.46,.38)*max(dot(n,vec3(.449,.697,.562)),0.))').replace('vec3(.80,.82,.845)','vec3(.62,.685,.755)').replace('vec3(.78,.80,.83)','vec3(.835,.815,.795)')
   // and so the kart throws a shadow to one side, softer the higher the thing that throws it
   .replace('for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x','{float z=1.;for(int i=0;i<4;i++){float h=i<1?.16:i<2?.34:i<3?.62:.92;vec2 e=P.xz+vec2(.644,.806)*h-kt.xy,k=vec2(e.x*kt.z+e.y*kt.w,-e.x*kt.w+e.y*kt.z);vec3 o=i<1?vec3(.33,.90,.62):i<2?vec3(.70,.24,.17):i<3?vec3(-.18,.17,.20):vec3(-.22,.06,.06);vec2 u=abs(k-vec2(o.x,0.))-o.yz;float r=length(max(u,0.))+min(max(u.x,u.y),0.);z=min(z,smoothstep(i<3?-.05:.05,i<1?.07:i<3?.10:.17,r));}a*=mix(.56,1.,z);}for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x');
 export const MOOD={

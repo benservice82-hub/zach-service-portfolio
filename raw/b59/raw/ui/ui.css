@@ -368,6 +368,20 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
   #raw-ui aside .hero{grid-column:1/-1}
   #raw-ui aside .hero dd{font-size:42px}
   #raw-ui aside dd{font-size:19px}
+  /* a phone on its side: the facts get the wider column, choices share lines, and the best lap sits on one */
+  #raw-ui [data-screen=tracks]{grid-template-columns:minmax(0,9fr) minmax(0,8fr) minmax(0,10fr)}
+  #raw-ui .facts>div{padding:4px 0}
+  #raw-ui .facts .skyrow{display:flex;flex-wrap:wrap;column-gap:8px}
+  #raw-ui .facts .skyrow>dt,#raw-ui .facts .skyrow>.f-sky,#raw-ui .facts .f-cond{flex:1 0 100%}
+  #raw-ui .facts .f-tod{flex:5 1 0}
+  #raw-ui .facts .f-wet{flex:3 1 0}
+  #raw-ui .facts [hidden]{display:none}
+  #raw-ui .facts .seg button{font-size:14px;padding:0 4px}
+  #raw-ui .facts .tyrerow dt,#raw-ui .facts .dirrow dt{display:none}
+  #raw-ui .facts .f-tyre,#raw-ui .facts .f-dir{margin-top:0}
+  #raw-ui .facts .bestrow{display:flex;align-items:baseline;justify-content:space-between;column-gap:8px}
+  #raw-ui .facts .f-best{font-size:26px;margin-top:0}
+  #raw-ui .facts .f-best.none{font-size:16px}
 }
 @container (max-width:720px){#raw-ui .s{display:none}}
 
@@ -384,6 +398,9 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui .f-dir button{flex:1 1 auto;padding:0 5px;white-space:nowrap;font-size:clamp(14px,1.15cqw,17px);letter-spacing:-.01em}
 #raw-ui .trackmap .way path{stroke:var(--rec);stroke-width:4px;vector-effect:non-scaling-stroke;fill:none;stroke-linecap:square}
 #raw-ui .trackmap.back .way path{transform:scaleX(-1)}
+/* South Coast dry or wet, Clay's tyres in the wet */
+#raw-ui .f-wet{margin-top:6px}
+#raw-ui .f-tyre{margin-top:6px}
 
 .r90 #raw-ui{--sl:max(24px,env(safe-area-inset-top,0px));--sr:max(24px,env(safe-area-inset-bottom,0px));--st:max(12px,env(safe-area-inset-right,0px));--sb:max(12px,env(safe-area-inset-left,0px))}
 .r270 #raw-ui{--sl:max(24px,env(safe-area-inset-bottom,0px));--sr:max(24px,env(safe-area-inset-top,0px));--st:max(12px,env(safe-area-inset-left,0px));--sb:max(12px,env(safe-area-inset-right,0px))}

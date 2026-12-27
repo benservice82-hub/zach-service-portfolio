@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import * as ART from './art.js';import * as FY from './fly.js';
 let HC=null;const ARTON=false;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js';import * as WX from './wet.js';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Kart,GAME_KART,SURF} from './sim.js';import {SlideKart,TUNE} from './slide.js';import {grip as wetMap} from './wetgrip.js';
+const rd_=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)??'null')??d}catch(e){return d}},SLIP=rd_('raw.clay.wet.sc',false)===true?'slick':'';import * as WX from './wet.js';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
 import {Track} from './track.js';
 import {picture,release} from './pic.js';
 import {Sound,Music} from './sound.js';
@@ -29,7 +30,7 @@ const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k
 // rain: wet laps are kept apart from dry ones, and never go on the leaderboard
 const RH=!!window.RAW_HONDA;const HIRE={...GAME_KART,m:152,L:.95,f:.43,h:.215,tf:.86,tr:.84,kf:24e3,kr:18e3,jk:.28,Iz:20,CdA:.42,mu:1.0,muF:1.18,muR:1.185,save:[.22,75,2.5],slow:[.17,1.0,1.0],brakeMax:760,Iax:6.5,roll:.022,rot:14.5,hold:20,
   eng:[[0,407],[5,407],[7,383],[9,330],[11,275],[12.5,233],[14,191],[15.2,150],[16.2,88],[17,29],[17.6,0],[60,-60]],gear:4.75};HIRE.mu*=1.09;HIRE.eng=HIRE.eng.map(([v,f])=>[v,f>0?f*1.07:f]);
-const WETLINE='data/wet-sc.json',WET=WX.wanted(),REV=(()=>{try{return JSON.parse(localStorage.getItem('raw.clay.dir.sc')||'"cw"')==='acw'}catch(e){return false}})(),KEEP=WET?'scw.':(REV?'raw.scr':'raw.sc')+(RH?'h.':'.'),own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?KEEP:'raw.clay.')+k;
+const WETLINE='data/wet-sc.json',WET=WX.wanted(),REV=(()=>{try{return JSON.parse(localStorage.getItem('raw.clay.dir.sc')||'"cw"')==='acw'}catch(e){return false}})(),KEEP=WET?'scw.':(REV?'raw.scr':'raw.sc')+(RH?'h':'')+(SLIP?'w.':'.'),own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?KEEP:'raw.clay.')+k;
 const store={get(k,d){try{const v=localStorage.getItem(own(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(own(k),JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -308,9 +309,9 @@ function read(dt){
 }
 
 // ---------- lap ----------
-const K=new Kart(WET?WX.wetKart(HIRE,true):RH?GAME_KART:HIRE),snd=Object.assign(new Sound(),RH?{}:{soft:.55}),// one of the menu tunes at random each time the game is opened, never the same one twice running
+const K=SLIP?new SlideKart(RH?GAME_KART:HIRE,(RH?TUNE.honda:TUNE.hire).slick):new Kart(WET?WX.wetKart(HIRE,true):RH?GAME_KART:HIRE),snd=Object.assign(new Sound(),RH?{}:{soft:.55}),// one of the menu tunes at random each time the game is opened, never the same one twice running
   TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??(WET?1:o[Math.floor(Math.random()*o.length)]);store.set('tune',i);return TUNES[i]})(),
-  tune={on:false,told:true,play(){},fetch(){},stop(){}};snd.raining=WET;snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
+  tune={on:false,told:true,play(){},fetch(){},stop(){}};snd.raining=WET||(()=>{try{return localStorage.getItem('raw.clay.wet.sc')==='true'}catch(e){return false}})();snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
 const vc=voice(snd,{track:RH?'cp':'sc'});
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
@@ -334,7 +335,8 @@ const mine={get L(){return this._!==undefined?this._:this._=lapOf('mylap')},
 const GX=()=>mine.L||Gh;
 const Gt=(s,g=GX())=>{const i=((s%N)+N)%N,f=Math.floor(i),a=g.t[f],b=f+1<N?g.t[f+1]:g.T;return a+(b-a)*(i-f)};
 const gIdx=(t,g=GX())=>{t=((t%g.T)+g.T)%g.T;let a=0,b=N;while(b-a>1){const m=(a+b)>>1;g.t[m]<=t?a=m:b=m}const x=g.t[a],y=a+1<N?g.t[a+1]:g.T;return a+(t-x)/Math.max(1e-6,y-x)};
-function place(s,v){const o=T.at(Gh.o,s),p=T.pos(s,o),q=T.pos(s+2,T.at(Gh.o,s+2));K.reset(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),v);hint=((s%N)+N)%N;acc=0;ks=0;stick.reset()}
+if(SLIP){K.map=wetMap(D,T);K.deep=(x,y)=>{const r=HC?.rain;return r?clamp((r.water(x,-y)-r.level-.030)/.070,0,1):0}}   // the puddles you can see are the puddles you hit
+function place(s,v){if(SLIP)v*=SLIP==='wets'?.80:.70;const o=T.at(Gh.o,s),p=T.pos(s,o),q=T.pos(s+2,T.at(Gh.o,s+2));K.reset(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),v);hint=((s%N)+N)%N;acc=0;ks=0;stick.reset()}
 let asking=false;
 const full=()=>{const d=document,e=d.documentElement;if(touch&&!d.fullscreenElement&&!navigator.standalone)try{e.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{})}catch(x){}};   // iPads and Android phones can; Safari on an iPhone can't
 async function go(){if(asking)return;if(!nick){who(true);return}snd.start();if(touch&&opt.ctl==='tilt'&&!tilt.on){asking=true;const w=tilt.start();full();const ok=await w;asking=false;if(!ok){noTilt=true;sets()}}else full();const first=mode==='menu';if(mode==='pause'&&!restartOnly)resume();else{restartOnly=false;wipe(()=>start(first))}}
@@ -351,7 +353,7 @@ const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&v
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);beeped=0;layout()}
 let MSG='';const note=(h,t=4)=>{MSG=h;noteT=t};
 // targets
-const MED=WET?[['Gold',46.8],['Silver',49],['Bronze',53]]:[['Gold',41.7],['Silver',43.5],['Bronze',47]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
+const MED=SLIP?(RH?[['Gold',45],['Silver',47.5],['Bronze',52]]:[['Gold',47.5],['Silver',50],['Bronze',54.5]]):WET?[['Gold',46.8],['Silver',49],['Bronze',53]]:[['Gold',41.7],['Silver',43.5],['Bronze',47]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
 const sayBest=()=>{const m=medal(best),n=target(best);return(best?`Your best is <b>${fmt(best)}</b>${m?` <b class="med ${m.toLowerCase()}">${m}</b>`:''}. `:'')+(n?`${n[0]} is <b>${fmt(n[1])}</b>.`:'')};
 // ---------- sector times: colours as on live timing. Green: your own best. Purple: the best by anybody on this device. Gold: the best by anybody on the online leaderboard, once there is one
 const secR=[null,null,null],ses=[1e9,1e9,1e9],rSec=()=>{const g=mine.L;if(!g)return null;const a=Gt(D.sect[0]*N,g),b=Gt(D.sect[1]*N,g);return[a,b-a,g.T-b]};let all=null,topSec=store.get('topSec',bestLap);
@@ -500,7 +502,7 @@ function frame(now){
   wind(run);if(air&&mode!=='menu')air.end();if(air)air.step(dt);else camera(dt,G,run,ob);if(HC)HC.cam(dt,run,{shake,knock:KNOCK,rough:typeof rough==='undefined'?0:rough,jolt:typeof jolt==='undefined'?0:jolt,v,on:mode==='run'&&cnt<=0,snap:snapCam});side.step(dt,cam,run?K:null);if(mode!=='pause')planes.step(dt,cam,{live:!document.hidden,quiet:run?1:.45});else planes.out?.gain.setTargetAtTime(0,snd.cx.currentTime,.2);if(drops){drops.step(dt,cam,SH*pr);mist.step(dt)}
   const fx=run?K.x:G.x,fy=run?K.y:G.y;if(!air?.on){{const p=sun.target.position.set(fx,gz(fx,fy),-fy),tx=sun.shadow.camera.right*2/sun.shadow.mapSize.x,a=Math.round(p.dot(sunR)/tx)*tx,b=Math.round(p.dot(sunU)/tx)*tx,c=p.dot(sunDir);p.set(0,0,0).addScaledVector(sunR,a).addScaledVector(sunU,b).addScaledVector(sunDir,c)}sun.position.copy(sun.target.position).addScaledVector(sunDir,70)}scene.userData.sky.position.set(cam.position.x,cam.position.y-1.5,cam.position.z);if(pano)pano.position.y=run?cam.position.y-pano.userData.ey:0;   // the horizon is always level with your eyes
   if(NIGHT)NT.nearest(LAMPS,{x:me.position.x,y:me.position.y-(me.userData.hop||0),z:me.position.z,h:G.h},cam);if(HC){if(window.RAWBRIDGE.draw(mode))HC.draw(dt,run)}else ink();if(run){hud(G,v);if(touch)$('brake').classList.toggle('lock',K.lock>.13&&K.brk>.3&&v>2);if(ob)dash(dt,lapOn&&prog>4&&mine.L?lapT-Gt(Math.min(prog,N-.01)):null)}
-  vc.set(K.rpm,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,pud:K.surf.filter(s=>s==='pud').length/2,kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
+  vc.set(K.rpm,K.thr,Math.max(...K.slip.map((q,i)=>K.N[i]>40?q:0)),v,rough,mode==='run'&&cnt<=0,{slide:Math.max(K.slide*clamp(Math.abs(K.beta)*5,0,1),K.lock>.1&&K.brk>.3?K.lock*3:0),wall:wall=lerp(wall,nearWall(v),.25),brk:K.brk,ob,pud:Math.max(K.surf.filter(s=>s==='pud').length/2,(window.CLAY_HC?.rain?.wet||0)*Math.min(1,v/9)),kerb:Math.min(1,K.surf.filter(s=>s==='kerb').length*.55+(K.surf.includes('sausage')?.8:0))});
   shake*=Math.exp(-dt*7);window.RAWBRIDGE.tick(dt);
 }
 // [until, stands at, side, metres back from the edge, height, how wide]

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import * as ART from './art.js';import * as FY from './fly.js';
 let HC=null;const ARTON=false;
 import {GLTFLoader} from '../lib/loaders/GLTFLoader.js';
-import {Kart,GAME_KART,SURF} from './sim.js';import * as WX from './wet.js';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
+import {Kart,GAME_KART,SURF} from './sim.js';import {SlideKart,TUNE} from './slide.js';import {grip as wetMap} from './wetgrip.js';
+const rd_=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)??'null')??d}catch(e){return d}},SLIP=rd_('raw.clay.cond.cp','')==='wet'?(rd_('raw.clay.tyre.cp','slick')==='wet'?'wets':'slick'):'';import * as WX from './wet.js';if(WX.wanted())WX.wetSurf(SURF);[Kart.prototype,GAME_KART,SURF,...Object.values(SURF)].forEach(Object.freeze);   // one kart and one set of grip for everybody
 import {Track} from './track.js';import {bytes} from '../raw/pack.js';
 import {picture,release} from './pic.js';
 import {Sound,Music} from './sound.js';
@@ -22,7 +23,7 @@ import {mergeGeometries} from '../lib/utils/BufferGeometryUtils.js';
 
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,k)=>a+(b-a)*k, wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // rain: wet laps are kept apart from dry ones, and never go on the leaderboard
-const WETLINE='data/wet-cp.json',WET=WX.wanted()&&(ART.wets.on=true),KEEP=WET?'cpw.':'raw.clay.',own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?KEEP:'raw.clay.')+k;
+const WETLINE='data/wet-cp.json',WET=WX.wanted()&&(ART.wets.on=true),KEEP=WET?'cpw.':SLIP?(SLIP==='wets'?'raw.claywt.':'raw.clayws.'):'raw.clay.',own=k=>(/^(best|bestSec|mylap|blap2|laps|topSec)(@|$)/.test(k)?KEEP:'raw.clay.')+k;
 const store={get(k,d){try{const v=localStorage.getItem(own(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(own(k),JSON.stringify(v))}catch(e){}}};
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1100&&!matchMedia('(any-pointer:fine)').matches;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -302,7 +303,7 @@ function read(dt){
 }
 
 // ---------- lap ----------
-const K=new Kart(WET?WX.wetKart(GAME_KART):GAME_KART),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
+const K=SLIP?new SlideKart(GAME_KART,TUNE.honda[SLIP]):new Kart(WET?WX.wetKart(GAME_KART):GAME_KART),snd=new Sound(),// one of the menu tunes at random each time the game is opened, never the same one twice running
   TUNES=[['data/menu.mp3','Paddock Lounge',64],['data/lofi.mp3','Rain on the Visor',73.84614512],['data/jungle.mp3','Esses After Dark',69.81818594]],pickT=(()=>{const l=store.get('tune',-1),o=[0,1,2].filter(i=>i!==l),i=window.CLAY_TUNE??(WET?1:o[Math.floor(Math.random()*o.length)]);store.set('tune',i);return TUNES[i]})(),
   tune={on:false,told:true,play(){},fetch(){},stop(){}};snd.raining=WET||(()=>{try{return localStorage.getItem('raw.clay.cond.cp')==='"wet"'}catch(e){return false}})();snd.on=opt.sound;tune.on=opt.music;if(opt.music)tune.fetch();
 // Music starts with the opening screen. Browsers keep a page silent until it is touched, so any touch or key counts, even while the track is still loading
@@ -331,7 +332,8 @@ const mine={get L(){return this._!==undefined?this._:this._=lapOf('mylap')},
 const GX=()=>mine.L||Gh;
 const Gt=(s,g=GX())=>{const i=((s%N)+N)%N,f=Math.floor(i),a=g.t[f],b=f+1<N?g.t[f+1]:g.T;return a+(b-a)*(i-f)};
 const gIdx=(t,g=GX())=>{t=((t%g.T)+g.T)%g.T;let a=0,b=N;while(b-a>1){const m=(a+b)>>1;g.t[m]<=t?a=m:b=m}const x=g.t[a],y=a+1<N?g.t[a+1]:g.T;return a+(t-x)/Math.max(1e-6,y-x)};
-function place(s,v){const o=T.at(Gh.o,s),p=T.pos(s,o),q=T.pos(s+2,T.at(Gh.o,s+2));K.reset(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),v);hint=((s%N)+N)%N;acc=0;ks=0;stick.reset()}
+if(SLIP){K.map=wetMap(D,T);K.deep=(x,y)=>{const r=HC?.rain;return r?clamp((r.water(x,-y)-r.level-.030)/.070,0,1):0}}   // the puddles you can see are the puddles you hit
+function place(s,v){if(SLIP)v*=SLIP==='wets'?.80:.70;const o=T.at(Gh.o,s),p=T.pos(s,o),q=T.pos(s+2,T.at(Gh.o,s+2));K.reset(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),v);hint=((s%N)+N)%N;acc=0;ks=0;stick.reset()}
 let asking=false;
 const full=()=>{const d=document,e=d.documentElement;if(touch&&!d.fullscreenElement&&!navigator.standalone)try{e.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{})}catch(x){}};   // iPads and Android phones can; Safari on an iPhone can't
 async function go(){if(asking)return;if(!nick){who(true);return}snd.start();if(touch&&opt.ctl==='tilt'&&!tilt.on){asking=true;const w=tilt.start();full();const ok=await w;asking=false;if(!ok){noTilt=true;sets()}}else full();const first=mode==='menu';if(mode==='pause'&&!restartOnly)resume();else{restartOnly=false;wipe(()=>start(first))}}
@@ -348,7 +350,7 @@ const MV=.62;function pause(){const lost=lapOn&&prog>=0&&mode==='run';if(lost&&v
 function resume(){snd.start();tune.play(0);$('menu').hidden=true;$('hud').hidden=false;mode='run';cnt=Math.max(cnt,1.39);beeped=0;layout()}
 let MSG='';const note=(h,t=4)=>{MSG=h;noteT=t};
 // targets
-const MED=WET?[['Gold',44.2],['Silver',46.5],['Bronze',50.5]]:[['Gold',39.5],['Silver',41.5],['Bronze',45]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
+const MED=SLIP?(SLIP==='wets'?[['Gold',46],['Silver',48.5],['Bronze',52.5]]:[['Gold',52],['Silver',55],['Bronze',60]]):WET?[['Gold',44.2],['Silver',46.5],['Bronze',50.5]]:[['Gold',39.5],['Silver',41.5],['Bronze',45]],medal=t=>t==null?null:MED.find(m=>t<=m[1])?.[0]||null,target=t=>{const m=medal(t),i=MED.findIndex(q=>q[0]===m);return m==='Gold'?null:MED[(i<0?3:i)-1]};
 const sayBest=()=>{const m=medal(best),n=target(best);return(best?`Your best is <b>${fmt(best)}</b>${m?` <b class="med ${m.toLowerCase()}">${m}</b>`:''}. `:'')+(n?`${n[0]} is <b>${fmt(n[1])}</b>.`:'')};
 // ---------- sector times: colours as on live timing. Green: your own best. Purple: the best by anybody on this device. Gold: the best by anybody on the online leaderboard, once there is one
 const secR=[null,null,null],ses=[1e9,1e9,1e9],rSec=()=>{const g=mine.L;if(!g)return null;const a=Gt(D.sect[0]*N,g),b=Gt(D.sect[1]*N,g);return[a,b-a,g.T-b]};let all=null,topSec=store.get('topSec',bestLap);
@@ -388,7 +390,7 @@ let acc=0;const H=1/480;
 // new slicks: glossy and very slippery off the dummy grid. They start to scrub in from halfway round the out lap and are matte black, with all their grip, before the line.
 // Only ever on the out lap: every timed lap has the same grip for everybody
 let scrub=1,wasIn=true;const MU0=K.P.mu,MR0=K.P.muR;
-function tyresIn(){if(WET){ART.artU.shine.value=1;return}const x=outLap&&!lapOn&&prog<0?clamp((prog/N+.52)/.44,0,1):1;scrub=x*x*(3-2*x);const g=scrub*.9+.1*clamp((prog/N+1.1)/.6,0,1);K.P.mu=MU0*lerp(.75,1,x>=1?1:g);K.P.muR=MR0*lerp(.95,1,scrub);ART.artU.shine.value=1-scrub;const now=x>=1;if(now&&!wasIn&&mode==='run')note('Tyres warm. The next lap counts',5);wasIn=now}
+function tyresIn(){if(SLIP)return;if(WET){ART.artU.shine.value=1;return}const x=outLap&&!lapOn&&prog<0?clamp((prog/N+.52)/.44,0,1):1;scrub=x*x*(3-2*x);const g=scrub*.9+.1*clamp((prog/N+1.1)/.6,0,1);K.P.mu=MU0*lerp(.75,1,x>=1?1:g);K.P.muR=MR0*lerp(.95,1,scrub);ART.artU.shine.value=1-scrub;const now=x>=1;if(now&&!wasIn&&mode==='run')note('Tyres warm. The next lap counts',5);wasIn=now}
 function sim(dt){
   tyresIn();  acc+=Math.min(dt,.15);let n=0;
   while(acc>=H){acc-=H;n++;read(H);if(n%6===1){K.grade=slope(K.x,K.y);const c=Math.cos(K.yaw),s=Math.sin(K.yaw),d=1.8,cv=(gz(K.x+c*d,K.y+s*d)+gz(K.x-c*d,K.y-s*d)-2*gz(K.x,K.y))/(d*d);K.lf=clamp(1+K.vx*K.vx*cv/9.81,.72,1.32)} // crests lighten the kart, dips press it down

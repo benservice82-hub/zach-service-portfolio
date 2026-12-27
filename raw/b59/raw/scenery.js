@@ -1,5 +1,7 @@
 // trees, hedges, scrub and grass: pictures of real shapes that turn to face the lens, each with its own hollows and lie of the leaf, lit by the place they stand in
+import * as edits from './edits.js';
 import * as THREE from 'three';
+import {C} from './conditions.js'; const WET=!!C?.wet;
 const D='raw/veg/';
 const VV=`attribute vec4 iP,iU,iS;attribute vec3 iT;varying float vX;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;
 void main(){vec3 b=iP.xyz,e=cameraPosition-b;e.y=0.;vec3 f=normalize(e+vec3(1e-4,0.,0.));
@@ -43,7 +45,7 @@ occ*=mix(.25,1.,aoAt(vP.xz));
 #endif
 #endif
 vec3 a=pow(c.rgb,vec3(2.2))*vT;
-#ifdef BARE
+${WET?'a*=.80;   // soaked leaf and grass take in the light\n':''}#ifdef BARE
 occ=.62+.42*occ;
 #endif
 vec3 o=a*irr(vec3(vP.x,min(vP.y,kp.y+1.5),vP.z),n)*occ*UPLIT;
@@ -61,7 +63,7 @@ export async function planter({R,scene,G,sky,low,blue,set='atlas',bare=0}){
     ...(bare?{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor}:{})}),mats={big:mk({}),fixed:mk({FIXED:1}),small:mk({SMALL:1})};
   const quad=new THREE.PlaneGeometry(1,1).translate(0,.5,0),cells=[];
   // items: {c:card, x,y:height,z, s:scale, sx, t:[r,g,b], f:flip, a:angle}
-  const plant=(L,mat='big',{size=1e6,far=1e6}={})=>{const M=new Map();if(bare)L.sort((a,b)=>Math.hypot(b.x+8,b.z)-Math.hypot(a.x+8,a.z));for(const i of L){const k=Math.floor(i.x/size)+','+Math.floor(i.z/size);(M.get(k)||M.set(k,[]).get(k)).push(i)}
+  const plant=(L,mat='big',{size=1e6,far=1e6}={})=>{L=edits.trees(L,C);const M=new Map();if(bare)L.sort((a,b)=>Math.hypot(b.x+8,b.z)-Math.hypot(a.x+8,a.z));for(const i of L){const k=Math.floor(i.x/size)+','+Math.floor(i.z/size);(M.get(k)||M.set(k,[]).get(k)).push(i)}
     for(const Q of M.values()){const n=Q.length,g=new THREE.InstancedBufferGeometry();g.index=quad.index;g.setAttribute('position',quad.attributes.position);const a=[4,4,4,3].map(k=>new Float32Array(n*k));let mx=0,mz=0;Q.forEach((i,j)=>{const c=i.c,s=i.s||1;a[0].set([i.x,i.y,i.z,i.a||0],j*4);a[1].set([c.u0,c.v0,c.u1,c.v1],j*4);a[2].set([c.w*s*(i.sx||1),c.h*s,c.base*s,i.f?-1:1],j*4);a[3].set(i.t||[1,1,1],j*3);mx+=i.x/n;mz+=i.z/n});
       ['iP','iU','iS','iT'].forEach((k,j)=>g.setAttribute(k,new THREE.InstancedBufferAttribute(a[j],j<3?4:3)));g.instanceCount=n;const m=new THREE.Mesh(g,mats[mat]);m.frustumCulled=false;m.name='veg';m.userData.keep=1;let r=0;for(const i of Q)r=Math.max(r,Math.hypot(i.x-mx,i.z-mz));m.userData.c=[mx,mz,r,far];scene.add(m);cells.push(m)}};
   const F=new THREE.Vector3();

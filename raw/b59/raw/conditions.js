@@ -13,9 +13,11 @@ export const CONDS={
   // December, half past two: a clear cold sky and the sun fifteen degrees up, long shadows right across the road
   low:{name:'Low winter sun',sky:'clear',S:[-.70,.265,.66],sun:[2.30,1.92,1.40],spec:[2.6,2.2,1.65],lo:[.085,.088,.090],hi:[.250,.315,.430],side:[.05,.06,.075],shade:.40,cast:1,haze:[24,620,[.56,.615,.69]],gnd:[.11,.105,.075],dead:.16,green:[.86,.86,.80]},
   // light rain off a dark sky, water standing in the hollows, drops and dirt on the camera
-  wet:{on:1,name:'Wet',sky:'rain',lo:[.095,.100,.102],hi:[.440,.458,.490],haze:[14,250,[.400,.420,.450]],gnd:[.075,.080,.078],dead:.04,green:[.78,.86,.72],wet:1},
+  wet:{on:1,name:'Wet',sky:'rain',lo:[.095,.100,.102],hi:[.440,.458,.490],haze:[14,180,[.420,.442,.474]],gnd:[.075,.080,.078],dead:.04,green:[.78,.86,.72],wet:1},
 };
 export const TRACK=get('track','cp'),COND=TRACK==='cp'?(CONDS[get('cond.cp','grey')]?.on?get('cond.cp','grey'):'grey'):null,C=COND?CONDS[COND]:null;
+// rain on the place: Clay with its Wet weather, or South Coast with its own Dry or Wet (by day or after dark)
+export const SCW=TRACK==='sc'&&get('wet.sc',false)===true,WET=!!C?.wet||SCW;
 const SKY={
   // mist overhead as well as round him: the lid only just shows through it, a shade darker above, gone by the horizon (which is the haze's own colour)
   fog:`vec2 q=d.xz/(y+.12)*vec2(.7,1.3);float w=texture2D(nz,q*.050+.71,blur).b-.5,a=texture2D(nz,q*.075+w*.14+.13,blur).b,b=texture2D(nz,q*.21+w*.20+.40,blur).b,m=a*.66+b*.34;
@@ -25,7 +27,7 @@ vec3 c=mix(vec3(.405,.424,.458),vec3(.285,.303,.342),smoothstep(.05,.40,y));c*=1
 float k=smoothstep(.37,.64,m);vec3 c=mix(vec3(.190,.208,.252),vec3(.455,.466,.492),k);c*=1.-.16*smoothstep(.10,.45,y);
 float s=texture2D(nz,vec2(dot(d.xz,vec2(.83,.55))*.20,y*1.9)+w*.05+.27,blur).b;c+=vec3(.20,.20,.19)*smoothstep(.50,.70,s*.7+b*.3)*smoothstep(.015,.07,y)*(1.-smoothstep(.12,.27,y));
 return mix(c,vec3(.418,.434,.466),1.-smoothstep(.0,.085,y));`,
-  rain:`vec2 q=d.xz/(y+.17)*vec2(.7,1.1);float a=texture2D(nz,q*.019+.33,blur).b*.46+texture2D(nz,q*.050+.4,blur).b*.32+texture2D(nz,q*.14,blur).b*.22;float k=smoothstep(.34,.68,a);vec3 c=mix(vec3(.185,.205,.240),vec3(.480,.500,.535),k);return mix(c,vec3(.400,.420,.450),smoothstep(.17,.0,y)*.85);`,
+  rain:`vec2 q=d.xz/(y+.17)*vec2(.7,1.1);float a=texture2D(nz,q*.019+.33,blur).b*.46+texture2D(nz,q*.050+.4,blur).b*.32+texture2D(nz,q*.14,blur).b*.22;float k=smoothstep(.34,.68,a);vec3 c=mix(vec3(.185,.205,.240),vec3(.480,.500,.535),k);return mix(c,vec3(.420,.442,.474),smoothstep(.20,.0,y)*.90);`,
   // clear and cold: deep blue overhead, milky low down, brighter towards the sun, combed-out ice cloud
   clear:`float m=max(dot(d,SD),0.),t=pow(1.-y,3.2);vec3 c=mix(vec3(.070,.165,.430),vec3(.500,.605,.735),t);c+=vec3(.42,.33,.20)*pow(m,7.)*(.35+.65*t);c+=vec3(1.5,1.25,.9)*pow(m,90.)*step(blur,1.5);
 vec2 q=mat2(.92,.39,-.39,.92)*(d.xz/(y+.20));float a=texture2D(nz,q*vec2(.012,.060)+.2,blur).b*.55+texture2D(nz,q*vec2(.030,.170)+.6,blur).b*.30+texture2D(nz,q*.09+.1,blur).g*.15;c=mix(c,mix(vec3(.76,.80,.86),vec3(1.05,.95,.80),pow(m,3.)),smoothstep(.50,.78,a)*.62*smoothstep(.02,.12,y));return c+vec3(26.,23.,18.)*smoothstep(.99955,.99975,dot(d,SD))*step(blur,.5);`};
@@ -39,8 +41,8 @@ uniform sampler2D aot;uniform vec4 aox;
 float aoAt(vec2 p){vec2 u=(p-aox.xy)*aox.zw;return any(lessThan(u,vec2(.002)))||any(greaterThan(u,vec2(.998)))?1.:texture2D(aot,u).r;}
 ${pic?'uniform sampler2D skt;\nvec3 sky(vec3 d,float blur){'+pic.replace('return c;',`return c*${v3(C.tint)};`)+'}':`vec3 sky(vec3 d,float blur){float y=max(d.y,0.);${SKY[C.sky]}}`}
 vec3 irr(vec3 P,vec3 n){float u=.5+.5*n.y;return mix(${v3(C.lo)},${v3(C.hi)},smoothstep(0.,1.,u))+${v3(C.side||[0,0,0])}*(1.-n.y*n.y)+${v3(sun)}*max(dot(n,SD),0.)*SHD*KSUN;}
-${C.sky==='fog'||C.sky==='lid'?`vec3 haze(vec3 c,vec3 V,float d){if(d<${f1(C.haze[0])})return c;vec3 P=cameraPosition-V*d;float h=max(P.y-kp.y,0.),n=texture2D(nz,P.xz*.0016+.31).b;
-float t=(d-${f1(C.haze[0])})/${f1(C.haze[1])}*(.62+.62*exp(-h/7.))*(.72+.56*smoothstep(.25,.75,n)),k=1.-exp(-t*sqrt(sqrt(t)));c=mix(c,vec3(dot(c,vec3(.25,.60,.15)))*vec3(.94,1.,1.09),.40*smoothstep(14.,90.,d));return mix(c,${v3(C.haze[2])},k);}`
+${C.sky==='fog'||C.sky==='lid'||C.sky==='rain'?`vec3 haze(vec3 c,vec3 V,float d){if(d<${f1(C.haze[0])})return c;vec3 P=cameraPosition-V*d;float h=max(P.y-kp.y,0.),n=texture2D(nz,P.xz*.0016+.31).b;
+float t=(d-${f1(C.haze[0])})/${f1(C.haze[1])}*${C.sky==='rain'?'(.55+.80*exp(-h/6.))*(.50+1.0*smoothstep(.28,.72,n))':'(.62+.62*exp(-h/7.))*(.72+.56*smoothstep(.25,.75,n))'},k=1.-exp(-t*sqrt(sqrt(t)));c=mix(c,vec3(dot(c,vec3(.25,.60,.15)))*vec3(.94,1.,1.09),.40*smoothstep(14.,90.,d));return mix(c,${v3(C.haze[2])},k);}`
 :`vec3 haze(vec3 c,vec3 V,float d){float h=max(cameraPosition.y-V.y*d*.5,0.),k=1.-exp(-max(d-${f1(C.haze[0])},0.)/${f1(C.haze[1])}*exp(-h*${C.sky==='fog'?'.045':'.012'}));return mix(c,${v3(C.haze[2])}${C.sun?`+${v3(sun.map(x=>x*.10))}*pow(max(dot(-V,SD),0.),6.)`:''},k);}`}
 vec3 gleam(vec3 P,vec3 n,vec3 V,float ro,vec3 f){${C.sun?'vec3 h=normalize(V+SD);float a=max(ro*ro,.02),a2=a*a,nh=max(dot(n,h),0.),q=nh*nh*(a2-1.)+1.;return SPC*min(a2/(3.1416*q*q)*.25*max(dot(n,SD),0.),3.)*(f+(1.-f)*pow(1.-max(dot(V,h),0.),5.))*SHD;':'return vec3(0.);'}}
 #define AOT 1

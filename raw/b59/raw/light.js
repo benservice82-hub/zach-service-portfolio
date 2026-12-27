@@ -1,5 +1,5 @@
 // the light out of doors. grey: Clay Pigeon under one lid of cloud. blue: South Coast ten minutes after sunset, under its floodlights
-import {air} from './conditions.js';
+import {air,SCW} from './conditions.js';
 const HEAD=`
 uniform sampler2D nz;uniform vec3 kp;uniform vec4 kt,kb,kw;uniform float uPass;
 #define PI 3.14159265
@@ -70,7 +70,20 @@ vec3 sky(vec3 d,float blur){float a=atan(d.x,d.z)*.15915494,b=fract(a),w=fwidth(
 `).replace('(1.+.10*dot(n,vec3(.55,.2,.6)))','(.86+vec3(.50,.46,.38)*max(dot(n,vec3(.449,.697,.562)),0.))').replace('vec3(.80,.82,.845)','vec3(.44,.62,.90)').replace('/1900.','/1300.').replace('max(dot(n,vec3(.449,.697,.562)),0.))','max(dot(n,vec3(.449,.697,.562)),0.))+vec3(.27,.28,.29)*(1.-n.y*n.y)').replace('vec3(.78,.80,.83)','vec3(.835,.815,.795)')
   // and so the kart throws a shadow to one side, softer the higher the thing that throws it
   .replace('for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x','{float z=1.;for(int i=0;i<4;i++){float h=i<1?.16:i<2?.34:i<3?.62:.92;vec2 e=P.xz+vec2(.644,.806)*h-kt.xy,k=vec2(e.x*kt.z+e.y*kt.w,-e.x*kt.w+e.y*kt.z);vec3 o=i<1?vec3(.33,.90,.62):i<2?vec3(.70,.24,.17):i<3?vec3(-.18,.17,.20):vec3(-.22,.06,.06);vec2 u=abs(k-vec2(o.x,0.))-o.yz;float r=length(max(u,0.))+min(max(u.x,u.y),0.);z=min(z,smoothstep(i<3?-.05:.05,i<1?.07:i<3?.10:.17,r));}a*=mix(.56,1.,z);}for(int i=0;i<2;i++){vec2 w=abs(vec2(q.x');
+// South Coast in the rain. By day: a darker lid, less light off it, the mist closer
+const DAY_WET=DAY.replace('MIST=vec3(.400,.412,.446)','MIST=vec3(.372,.392,.428)').replace('mix(vec3(.405,.410,.440),vec3(.262,.265,.298)','mix(vec3(.385,.398,.438),vec3(.205,.220,.262)')
+  .replace('vec3(.78,.80,.83)','vec3(.55,.575,.62)').replace('(d-12.)/125.','(d-12.)/108.');
+// After dark: more in the air, so the lamps stand in cones with the rain falling through them, and in the road every lamp drawn out long towards him
+const BLUE_WET=BLUE.replace('// deep blue overhead','uniform float uRn;\n// deep blue overhead')
+  .replace('vec3 veil(vec3 V,float d){float g=0.;',`float drops(vec3 V){vec2 q=vec2(atan(V.z,V.x)*190.,V.y*-17.);q.x+=q.y*.22;float i=floor(q.x),h=hash1(vec2(i,3.)),y=q.y+uRn*(30.+12.*h)+h*91.,f=fract(y);return step(.80,hash1(vec2(i,floor(y))))*smoothstep(0.,.35,f)*smoothstep(1.,.55,f)*smoothstep(.5,.15,abs(fract(q.x)-.5));}
+vec3 veil(vec3 V,float d){float g=0.;`)
+  .replace('g+=la[i].w*(.10*c*c*c+.012/h)/r;','g+=la[i].w*(.34*c*c+.030/h)/r;').replace('return vec3(1.,.965,.90)*min(g,.6)*.24;','return vec3(1.,.965,.90)*min(g,.6)*.30*(.85+1.9*drops(V));')
+  .replace('(d-20.,0.)/430.','(d-12.,0.)/270.')
+  .replace('#define SHINE 1',`#define SHINE 1
+// a lamp in wet tarmac: narrow from side to side, very long up and down, broken by the stones
+vec3 streak(vec3 P,vec3 n,vec3 g,vec3 V,float ro){vec3 o=vec3(0.),r=reflect(-V,n);vec2 a=normalize(r.xz+1e-5);float w=.009+ro*.085,h=.075+ro*1.0,F=.025+.975*pow(1.-clamp(dot(g,V),0.,1.),4.);
+for(int i=0;i<8;i++){float m=gp[i].w;if(m<=0.)continue;vec3 l=normalize(gp[i].xyz-P);vec2 b=normalize(l.xz+1e-5);if(dot(a,b)<=0.)continue;float x=(a.x*b.y-a.y*b.x)/w,y=(r.y-l.y)/h;if(abs(x)>2.6||abs(y)>2.6)continue;float c=max(-dot(l,gx_[i]),0.);o+=LC*exp(-x*x-y*y)*(.30+.70*c*c)*m;}return o*F*11.;}`);
 export const MOOD={
   grey:{glsl:air(HEAD,CLAY),look:{key:.35,sat:1.12,lift:.55,shutter:.0100,ev:.45,}},
-  day:{glsl:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.475,ev:.10}},
-  blue:{glsl:BLUE,look:{night:1,ev:.10,pitch:-.475}}};
+  day:{glsl:SCW?DAY_WET:DAY,look:{key:.35,sat:1.06,lift:.55,shutter:.0088,pitch:-.475,ev:.10}},
+  blue:{glsl:SCW?BLUE_WET:BLUE,look:{night:1,ev:.10,pitch:-.475}}};

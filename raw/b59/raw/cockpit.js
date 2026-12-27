@@ -1,23 +1,54 @@
 // what he sees of himself: the front of the kart, the wheel, his gloves, arms and legs
 import * as THREE from 'three';
 import {model} from './pack.js';
+import {C} from './conditions.js'; const WET=!!C?.wet;
+// how far the water on him has crept back, in metres: grows as the wheels roll
+const CREEP={value:0};
 const V3=THREE.Vector3,Q4=THREE.Quaternion,M='raw/models/';
 export const COCKV=`#include <common>
 #include <skinning_pars_vertex>
-varying vec3 vP,vN,vO;varying vec2 vU;
-void main(){vU=uv;vO=position;
+varying vec3 vP,vN,vO;varying vec2 vU;${WET?'varying vec3 vQ;':''}
+void main(){vU=uv;vO=position;${WET?'vQ=position*length(modelMatrix[0].xyz);':''}
 #include <skinbase_vertex>
 #include <beginnormal_vertex>
 #include <skinnormal_vertex>
 #include <begin_vertex>
 #include <skinning_vertex>
 vec4 w=modelMatrix*vec4(transformed,1.);vP=w.xyz;vN=mat3(modelMatrix)*objectNormal;gl_Position=projectionMatrix*viewMatrix*w;}`;
+// Rain on him and the kart. Beads are little domes on a grid fixed to each part (they sit still); runs are thin trails on whatever faces up, sliding back with the distance covered.
+// Hard things go a touch darker and glossy, rubber black and shiny, cloth darker in soaked patches and never shiny
+const WETF=`
+uniform float wr;varying vec3 vQ;   // the point on the part in metres, whatever units its file is in
+float h3(vec3 p){p=fract(p*.3183099+vec3(.11,.27,.43));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+// height of the water standing at q: drops of many sizes, about one cell in three holding one
+float drop_(vec3 q,float cell,float keep){vec3 p=q/cell,i=floor(p),f=fract(p)-.5;float h=h3(i);if(h<keep)return 0.;vec3 o=vec3(h3(i+7.1),h3(i+3.7),h3(i+9.3))-.5;float R=.20+.26*h3(i+5.9),r=length(f-o*(.9-2.*R))/R;return r<1.?sqrt(1.-r*r)*R*cell:0.;}
+float vn_(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`,WETK=`{vec3 q=mat3(.00,.80,.60,-.80,.36,-.48,-.60,-.48,.64)*vQ;float px=length(fwidth(q));
+if(cloth>.5){float s=smoothstep(.40,.68,vn_(q*13.)*.65+vn_(q*41.)*.35);c*=mix(.88,.57,s);}
+else{float lum=dot(c,vec3(.3,.6,.1)),rubber=scr<.5?(1.-smoothstep(.10,.20,lum))*(1.-smoothstep(.2,.6,o.b)):0.;
+c*=scr>.5?1.:mix(.84,.62,rubber);o.g=mix(o.g*.55,.14,rubber);
+float near=1.-smoothstep(1.6,2.8,d),hw=0.;
+if(near>0.){float a=1.-smoothstep(.0022,.0048,px),b=1.-smoothstep(.0011,.0026,px);
+if(a>0.)hw=drop_(q,.0105,.66)*a;if(b>0.)hw=max(hw,drop_(q+3.17,.0052,.55)*b);
+// trails: long along the kart, narrow across it
+vec2 k=vP.xz-kp.xz;vec3 L=vec3(dot(k,kt.zw),vP.y-kp.y,dot(k,vec2(-kt.w,kt.z)));float up=smoothstep(.35,.8,g.y)*smoothstep(.85,1.05,d)*(1.-step(.5,scr));
+if(up>0.){float lane=floor(L.z/.016),h=h3(vec3(lane,3.,5.));if(h>.45){float s=fract((L.x+wr*(.5+h))/(.11+.16*h)+h*7.),z=fract(L.z/.016)-.5-.25*sin((L.x+wr*(.5+h))*47.+h*40.),tail=smoothstep(.0,.55,s)*smoothstep(.72,.62,s),ww=(.05+.09*s*s)*(1.+1.2*smoothstep(.54,.66,s));hw=max(hw,up*b*.0011*tail*max(0.,1.-z*z/(ww*ww)));}}
+hw*=near;}
+if(hw>0.){o.g=mix(o.g,.07,smoothstep(0.,.0006,hw));}
+// the drop stands proud: its sides catch the sky and the dark in turn
+vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1);vec2 dh=clamp(vec2(dFdx(hw),dFdy(hw))*(scr>.5?.45:1.15),-.003,.003);
+if(abs(det)>1e-12){vec3 gr=sign(det)*(dh.x*r1+dh.y*r2),nn=normalize(abs(det)*n-gr);
+// a small bright point high on each drop, a darker foot under it
+float t=clamp(dot(nn-n,normalize(vec3(.25,1.,.15))),-1.,1.),in_=smoothstep(.0002,.0012,hw);c*=1.+min(t,0.)*(scr>.5?.2:.75)*in_;lit_+=vec3(.30,.33,.37)*pow(max(t,0.),1.4)*in_*(scr>.5?.3:1.);n=nn;}
+// and the film over everything: the sky in it at a slant
+lit_+=envS(reflect(-V,n),.08)*(.012+.16*pow(1.-clamp(dot(n,V),0.,1.),4.))*(scr>.5?.4:1.)*(1.-.5*rubber);}}
+`;
 // SHADE is supplied by the track: vec3 SHADE(P,n,g,V,c,ro,me,occ,d,cloth)
 export const cockF=LIGHT=>`precision highp float;varying vec3 vP,vN,vO;varying vec2 vU;uniform sampler2D tc,tn,to,tw;uniform float has,cloth,glow,scr,wear;uniform vec3 col;uniform vec2 rm;
 #ifdef OPEN
 uniform float grip;
 #endif
-${LIGHT}
+${LIGHT}${WET?WETF:''}
 void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN);if(dot(g,V)<0.)g=-g;vec3 n=g,c=col,o=vec3(1.,rm);
 if(has>.5){c*=texture2D(tc,vU).rgb;o=texture2D(to,vU).rgb*vec3(1.,rm);vec3 m=texture2D(tn,vU).xyz*2.-1.;m.xy*=1.-.85*(1.-cloth)*smoothstep(1.6,2.6,c.b/max(c.r,.004));vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 a=cross(q1,g),b=cross(g,q0),t=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float k=max(dot(t,t),dot(u,u));if(k>0.){k=inversesqrt(k);n=normalize(t*(m.x*k)+u*(m.y*k)*FLIPY+g*m.z);}}
 if(scr>.5){c=texture2D(tc,vU).rgb;o=vec3(1.,.09,0.);}vec3 lit_=c*glow;if(scr>1.5){lit_=pow(c,vec3(2.2))*glow;c=vec3(.045);o.g=.36;}
@@ -33,7 +64,7 @@ c=mix(c,rb,e);o.g=mix(o.g,rough,e);o.b*=1.-e;n=normalize(mix(n,g,e*.85));}}
 if(wear>0.){vec3 w=texture2D(tw,vec2(vO.x/.31+.5,vO.y/.20+.5)).rgb;float f=wear*(scr>.5?1.:smoothstep(.001,.004,vO.z)*(1.-smoothstep(.108,.116,abs(vO.x)))),s=w.g*f;
 o.g=clamp(o.g-w.r*.36*f+w.b*.22*f*(1.-w.g),.17,1.);c+=vec3(.010,.0098,.0092)*w.b*f*(1.-w.g)+vec3(.030)*s;o.g=mix(o.g,.27,s*.8);n=normalize(n+s*.55*vec3(sin(w.b*44.),cos(w.b*71.),sin(w.b*27.+1.)));}
 {vec3 dn=fwidth(n);o.g=sqrt(min(1.,o.g*o.g+min(.22,dot(dn,dn)*.35)));}
-gl_FragColor=vec4(SHADE(vP,n,g,V,c,mix(clamp(max(o.g,.25*(1.-cloth)*step(scr,.5)),.06,1.),clamp(o.g,.06,1.),step(.5,o.b)),o.b,o.r,d,cloth)*(scr>1.5&&scr<2.5?.80:1.)+lit_,-d/64.);}`;
+${WET?WETK:''}gl_FragColor=vec4(SHADE(vP,n,g,V,c,mix(clamp(max(o.g,.25*(1.-cloth)*step(scr,.5)),.06,1.),clamp(o.g,.06,1.),step(.5,o.b)),o.b,o.r,d,cloth)*(scr>1.5&&scr<2.5?.80:1.)+lit_,-d/64.);}`;
 // red: greasy finger marks, smoother than the rest. green: scratches. blue: dry film left by a cloth (under a scratch, which way it leans)
 function wheelWear(low){const W=low?768:1240,H=W*200/310,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),mm=W/310;let s=77;const R=()=>(s=(s*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*R(),X=a=>(a+155)*mm,Y=a=>(100-a)*mm;
   x.fillStyle='#000';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';
@@ -70,7 +101,7 @@ export function fitZip(gl,low){
 export async function cockpit({kart,me,mat,low,suit}){
   const zip=kart==='zip',[K0,D_,L_]=await Promise.all([load(M+kart+'.glb'),load(M+(suit?'driver_zach'+(low?'_lo':''):'driver')+'.glb'),suit?load(M+'zach_legs.glb'):null]),K_=zip?fitZip(K0,low):K0,root=new THREE.Group();root.name='cockpit';
   const skin=(o,isCloth)=>{const m=o.material,t=m.map,f=x=>{if(x){x.colorSpace=THREE.NoColorSpace;x.anisotropy=low?4:12;x.needsUpdate=true}return x};
-    o.material=mat({tc:{value:f(t)},tn:{value:f(m.normalMap)||FLAT},to:{value:f(m.roughnessMap||m.metalnessMap)},has:{value:t?1:0},cloth:{value:isCloth?1:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}});o.frustumCulled=false};
+    o.material=mat({...(WET?{wr:CREEP}:{}),tc:{value:f(t)},tn:{value:f(m.normalMap)||FLAT},to:{value:f(m.roughnessMap||m.metalnessMap)},has:{value:t?1:0},cloth:{value:isCloth?1:0},glow:{value:0},scr:{value:0},wear:{value:0},tw:{value:null},col:{value:m.color.clone()},rm:{value:new THREE.Vector2(m.roughness,m.metalness)}});o.frustumCulled=false};
   const all=(g,c)=>g.traverse(o=>{if(o.isMesh)skin(o,c)});all(K_.scene,false);all(D_.scene,true);root.add(K_.scene,D_.scene);if(L_){all(L_.scene,true);root.add(L_.scene);for(const k of['glove_l','glove_r'])D_.scene.getObjectByName(k)?.traverse(o=>{if(o.isMesh)o.material.uniforms.col.value.setRGB(.80,.84,.79)})}
   const n=k=>root.getObjectByName(k),steer=n('steer'),fl=n('wheel_fl'),fr=n('wheel_fr'),q0=steer.quaternion.clone(),hub=steer.position.clone(),lcd=n('dash_lcd'),gl=n('glove_l'),gr=n('glove_r'),gq=gl.quaternion.clone(),old=gl.position.clone();
   // His hands hold the two grips and turn with the wheel, and the arm follows as one piece, the way it does in real helmet footage: the shoulder
@@ -111,14 +142,14 @@ export async function cockpit({kart,me,mat,low,suit}){
       a.S.position.copy(S_);a.S.quaternion.copy(qs);a.E.quaternion.copy(qs).invert().multiply(qe);
       qa.setFromAxisAngle(a.fn,r/3);a.F1.quaternion.copy(qa);a.F2.quaternion.copy(qa);
       qb.copy(qe).multiply(qa).multiply(qa);a.W.quaternion.copy(qb).invert().multiply(qw)}
-    spin.v-=roll;if(zip)K_.scene.userData.roll(lock,roll);else for(const w of[fl,fr])w.rotation.set(0,lock,spin.v,'YXZ')};
+    spin.v-=roll;if(WET)CREEP.value=(CREEP.value+roll*.0016)%97;if(zip)K_.scene.userData.roll(lock,roll);else for(const w of[fl,fr])w.rotation.set(0,lock,spin.v,'YXZ')};
   if(zip&&!suit){const l=n('legs');if(l){l.position.y=hub.y-old.y;l.position.x=hub.x-old.x}}
   root.userData.arms=arms;
   // the wheel's black face is satin, not glossy: a lamp overhead must not grey it out
   if(kart!=='race'&&!zip){const wt=wheelWear(low);steer.traverse(o=>{const u=o.isMesh&&o.material.uniforms;if(!u?.rm)return;u.tw.value=wt;u.wear.value=o===lcd?.55:1;if(o!==lcd)u.rm.value.x*=1.3})}
   // the round light on the blue panel: a circle of green lights that shows the charge left
   if(/^bm/.test(kart)){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=4;const N=16;let last=-1;
-    const g=new THREE.RingGeometry(.0118,.0170,48,1),m=new THREE.Mesh(g,mat({tc:{value:tx},tn:{value:null},to:{value:null},has:{value:0},cloth:{value:0},glow:{value:2.6},scr:{value:2},wear:{value:0},tw:{value:null},col:{value:new THREE.Color(1,1,1)},rm:{value:new THREE.Vector2(.4,0)}}));
+    const g=new THREE.RingGeometry(.0118,.0170,48,1),m=new THREE.Mesh(g,mat({...(WET?{wr:CREEP}:{}),tc:{value:tx},tn:{value:null},to:{value:null},has:{value:0},cloth:{value:0},glow:{value:2.6},scr:{value:2},wear:{value:0},tw:{value:null},col:{value:new THREE.Color(1,1,1)},rm:{value:new THREE.Vector2(.4,0)}}));
     const nz=new V3(-.8211,.5708,0),up=new V3(.5708,.8211,0);m.matrixAutoUpdate=false;m.matrix.makeBasis(new V3(0,0,1),up,nz).setPosition(.648-.5708*.043-.8211*.0236,.556-.8211*.043+.5708*.0236,0);m.frustumCulled=false;root.add(m);
     root.userData.charge=f=>{const n=Math.max(1,Math.ceil(f*N-1e-6));if(n===last)return;last=n;x.fillStyle='#050807';x.fillRect(0,0,256,256);x.lineCap='round';
       for(let i=0;i<N;i++){const a=-Math.PI/2+(i+.5)/N*Math.PI*2,h=.105,on=i<n;x.beginPath();x.arc(128,128,108,a-h,a+h);x.lineWidth=20;x.strokeStyle=on?'#17b04a':'#0c2415';x.stroke();if(on){x.beginPath();x.arc(128,128,108,a-h*.6,a+h*.6);x.lineWidth=9;x.strokeStyle='#8dffb0';x.stroke()}}tx.needsUpdate=true};root.userData.charge(1)}

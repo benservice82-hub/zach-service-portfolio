@@ -2,6 +2,26 @@
 // Nothing is fetched or drawn until somebody else is actually on the track.
 import {joinTrack,COLOURS} from './net.js';
 import {dressDriver,steerDriver} from './driver.js';   // a copy of assets/drivers/driver.js, so that it is published with the game
+import {C} from './conditions.js'; const WET=!!C?.wet;
+import {depthAt} from './rain.js';
+// In the wet each of them drags a low pale plume: a few big soft puffs left standing where his back wheels were, gone within a second. One draw for all of them
+function plume(THREE,root){const N=96,g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(2,2);g.index=q.index;g.setAttribute('position',q.attributes.position);
+  const pa=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4),pb=new THREE.InstancedBufferAttribute(new Float32Array(N*3),3);pa.setUsage(THREE.DynamicDrawUsage);pb.setUsage(THREE.DynamicDrawUsage);g.setAttribute('pa',pa);g.setAttribute('pb',pb);g.instanceCount=0;
+  const m=new THREE.ShaderMaterial({vertexShader:`attribute vec4 pa;attribute vec3 pb;varying vec2 q;varying float a,s,h,d;void main(){q=position.xy;a=pb.x;s=pb.y;vec4 v=viewMatrix*vec4(pa.xyz,1.);d=length(v.xyz);v.xy+=position.xy*pa.w*vec2(1.25,.8);h=(inverse(viewMatrix)*v).y-pb.z;gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`precision highp float;varying vec2 q;varying float a,s,h,d;
+float n_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 k=fract(sin(vec4(dot(i,vec2(12.9,78.2)),dot(i+vec2(1,0),vec2(12.9,78.2)),dot(i+vec2(0,1),vec2(12.9,78.2)),dot(i+1.,vec2(12.9,78.2))))*43758.5);return mix(mix(k.x,k.y,f.x),mix(k.z,k.w,f.x),f.y);}
+void main(){float r=dot(q,q);if(r>=1.)discard;float n=n_(q*2.6+s*31.)*.65+n_(q*7.+s*57.)*.35;float al=a*(1.-r)*(1.-r)*smoothstep(.18,.80,n)*1.7*smoothstep(-.02,.22,h)*smoothstep(.5,2.,d);if(al<.004)discard;gl_FragColor=vec4(.43,.45,.49,min(al,.6));}`,
+    transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
+  m.userData.raw=1;m.onBeforeCompile=()=>{};const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=3;mesh.userData.keep=1;mesh.name='plume';root.add(mesh);
+  const P=[];
+  return{
+    // r: the kart; x,y,z and heading as drawn; v: its speed
+    add(r,x,y,z,yaw,v,fade,dt){const k=Math.max(0,Math.min(1,(v-2)/11));if(!k||fade<=.01||dt<=0){r.due=0;return}const c=Math.cos(yaw),s=-Math.sin(yaw),dep=depthAt(x-c*.45,z-s*.45);
+      r.due=(r.due||0)+dt*(20+14*dep)*k;for(let j=0;r.due>1&&j<3;j++){r.due--;if(P.length>=N)P.shift();const side=Math.random()<.5?-.5:.5,back=.62+v*dt*Math.random();
+        P.push({x:x-c*back-s*side*(.7+.6*Math.random()),y:y+.14+.08*Math.random(),z:z-s*back+c*side*(.7+.6*Math.random()),vx:c*v*.22,vz:s*v*.22,vy:.4+.9*Math.random()*(1+dep),t:0,L:.55+.55*Math.random(),a:(.26+.26*dep)*k*fade,s:Math.random(),y0:y})}r.due=Math.min(r.due,2)},
+    step(dt){let n=0;for(let i=P.length-1;i>=0;i--){const p=P[i];p.t+=dt;if(p.t>p.L){P.splice(i,1);continue}const k=Math.exp(-dt*3);p.vx*=k;p.vz*=k;p.vy*=k;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
+      for(const p of P){const u=p.t/p.L;pa.array.set([p.x,p.y,p.z,.32+1.15*p.t],n*4);pb.array.set([p.a*Math.min(1,.35+u*5)*(1-u)*(1-u*.3),p.s,p.y0],n*3);n++}g.instanceCount=n;mesh.visible=n>0;if(n){pa.needsUpdate=true;pb.needsUpdate=true}},
+    clear(){P.length=0;g.instanceCount=0;mesh.visible=false}}}
 // which files: the player's own hire kart at less detail, and the figure in a hire suit
 const MODELS={kart:'kart_near',far:'kart_far',driver:'driver_near',driverFar:'driver_far'};
 const NEAR=13,FARTHER=15,PW={hall:170,deck:95,east:120,strip:42};   // metres; the lamps' strengths, as helmet.js has them
@@ -10,6 +30,7 @@ const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 export function makeRivals({scene,THREE,load,mat,low,groundAt,kit,lamps=[]}){
   const V3=THREE.Vector3,all=new Map(),root=new THREE.Group();root.name='rivals';scene.add(root);
   let tpl=null,loading=false,failed=0;
+  const wake=WET?plume(THREE,root):null;
   // a kart without a normal picture gets a flat one
   const flat=new THREE.DataTexture(new Uint8Array([128,128,255,255]),1,1);flat.needsUpdate=true;
   // these mix with what is behind them and leave its distance alone, so they must not be given the main picture's slim twin (helmet.js), which does neither
@@ -107,15 +128,17 @@ void main(){vec4 t=texture2D(map,q);float l=dot(amb(at,vec3(0.,1.,0.)),vec3(.3,.
       r.spin-=o.vx*dt/.127;const turn=clamp(o.steer,-.436,.436);if(r.isNear&&r.driver)steerDriver(r.driver,turn);
       if(r.isNear)for(const w of r.wheels){const n=w.n;if(w.name==='steer')n.quaternion.copy(w.q).multiply(QZ.setFromAxisAngle(Z,turn));else n.rotation.set(0,w.name==='wheel_fl'||w.name==='wheel_fr'?o.steer:0,r.spin,'YXZ')}
       light(r,x,y,z,o.yaw,dt);
+      wake?.add(r,x,floor,z,o.yaw,Math.hypot(o.vx,o.vy),fade,dt);
       if(r.sh)r.sh.position.y=floor-y+.012;
       if(r.tg){r.tg.set(o.nick,colour);const h=clamp(d*.040,.17,1.0),   // much the same size on the screen near or far
         a=clamp((d-1.8)/1.7,0,1)*clamp((40-d)/14,0,1)*fade;r.tg.u.at.value.set(x,y+1.04+h*.55,z);r.tg.u.size.value.set(h*512/96,h);r.tg.u.rA.value=a;r.tg.mesh.visible=a>.01}
       r.g.updateMatrixWorld(true)}
+    wake?.step(dt);
     // the karts on show, nearest first: helmet.js follows their movement when it joins and smears its pictures
     if(kit){const M=kit.movers;M.length=0;for(const r of all.values())if(r.g.visible)M.push(r.g);M.sort((a,b)=>a.position.distanceToSquared(cam.position)-b.position.distanceToSquared(cam.position))}
   }
   const Z=new V3(0,0,1),QZ=new THREE.Quaternion();
-  return{update,root,get size(){return all.size},all,clear(){for(const r of all.values())gone(r);all.clear();if(kit)kit.movers.length=0}}}
+  return{update,root,get size(){return all.size},all,clear(){wake?.clear();for(const r of all.values())gone(r);all.clear();if(kit)kit.movers.length=0}}}
 
 // the material of the player's own kart (cockpit.js, lit by helmet.js), made to serve another kart: its own place in the light, the suit's colour, and a true
 // distance in alpha (the own kart writes it negative, which means "moves with the camera")

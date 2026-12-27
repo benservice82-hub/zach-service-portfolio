@@ -24,7 +24,9 @@ for(const k of SHARED){
 
 // ---------- best laps: each track keeps its own, under the driver's name if this browser ever had one ----------
 function bests(){const n=read('raw.clay.nick',''),s=n?'@'+String(n).toLowerCase():'';
-  return{cp:read('raw.clay.best'+s),bm:read((window.RAW_HONDA?'raw.bm3h.best':'raw.bm3.best')+s),...(h=>({sc:read(`raw.sc${h}.best`+s),scr:read(`raw.scr${h}.best`+s)}))(window.RAW_HONDA?'h':'')}}
+  // the wet has its own: slicks and wets at Clay Pigeon, and each kart at South Coast
+  const cw=read('raw.clay.cond.cp')==='wet'?read('raw.clay.tyre.cp')==='wet'?'raw.claywt.best':'raw.clayws.best':'raw.clay.best';
+  return{cp:read(cw+s),bm:read((window.RAW_HONDA?'raw.bm3h.best':'raw.bm3.best')+s),...(h=>({sc:read(`raw.sc${h}.best`+s),scr:read(`raw.scr${h}.best`+s)}))((window.RAW_HONDA?'h':'')+(read('raw.clay.wet.sc')===true?'w':''))}}
 
 window.RAW_HONDA=here!=='cp'&&U.settings.get('kart')==='honda';if(window.RAW_HONDA)write('raw.honda',1);
 U.mount(stage);
@@ -35,9 +37,18 @@ U.setBest(bests());
 U.show('title');
 root.inert=true;
 $('bootname').textContent=NAMES[here];
-// the picture behind the loading bar: photographs taken trackside in the game itself, of the track, the light and the kart that are about to load. They take turns
-const PICS={bm:['ts_green','ts_arcade','ts_rear','ts_ply'],honda:['honda_neon','honda_arcade','honda_ply'],day:['sc_day_turn','sc_day_pan'],night:['sc_night_rear','sc_night_front'],cp:['cp_turn','cp_line','cp_hair','cp_club'],hday:['hs_day'],hnight:['hs_front','hs_rear']};
-const photo=(k,next)=>{const hz=U.settings.get('kart')==='honda',s=k==='sc'?(hz?'h':'')+(read('raw.clay.time.sc')==='day'?'day':'night'):k==='bm'?(hz?'honda':'bm'):k,L=PICS[s];if(!L)return;const i=read('raw.pic.'+s,0)%L.length||0;if(next)write('raw.pic.'+s,i+1);else boot.style.setProperty('--pic',`url(raw/ui/img/load/${L[i]}.jpg)`)};
+// behind the loading bar: a studio shoot of Zach's Honda at the circuit that is about to load. The whole set first, soft boxes and all, then a detail or two (assets/studio/shoot.py makes them).
+// each shot: picture, seconds, where it starts and ends [size, across %, down %]. Everything is set going at once, so it keeps drifting while the phone is busy building the track
+// Only Clay Pigeon's opening picture has been taken so far. When the rest are in ui/img/load, put them back: sc st_sc_rear, st_sc_engine, st_sc_wheel; bm st_ts_front, st_ts_dash, st_ts_nose; cp st_cp_nose, st_cp_cups.
+// Until then South Coast and TeamSport keep the pictures they had, set moving the same way.
+const MV=[[[1.16,3.5,.5],[1.05,-2,0]],[[1.05,1.5,0],[1.13,-1.5,.5]],[[1.13,1.8,.5],[1.05,-1.5,0]],[[1.05,-1.5,0],[1.14,1.5,-.5]]],SETS={bm:['ts_green','ts_arcade','ts_rear','ts_ply'],honda:['honda_neon','honda_arcade','honda_ply'],day:['sc_day_turn','sc_day_pan'],night:['sc_night_rear','sc_night_front'],hday:['hs_day'],hnight:['hs_front','hs_rear']};
+const SHOOT={cp:[['st_cp_wide',15,[1.17,3.5,.5],[1.04,-2,0]]],get sc(){const h=U.settings.get('kart')==='honda'?'h':'';return SHOOT.of(h+(read('raw.clay.time.sc','night')==='day'?'day':'night'))},get bm(){return SHOOT.of(U.settings.get('kart')==='honda'?'honda':'bm')},of(k){const L=SETS[k];return L.map((f,i)=>[f,L.length>1?i?4.6:6.2:15,...MV[i%4]])}};
+const pix=document.createElement('div');pix.id='bootpix';boot.prepend(pix);let reel=[];
+const photo=(k,over)=>{for(const a of reel)a.cancel();reel=[];pix.replaceChildren();const n='raw.pic.'+k,[w,...D]=SHOOT[k]||[];if(!w)return;if(over){write(n,read(n,0)+1);return}
+  const c=read(n,0)%D.length||0,L=[w,...D.slice(c),...D.slice(0,c)],X=.7,all=L.reduce((t,q)=>t+q[1],0),still=matchMedia('(prefers-reduced-motion: reduce)').matches,at=q=>`translate(${q[1]}%,${q[2]}%) scale(${q[0]})`;let t=0;
+  L.forEach(([f,s,a,b],i)=>{const e=document.createElement('i'),src=`raw/ui/img/load/${f}.jpg`,m=new Image();e.style.transform=at(b);pix.append(e);if(still&&i)return;
+    const o=x=>Math.min(1,x/all),go=()=>{e.style.backgroundImage=`url(${src})`};if(i)setTimeout(()=>{if(e.isConnected){m.onload=go;m.src=src}},500);else go();
+    if(!still&&e.animate){reel.push(e.animate([{offset:0,transform:at(a)},{offset:o(t),transform:at(a)},{offset:o(t+s+X),transform:at(b)},{offset:1,transform:at(b)}],{duration:all*1000,iterations:1/0}));if(i)reel.push(e.animate([{offset:0,opacity:0},{offset:o(t),opacity:0},{offset:o(t+X),opacity:1},{offset:1,opacity:1}],{duration:all*1000,iterations:1/0}))}t+=s})};
 photo(here);
 
 let G=null,frames=0,booting=true,leaving=false,asking=false,tiltOk=true,pending=false,laps=[],top=0,flash='',flashT=0,goT=0,counting=false,drawn=0,drawMode='',dial=null;
@@ -80,7 +91,7 @@ function toTrack(k){
   leaving=true;$('bootname').textContent=NAMES[k];photo(k);$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;count.hidden=true;
   setTimeout(()=>{G.release();location.search?location.replace(location.pathname):location.reload()},60);
 }
-const light=()=>{if(here==='cp')try{return(localStorage.getItem('raw.clay.cond.cp')||'"grey"')+localStorage.getItem('raw.clay.cam')}catch(e){return''}try{return(localStorage.getItem('raw.clay.time.sc')||'"night"')+(localStorage.getItem('raw.clay.dir.sc')||'"cw"')+localStorage.getItem('raw.clay.cam')}catch(e){return''}},lit=light();   // South Coast by day or after dark, and which way round, are chosen before it loads
+const light=()=>{if(here==='cp')try{return(localStorage.getItem('raw.clay.cond.cp')||'"grey"')+(localStorage.getItem('raw.clay.tyre.cp')||'"slick"')+localStorage.getItem('raw.clay.cam')}catch(e){return''}try{return(localStorage.getItem('raw.clay.time.sc')||'"night"')+(localStorage.getItem('raw.clay.dir.sc')||'"cw"')+(localStorage.getItem('raw.clay.wet.sc')||'false')+localStorage.getItem('raw.clay.cam')}catch(e){return''}},lit=light();   // South Coast by day or after dark, and which way round, are chosen before it loads
 U.on('start',({track})=>{if(!G)return;tourOff();dropScene();if(track!==here||((here==='sc'||here==='cp')&&light()!==lit)){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
 U.on('pause',()=>{
   if(!G)return;
@@ -91,6 +102,7 @@ U.on('pause',()=>{
 });
 U.on('resume',()=>{if(!G)return;G.snd.start();if(wantTilt()){askTilt();G.full()}else if(touch)G.full();G.resume()});
 U.on('restart',()=>{if(!G||G.state.mode==='menu')return;G.snd.start();flash='';flashT=0;G.start(false)});
+U.on('best',()=>U.setBest(bests()));   // dry or wet, slicks or wets: each has its own best lap
 U.on('quit',()=>{
   if(!G)return;asking=false;
   if(G.state.mode!=='menu')G.home();
@@ -271,8 +283,9 @@ const style=document.createElement('style');style.textContent=(/[?&]dials\b/.tes
 #count[data-n="1"] i:nth-child(-n+1),#count[data-n="2"] i:nth-child(-n+2),#count[data-n="3"] i{background:#ff3327;box-shadow:0 0 18px rgba(255,51,39,.75)}
 #count[data-n="4"] i{background:#2fe07a;box-shadow:0 0 20px rgba(47,224,122,.8)}
 #count span{min-width:1.5em;text-align:center}
-#boot{background:linear-gradient(0deg,rgba(6,8,10,.88),rgba(6,8,10,.30) 32%,rgba(6,8,10,0) 60%),var(--pic,none) center/cover #000!important;justify-content:flex-end!important;gap:clamp(7px,2.2cqh,18px)!important;padding-bottom:max(14px,4.5cqh)!important}
-#bootname{font:600 clamp(20px,3cqw,30px)/1.2 "Oxanium","Barlow Semi Condensed",sans-serif!important}`;document.head.append(style);   // the camera's tuning panel (G, or three fingers) is not for players
+#boot{background:#060809!important;overflow:hidden;justify-content:flex-end!important;align-items:flex-start!important;text-align:left!important;gap:clamp(5px,1.4cqh,12px)!important;padding:0 max(20px,3.2cqw) max(10px,3cqh)!important}#boot #bar{order:3;width:100%}#boot #lmsg:empty{display:none}#boot #lmsg{order:2}
+#boot>*{position:relative}#bootpix{position:absolute!important;inset:0;overflow:hidden}#bootpix i{position:absolute;inset:0;background:center/cover no-repeat;will-change:transform,opacity}#bootpix::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,8,10,.86),rgba(6,8,10,.26) 30%,rgba(6,8,10,0) 55%)}
+#bootname{margin:0;font:600 clamp(17px,2.4cqw,27px)/1.2 "Oxanium","Barlow Semi Condensed",sans-serif!important}`;document.head.append(style);   // the camera's tuning panel (G, or three fingers) is not for players
 const script=document.createElement('script');script.type='module';script.src=FILES[here];script.onerror=fail;document.body.append(script);
 })();
 

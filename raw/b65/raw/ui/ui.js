@@ -53,6 +53,8 @@ const ROWS=[
   {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'pits',sound:true,music:true,hall:'normal',fx:!calm.matches,hud:'wheel',mp:true,kart:'hire',gfx:'auto',cam:'classic',track:'cp'};
+// a demo (window.DEMO, publish_demo.py) starts from somebody's own settings
+Object.assign(DEF,window.DEMO?.opt);
 const KEY='raw.ui.';
 const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 const opt={};for(const k in DEF)opt[k]=store.get(k);

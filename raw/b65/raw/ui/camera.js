@@ -56,7 +56,10 @@ function leave(){if(!open)return;compare(false);open=false;document.body.classLi
 
 window.RAWCAM={
   // the camera's own list, once it has loaded: note where it starts, then put back what was changed before
-  dials(d,cb){D=d;onChange=cb||onChange;START={};for(const k in D)START[k]=D[k][1];const s=store.get();for(const k in s)if(k in D&&isFinite(s[k]))D[k][1]=clamp(+s[k],D[k][2],D[k][3])},
+  dials(d,cb){D=d;onChange=cb||onChange;START={};
+    // a demo starts from somebody's own camera, and Reset goes back to it. The action camera keeps its own look
+    const own=window.DEMO?.cam;if(own&&HERE===''){let a='';try{a=JSON.parse(localStorage.getItem('raw.clay.cam'))}catch(e){}if(a!=='action')for(const k in own)if(k in D)D[k][1]=own[k]}
+    for(const k in D)START[k]=D[k][1];const s=store.get();for(const k in s)if(k in D&&isFinite(s[k]))D[k][1]=clamp(+s[k],D[k][2],D[k][3])},
   attach(ui,game){U=ui;G=game;const host=document.querySelector('#raw-ui [data-screen="camera"]');if(host&&!el)build(host)},
   enter,leave,get open(){return open},text,spots:SPOTS
 };

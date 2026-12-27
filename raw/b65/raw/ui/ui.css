@@ -297,8 +297,9 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui .pad.steer i{position:absolute;top:8px;bottom:26px;left:calc(50% - 5px);width:10px;background:var(--chalk);transform:translateX(calc(var(--x,0)*clamp(84px,13.6cqw,180px)))}
 #raw-ui .pad.steer::before,#raw-ui .pad.steer::after{content:"";position:absolute;top:calc(50% - 15px);width:10px;height:10px;border:solid var(--chalk);border-width:2px 0 0 2px}
 #raw-ui .pad.steer::before{left:12px;transform:rotate(-45deg)}#raw-ui .pad.steer::after{right:12px;transform:rotate(135deg)}
-#raw-ui .pad.brake,#raw-ui .pad.gas{right:var(--sr);width:clamp(64px,7.4cqw,108px);height:clamp(132px,38cqh,250px)}
-#raw-ui.manual .pad.brake{right:calc(var(--sr) + clamp(64px,7.4cqw,108px) + 8px)}
+/* 27 December, Ben: both pedals a quarter bigger, and the throttle 5px from the side of the screen (not inside the safe margin like everything else) */
+#raw-ui .pad.brake,#raw-ui .pad.gas{right:5px;width:clamp(80px,9.25cqw,135px);height:clamp(165px,47.5cqh,312px)}
+#raw-ui.manual .pad.brake{right:calc(5px + clamp(80px,9.25cqw,135px) + 8px)}
 #raw-ui .pad.brake i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p,0)*100%);background:var(--slower)}
 #raw-ui .pad.gas i{position:absolute;inset:0;background:var(--faster);opacity:0}
 #raw-ui .pad.gas.on i{opacity:.85}
@@ -307,7 +308,7 @@ body.cambig #raw-ui .cfull{display:block}body.cambig #raw-ui .cbar,body.cambig #
 #raw-ui.tilt .pad.steer{display:none}
 #raw-ui.tilt.manual .pad.brake{right:auto;left:var(--sl)}
 #raw-ui.tilt:not(.manual) .pad.brake{right:auto;left:var(--sl)}
-#raw-ui.tilt .pad.brake,#raw-ui.tilt .pad.gas{width:clamp(110px,13cqw,170px);height:clamp(110px,32cqh,210px)}
+#raw-ui.tilt .pad.brake,#raw-ui.tilt .pad.gas{width:clamp(137px,16.25cqw,212px);height:clamp(137px,40cqh,262px)}
 
 /* display hidden: only the way to pause */
 #raw-ui.nohud .timing,#raw-ui.nohud .lapcard{display:none}

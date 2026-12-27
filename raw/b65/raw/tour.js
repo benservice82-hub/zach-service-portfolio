@@ -20,8 +20,10 @@ const PX={cp:'',bm:'bm_',sc:'sc_'};
 export async function record(track,N){const key='raw.record.'+track;let L=null;
   const open=r=>{const[,t_,o_,v_,y_]=r.lap,m=t_.length,w=a=>Math.atan2(Math.sin(a),Math.cos(a)),up=(A,k,last,turn)=>Array.from({length:N},(_,i)=>{const a=Math.floor(i/4),f=i/4-a,p=A[a]/k,q=a+1<m?A[a+1]/k:last??A[0]/k;return p+(turn?w(q-p):q-p)*f}),g={T:r.t/1000,t:up(t_,1000,r.t/1000),o:up(o_,100),v:up(v_,10),y:up(y_,100,null,true),n:r.n};
     return m*4>=N-4&&m*4<N+8&&g.T>5&&[g.t,g.o,g.v,g.y].every(a=>a.every(Number.isFinite))?g:null};
-  try{const c=await(await fetch(location.pathname.split('/raw/')[0]+'/clay/data/board.json')).json();
-    if(c.project&&c.key){const{Board}=await import('../js/board.js'),B=new Board({get:(k,d)=>d,set(){}},{...c,px:PX[track]}),[x]=await B.top(1);
+  try{const c=await(await fetch(window.DEMO?.board||location.pathname.split('/raw/')[0]+'/clay/data/board.json')).json();
+    if(c.project&&c.key){const{Board}=await import('../js/board.js'),list=px=>new Board({get:(k,d)=>d,set(){}},{...c,px});let B,x;
+      // Homeland's own quickest lap in this kart first; until there is one, Kart Attack's
+      for(const px of track==='bm'?[window.RAW_HONDA?'hh_':'hl_',PX.bm]:[PX[track]]){B=list(px);[x]=await B.top(1).catch(()=>[]);if(x)break}
       if(x){let k=null;try{k=JSON.parse(localStorage.getItem(key))}catch(e){}if(!k||k.k!==x.k||k.t!==x.t){k={k:x.k,n:x.n,t:x.t,lap:await B.lap(x.k)};try{localStorage.setItem(key,JSON.stringify(k))}catch(e){}}L=open(k)}}}catch(e){}
   if(!L)try{L=open(JSON.parse(localStorage.getItem(key)))}catch(e){}
   return L}

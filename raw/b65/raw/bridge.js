@@ -2,6 +2,7 @@
 // (made by ui() in mkraw.py) and calls RAWBRIDGE.attach, .tick, .lap and .draw. A plain script, run before the module.
 (()=>{
 'use strict';
+const DEMO=window.DEMO||null;   // the one-track demo (publish_demo.py): no loading screens, straight from black to the opening scene, and a name on the first visit
 const U=window.RawUI,$=i=>document.getElementById(i),stage=$('stage');
 const FILES={cp:'js/main.js',bm:'js/bm.js',sc:'js/sc.js'},QUERY={clay:'cp',bournemouth:'bm',southcoast:'sc'};
 const NAMES={cp:'Clay Pigeon',bm:'TeamSport Bournemouth',sc:'South Coast Karting'};
@@ -44,7 +45,7 @@ $('bootname').textContent=NAMES[here];
 const MV=[[[1.16,3.5,.5],[1.05,-2,0]],[[1.05,1.5,0],[1.13,-1.5,.5]],[[1.13,1.8,.5],[1.05,-1.5,0]],[[1.05,-1.5,0],[1.14,1.5,-.5]]],SETS={bm:['ts_green','ts_arcade','ts_rear','ts_ply'],honda:['honda_neon','honda_arcade','honda_ply'],day:['sc_day_turn','sc_day_pan'],night:['sc_night_rear','sc_night_front'],hday:['hs_day'],hnight:['hs_front','hs_rear']};
 const SHOOT={cp:[['st_cp_wide',15,[1.17,3.5,.5],[1.04,-2,0]]],get sc(){const h=U.settings.get('kart')==='honda'?'h':'';return SHOOT.of(h+(read('raw.clay.time.sc','night')==='day'?'day':'night'))},get bm(){return SHOOT.of(U.settings.get('kart')==='honda'?'honda':'bm')},of(k){const L=SETS[k];return L.map((f,i)=>[f,L.length>1?i?4.6:6.2:15,...MV[i%4]])}};
 const pix=document.createElement('div');pix.id='bootpix';boot.prepend(pix);let reel=[];
-const photo=(k,over)=>{for(const a of reel)a.cancel();reel=[];pix.replaceChildren();const n='raw.pic.'+k,[w,...D]=SHOOT[k]||[];if(!w)return;if(over){write(n,read(n,0)+1);return}
+const photo=(k,over)=>{if(DEMO)return;for(const a of reel)a.cancel();reel=[];pix.replaceChildren();const n='raw.pic.'+k,[w,...D]=SHOOT[k]||[];if(!w)return;if(over){write(n,read(n,0)+1);return}
   const c=read(n,0)%D.length||0,L=[w,...D.slice(c),...D.slice(0,c)],X=.7,all=L.reduce((t,q)=>t+q[1],0),still=matchMedia('(prefers-reduced-motion: reduce)').matches,at=q=>`translate(${q[1]}%,${q[2]}%) scale(${q[0]})`;let t=0;
   L.forEach(([f,s,a,b],i)=>{const e=document.createElement('i'),src=`raw/ui/img/load/${f}.jpg`,m=new Image();e.style.transform=at(b);pix.append(e);if(still&&i)return;
     const o=x=>Math.min(1,x/all),go=()=>{e.style.backgroundImage=`url(${src})`};if(i)setTimeout(()=>{if(e.isConnected){m.onload=go;m.src=src}},500);else go();
@@ -131,7 +132,7 @@ U.on('quit',()=>{
   else root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});   // going home took the focus away
 });
 // a change of kart is a fresh start: the page loads again with the other one
-U.on('setting',({key})=>{if(key!=='kart'||leaving)return;leaving=true;const h=U.settings.get('kart')==='honda';if(here==='cp'){leaving=false;return}photo(here);$('bootname').textContent=h?'Zach’s Honda Cadet':here==='sc'?'The hire kart':'The TeamSport kart';$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;setTimeout(()=>location.reload(),350)});
+U.on('setting',({key})=>{if(key!=='kart'||leaving)return;leaving=true;if(DEMO){boot.style.transition='none';boot.style.opacity=1}const h=U.settings.get('kart')==='honda';if(here==='cp'){leaving=false;return}photo(here);$('bootname').textContent=h?'Zach’s Honda Cadet':here==='sc'?'The hire kart':'The TeamSport kart';$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;setTimeout(()=>location.reload(),350)});
 U.on('setting',({key,value})=>{
   if(!SHARED.includes(key))return;
   write('raw.clay.'+key,value);if(!G||key==='cam')return;
@@ -221,6 +222,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&buzz)buzz.
 // ---------- gamepad in the menus: A presses what is in focus, Start pauses and carries on. Driving stays with the game ----------
 let was={},held=0;
 function padMenus(){
+  if(root.inert)return;   // a question is open over the menus
   let a=false,b=false,s=false,x=0,y=0;for(const g of navigator.getGamepads?.()||[])if(g?.connected){const B=i=>!!g.buttons[i]?.pressed;a||=B(0);b||=B(1);s||=B(9);x=x||(B(15)?1:0)-(B(14)?1:0)||(Math.abs(g.axes[0])>.6?Math.sign(g.axes[0]):0);y=y||(B(13)?1:0)-(B(12)?1:0)||(Math.abs(g.axes[1])>.6?Math.sign(g.axes[1]):0)}
   const A=a&&!was.a,B=b&&!was.b,S=s&&!was.s,now=performance.now(),D=(x||y)&&(x!==was.x||y!==was.y?(held=now+380,true):now>held&&(held=now+130,true));was={a,b,s,x,y};if(!A&&!B&&!S&&!D)return;
   const scr=U.screen,press=q=>root.querySelector(q)?.click();
@@ -235,11 +237,12 @@ function padMenus(){
 
 function ready(){
   let auto=null;try{auto=sessionStorage.getItem('raw.autostart');sessionStorage.removeItem('raw.autostart')}catch(e){}
-  booting=false;if(auto!==here){boot.hidden=true;root.inert=false;photo(here,true)}makeScene();homeBoard();
+  booting=false;if(DEMO){makeScene();homeBoard();import('./demo.js').then(m=>m.open({U,G,boot,root,seen:()=>drawnScene||noScene,post:()=>HB?.post(true)})).catch(e=>{console.warn('demo',e);boot.hidden=true;root.inert=false});return}
+  if(auto!==here){boot.hidden=true;root.inert=false;photo(here,true)}makeScene();homeBoard();
   if(auto===here){goOut();return}
   root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});
 }
-function fail(){if(booting&&!G)$('lmsg').textContent='The track did not load. Check your connection and refresh.'}
+function fail(){if(booting&&!G){$('lmsg').textContent='The track did not load. Check your connection and refresh.';boot.classList.add('failed')}}
 addEventListener('unhandledrejection',fail);addEventListener('error',fail);
 
 window.RAWBRIDGE={

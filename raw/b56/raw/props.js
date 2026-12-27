@@ -1,38 +1,62 @@
 // barriers, tyres, huts and lamps: modelled pieces laid along the lines the circuit already has. Near ones in full, far ones simple
 import * as THREE from 'three';
 import {model} from './pack.js';
-const PV=`varying vec3 vP,vN,vC,vT;varying vec2 vU;uniform vec3 col;uniform float tint;
-void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*mat3(instanceMatrix)*normal;vC=vec3(1.);
+import {BEND,isPerson,folk,feet} from './people.js';
+const PV=`varying vec3 vP,vN,vC,vT;varying vec2 vU;varying float vH;uniform vec3 col;uniform float tint;
+#ifdef PERSON
+${BEND}
+#endif
+void main(){vec3 p0=position,n0=normal;
+#ifdef PERSON
+bend(p0,n0);
+#endif
+vec4 w=modelMatrix*instanceMatrix*vec4(p0,1.);vH=(instanceMatrix*vec4(p0,1.)).y-instanceMatrix[3].y;vP=w.xyz;vN=mat3(modelMatrix)*mat3(instanceMatrix)*n0;vC=vec3(1.);
 #ifdef HASVC
 vC=color.rgb;
 #endif
 vT=col*mix(vec3(1.),instanceColor,tint);vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const PF=LIGHT=>`precision highp float;varying vec3 vP,vN,vC,vT;varying vec2 vU;uniform sampler2D tc,tn,to;uniform vec3 emi;uniform float cut;
+const PF=LIGHT=>`precision highp float;varying vec3 vP,vN,vC,vT;varying vec2 vU;varying float vH;uniform sampler2D tc,tn,to;uniform vec3 emi;uniform float cut;
 ${LIGHT}
 void main(){vec4 t=texture2D(tc,vU);if(t.a<cut)discard;vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 g=normalize(vN);if(dot(g,V)<0.)g=-g;vec3 n=g,c=t.rgb*vT,o=texture2D(to,vU).rgb;
 if(d<22.){vec3 m=texture2D(tn,vU).xyz*2.-1.;vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 a=cross(q1,g),b=cross(g,q0),tt=a*s0.x+b*s1.x,u=a*s0.y+b*s1.y;float k=max(dot(tt,tt),dot(u,u));if(k>0.){k=inversesqrt(k);n=normalize(g+(tt*(m.x*k)-u*(m.y*k)+g*(m.z-1.))*(1.-smoothstep(10.,22.,d)));}}
 float ao=o.r*mix(1.,vC.r,.9);vec3 e=vec3(0.);
+#ifdef GRIME
+// nothing out here is one clean colour: moss and weed keep their own green, rain has run down the uprights, mud is flung up the feet, grit lies on the flats
+{if(vC.g>vC.r*1.2)c*=clamp(vC/max(vC.r,.02),0.,2.4);vec2 q=vec2(vP.x+vP.z*.83,vP.y);float n1=texture2D(nz,q*.31).b,n2=texture2D(nz,vP.xz*.047+vP.y*.09).b,n3=texture2D(nz,q*1.37+.31).b,st=texture2D(nz,vec2(q.x*.63,q.y*.035)+.57).b,up=1.-abs(g.y);
+c*=.80+.40*n2;c*=1.-.34*smoothstep(.50,.76,st)*up*(.45+n1);
+float m=1.-smoothstep(.0,.34,vH+(n3-.5)*.42);c=mix(c,vec3(.27,.225,.165),m*(.35+.45*smoothstep(.35,.65,n1)));
+c=mix(c,vec3(.19,.215,.10),(1.-smoothstep(.02,.20,vH+(n1-.5)*.3))*smoothstep(.52,.70,n2)*.7);
+c=mix(c,vec3(.36,.34,.29),smoothstep(.6,1.,abs(g.y))*smoothstep(.42,.72,n3)*.22);o.g=min(1.,o.g+m*.25);}
+#endif
 #ifdef GLOW
 e=emi*(.55+.6*texture2D(nz,vU*3.+vP.xz*.21).b);
 #endif
 gl_FragColor=vec4(haze(SHADE(vP,n,g,V,c,clamp(o.g,.2,1.),o.b,ao,d,0.)+e,V,d),d/64.);}`;
 export async function kit({scene,G,light,low,blue,file,gz}){
   const srcs=await Promise.all([].concat(file).map(f=>model('raw/props/'+f+(low?'_1k':'')+'.glb'))),parts={},mats=new Map(),near=low?13:22;
-  const mat=(m,vc)=>{const k=m.uuid+vc;if(mats.has(k))return mats.get(k);const f=x=>{x.colorSpace=THREE.NoColorSpace;x.anisotropy=low?2:8;x.needsUpdate=true;return x},lamp=/^lamp/.test(m.name),glow=/^glow/.test(m.name),def={};if(vc)def.HASVC=1;if(lamp||glow)def.GLOW=1;
+  const mat=(m,vc,man,gr)=>{const k=m.uuid+vc+man+gr;if(mats.has(k))return mats.get(k);const f=x=>{x.colorSpace=THREE.NoColorSpace;x.anisotropy=low?2:8;x.needsUpdate=true;return x},lamp=/^lamp/.test(m.name),glow=/^glow/.test(m.name),def={};if(vc)def.HASVC=1;if(man)def.PERSON=1;if(gr)def.GRIME=1;if(lamp||glow)def.GLOW=1;
     const s=new THREE.ShaderMaterial({vertexShader:PV,fragmentShader:PF(light),uniforms:{...G,tc:{value:f(m.map)},tn:{value:f(m.normalMap)},to:{value:f(m.roughnessMap)},col:{value:m.color.clone().convertLinearToSRGB()},tint:{value:/_tint/.test(m.name)?1:0},cut:{value:m.alphaTest||0},emi:{value:new THREE.Vector3(...(lamp?(blue?[24,22,18.5]:[.7,.7,.7]):blue?[2.4,1.45,.62]:[.05,.055,.06]))}},defines:def,side:THREE.DoubleSide});if(vc)s.vertexColors=true;s.userData.raw=1;mats.set(k,s);return s};
-  for(const src of srcs){src.scene.updateMatrixWorld(true);src.scene.traverse(o=>{if(!o.isMesh)return;let n=null;for(let q=o;q;q=q.parent)if(/^(clay|sc|ts)_/.test(q.name)&&!/_kit/.test(q.name))n=q;if(!n)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(!g.attributes.uv)return;(parts[n.name]??=[]).push([g,mat(o.material,!!g.attributes.color)])})}
-  const want=new Map(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),cells=[],size=low?14:18;let sd=9;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
-  const K={parts,r,has:n=>!!parts[n],pick:L=>L[Math.floor(r()*L.length)],
+  for(const src of srcs){src.scene.updateMatrixWorld(true);src.scene.traverse(o=>{if(!o.isMesh)return;let n=null;for(let q=o;q;q=q.parent)if(/^(clay|sc|ts)_/.test(q.name)&&!/_kit/.test(q.name))n=q;if(!n)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(!g.attributes.uv)return;(parts[n.name]??=[]).push([g,mat(o.material,!!g.attributes.color,isPerson(n.name)&&g.attributes.color?.itemSize===4,/^sc_(?!man|fan)/.test(n.name))])})}
+  const want=new Map(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),cells=[],pools=[],size=low?14:18;let sd=9;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const K={parts,r,cells,has:n=>!!parts[n],pick:L=>L[Math.floor(r()*L.length)],
     // x, y on the map; a: which way it runs; h: up from the ground
-    put(n,o){if(!parts[n])return false;const z=parts[n+'_lo']?size:size*2.4,k=n+'|'+Math.floor(o.x/z)+'|'+Math.floor(o.y/z);(want.get(k)||want.set(k,[]).get(k)).push(o);return true},
+    put(n,o){if(!parts[n])return false;const z=parts[n+'_lo']?size:size*2.4,k=isPerson(n)?n+'|'+Math.floor(o.x/z)+'|'+Math.floor(o.y/z):n;(want.get(k)||want.set(k,[]).get(k)).push(o);return true},
     // lay pieces of a length end to end along a line, facing the road. name: function giving a piece
     run(L,name,{T,len=2,off=0,flip=0,h=0}={}){for(let i=1;i<L.length;i++){let a=L[i-1],b=L[i];const q=T.find((a[0]+b[0])/2,(a[1]+b[1])/2);let dx=b[0]-a[0],dy=b[1]-a[1];const j=((Math.round(q.i)%T.n)+T.n)%T.n,s=q.off>0?-1:1,tx=T.nx[j]*s,ty=T.ny[j]*s;if((dy*tx-dx*ty)*(flip?-1:1)<0){[a,b]=[b,a];dx=-dx;dy=-dy}
         const l=Math.hypot(dx,dy);if(l<.05)continue;const n=Math.max(1,Math.round(l/len)),u=dx/l,v=dy/l;for(let k=0;k<n;k++){const p=l*k/n;K.put(name(a[0]+u*p,a[1]+v*p),{x:a[0]+u*p-v*off,y:a[1]+v*p+u*off,x2:a[0]+u*(p+l/n)-v*off,y2:a[1]+v*(p+l/n)+u*off,a:Math.atan2(v,u),sx:l/n/len*1.01,h})}}},
-    build(){for(const[k,L]of want){const n=k.split('|')[0],mk=(ps,L)=>ps.map(([g,m])=>{const I=new THREE.InstancedMesh(g,m,L.length);L.forEach((o,i)=>{const z=gz(o.x,o.y),z2=o.x2!=null?gz(o.x2,o.y2):z,rz=o.x2!=null?Math.atan2(z2-z,Math.hypot(o.x2-o.x,o.y2-o.y)):0;Q.setFromEuler(E.set(o.rx||0,o.a||0,(o.rz||0)+rz,'YXZ'));I.setMatrixAt(i,M.compose(P.set(o.x,z+(o.h||0)-.015,-o.y),Q,S.set((o.sx||1)*(o.s||1),(o.sy||1)*(o.s||1),(o.sz||1)*(o.s||1))));I.setColorAt(i,o.c||W)});I.name='prop_'+n;I.userData.keep=1;I.frustumCulled=false;I.visible=false;I.matrixAutoUpdate=false;scene.add(I);return I});
+    build(){for(const[k,L]of want){const n=k.split('|')[0],who=isPerson(n)&&parts[n][0][1].defines.PERSON?folk(L,n,gz,(i,o,x,y,z,a)=>{Q.setFromEuler(E.set(o.rx||0,a,0,'YXZ'));ims[0].setMatrixAt(i,M.compose(P.set(x,z+(o.h||0)-.015,-y),Q,S.setScalar(o.s||1)))}):null;let ims=null;const mk=(ps,L)=>ps.map(([g,m])=>{const I=new THREE.InstancedMesh(who?who.dress(g):g,m,L.length);L.forEach((o,i)=>{const z=gz(o.x,o.y),z2=o.x2!=null?gz(o.x2,o.y2):z,rz=o.x2!=null?Math.atan2(z2-z,Math.hypot(o.x2-o.x,o.y2-o.y)):0;Q.setFromEuler(E.set(o.rx||0,o.a||0,(o.rz||0)+rz,'YXZ'));I.setMatrixAt(i,M.compose(P.set(o.x,z+(o.h||0)-.015,-o.y),Q,S.set((o.sx||1)*(o.s||1),(o.sy||1)*(o.s||1),(o.sz||1)*(o.s||1))));I.setColorAt(i,o.c||W)});I.name='prop_'+n;I.userData.keep=1;I.frustumCulled=false;I.visible=false;I.matrixAutoUpdate=false;scene.add(I);return I});
         let mx=0,my=0,R=0;for(const o of L){mx+=o.x/L.length;my+=o.y/L.length}for(const o of L)R=Math.max(R,Math.hypot(o.x-mx,o.y-my));const big=/house|tower|barn|static|caravan|tent|trailer|stand|box2|hut|wire|rail|_b_|shed|control|gantry|mast|lamp|cabin|container|shelter|post|terrace|club|food|racehut|sign|camper|horsebox|van/.test(n);let br=0;for(const[g]of parts[n]){g.computeBoundingSphere();br=Math.max(br,g.boundingSphere.radius)}
-        // small things are not drawn where they would be smaller than a few dots
-        cells.push({x:mx,z:-my,r:R+(big?6:1.5),big,far:/^(sc|clay)_/.test(n)?br*(low?95:150):1e9,hi:mk(parts[n],L),lo:parts[n+'_lo']?mk(parts[n+'_lo'],L):null})}want.clear()},
-    step(cam){cam.getWorldDirection(P);const x=cam.position.x,z=cam.position.z;for(const c of cells){const dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz)-c.r,see=d<c.far&&(d<4||dx*P.x+dz*P.z>-c.r-d*.2),h=see&&(!c.lo||d<near*(c.big?3:1));for(const m of c.hi)m.visible=h;if(c.lo)for(const m of c.lo)m.visible=see&&!h}}};
+        const hi=mk(parts[n],L),lo=parts[n+'_lo']?mk(parts[n+'_lo'],L):null,far=/^(sc|clay)_/.test(n)?br*(low?95:150):1e9;      // small things are not drawn where they would be smaller than a few dots
+        if(who){ims=hi;hi[0].instanceMatrix.setUsage(THREE.DynamicDrawUsage);who.sh=feet(L.length);scene.add(who.sh);for(const I of[...hi,...(lo||[]),who.sh])I.instanceMatrix=hi[0].instanceMatrix;cells.push({who,x:mx,z:-my,r:R+1.5,far,hi,lo});continue}
+        // everything else: one pool of each piece. Each frame the ones in sight are gathered, near ones in full and far ones simple, so a phone draws a few big batches and nothing it can't see
+        const N=L.length,at=new Float32Array(N*3),all=hi[0].instanceMatrix.array.slice(),dyed=L.some(o=>o.c),ink=dyed?hi[0].instanceColor.array.slice():null;L.forEach((o,i)=>{const e=(o.sx||1)>1.4?o.sx:1;at[i*3]=o.x2!=null?(o.x+o.x2)/2:o.x;at[i*3+1]=-(o.y2!=null?(o.y+o.y2)/2:o.y);at[i*3+2]=br*(o.s||1)*e});
+        const set=I=>{if(!I)return null;const m=I[0].instanceMatrix,c=I[0].instanceColor;for(const q of I){q.instanceMatrix=m;q.instanceColor=c}m.setUsage(THREE.DynamicDrawUsage);if(dyed)c.setUsage(THREE.DynamicDrawUsage);return{I,m,c,h:-1,n:0}};
+        pools.push({N,at,all,ink,far,near:near*(big?3:1),hi:set(hi),lo:set(lo)})}want.clear()},
+    step(cam){const now=performance.now()/1000;cam.getWorldDirection(P);const x=cam.position.x,z=cam.position.z,l=Math.hypot(P.x,P.z)||1,fx=P.x/l,fz=P.z/l;
+      for(const p of pools){const{at,all,ink,hi,lo}=p;let a=0,b=0,ha=7,hb=7;for(let i=0,j=0;i<p.N;i++,j+=3){const dx=at[j]-x,dz=at[j+1]-z,rr=at[j+2],d=Math.sqrt(dx*dx+dz*dz)-rr;if(d>=p.far||d>3&&dx*fx+dz*fz<-rr-d*.12)continue;
+          if(!lo||d<p.near){hi.m.array.set(all.subarray(i*16,i*16+16),a*16);if(ink)hi.c.array.set(ink.subarray(j,j+3),a*3);a++;ha=(ha*31+i+1)|0}else{lo.m.array.set(all.subarray(i*16,i*16+16),b*16);if(ink)lo.c.array.set(ink.subarray(j,j+3),b*3);b++;hb=(hb*31+i+1)|0}}
+        for(const[q,n,h]of lo?[[hi,a,ha],[lo,b,hb]]:[[hi,a,ha]]){if(q.h===h&&q.n===n)continue;q.h=h;q.n=n;for(const m of q.I){m.count=n;m.visible=n>0}if(n){q.m.clearUpdateRanges();q.m.addUpdateRange(0,n*16);q.m.needsUpdate=true;if(ink){q.c.clearUpdateRanges();q.c.addUpdateRange(0,n*3);q.c.needsUpdate=true}}}}
+      for(const c of cells){const dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz)-c.r,see=d<c.far&&(d<4||dx*fx+dz*fz>-c.r-d*.2),h=see&&(!c.lo||d<near);for(const m of c.hi)m.visible=h;if(c.lo)for(const m of c.lo)m.visible=see&&!h;c.who.sh.visible=see&&d<(low?30:45);if(see&&c.who.step(now,G.kp.value.x,-G.kp.value.z))c.hi[0].instanceMatrix.needsUpdate=true}}};
   const W=new THREE.Color(1,1,1);return K}
 // Clay Pigeon as filmed (study/cp): belt-faced tyres in front of white sheet barriers round the outside, plastic blocks inside, every building on its measured spot
 export function clay(K,{SC,T,gz}){
@@ -117,12 +141,13 @@ export function coast(K,{S,T,gz,strip}){
   // ---- the yard: tables, folded parasols
   for(const[x,y]of S.tables)put(K.r()<.5?'sc_picnic':'sc_bench',x,y,K.r()*3);for(const[x,y]of[[-44,46.4],[-40.6,46.9],[-37.2,46.2],[-34.4,46.9]])put('sc_picnic',x,y,K.r());put('sc_bench',-47.6,42.8,.1);for(const[x,y]of[[-66.4,36.3],[-67.6,34.6],[-47.5,46],[-54.5,47.2]])put('sc_parasol',x,y);
   // ---- what is parked beyond the black fence
-  put('sc_van_navy',10.4,-43.9,PI-.06);put('sc_horsebox',-.6,-43.4,PI-.06);put('sc_camper_a',-32.2,-42.0,PI-.05);put('sc_camper_b',-75.2,-12.2,-PI/2+.06);put('sc_van_white',-11.9,-42.8,PI-.05);put('sc_van_white',-75.4,-19.6,-PI/2);put('sc_car_yellow',-57.9,43.2,-.9);put('sc_car_dark',-59.6,46.2,-.6);
-  const near=(x,y)=>[[10.4,-43.9,5],[-.6,-43.4,5.2],[-32.2,-42,5],[-75.2,-12.2,5],[-11.9,-42.8,4],[-75.4,-19.6,4]].some(([a,b,r])=>Math.hypot(a-x,b-y)<r),pick=c=>{const v=parseInt(c.slice(1),16),r=v>>16,g=v>>8&255,b=v&255,l=(r+g+b)/3;return r>g*1.6?'red':l>200?'white':b>r*1.25?(l>120?'silver':'blue'):l>105?'silver':'dark'};
-  for(const[x,y,a,c,v]of S.cars)if(!near(x,y))put(v===1?'sc_van_white':'sc_car_'+pick(c),x,y,a+(K.r()-.5)*.05,v===2?{sy:1.12}:{});for(const[x,c]of[[29,'silver'],[25.8,'white'],[19.4,'white'],[-8.1,'blue'],[-16,'white'],[-20.4,'dark'],[-24.6,'red'],[-40.2,'silver']])if(!S.cars.some(q=>Math.hypot(q[0]-x,q[1]+42.4)<3))put('sc_car_'+c,x,-41.2-.075*(x+40)*.9,PI-.06);
+  put('sc_car_yellow',-57.9,43.2,-.9);put('sc_car_dark',-59.6,46.2,-.6);
+  // a hire circuit: ordinary cars and nothing else, a few gaps between them
+  {const pick=c=>{const v=parseInt(c.slice(1),16),r=v>>16,g=v>>8&255,b=v&255,l=(r+g+b)/3;return r>g*1.6?'red':l>200?'white':b>r*1.25?(l>120?'silver':'blue'):l>105?'silver':'dark'};
+  for(const[x,y,a,c,v]of S.cars)put('sc_car_'+pick(c),x,y,a+(K.r()-.5)*.05,v===2?{sy:1.12}:{});for(const[x,c]of[[29,'silver'],[25.8,'white'],[19.4,'white'],[-8.1,'blue'],[-20.4,'dark'],[-24.6,'red'],[-40.2,'silver']])if(!S.cars.some(q=>Math.hypot(q[0]-x,q[1]+42.4)<3))put('sc_car_'+c,x,-41.2-.075*(x+40)*.9,PI-.06)}
   // ---- people: marshals in orange where the films have them, one in a long coat on the first corner's tyres, a few at the fence. No faces
   const look=(x,y,n,h=0,o)=>{const f=T.find(x,y),k=T.pos(f.i,0);put(n,x,y,Math.atan2(k.y-y,k.x-x),{h,...o})};
-  {const a=hut(4.1,.32),b=hut(5.55,.35),c=hut(3.5,1.3);put('sc_man_rail',a[0],a[1],u-PI/2+.2,{h:.45});put('sc_man_flag',b[0],b[1],u-PI/2-.5,{h:.45});put('sc_man_stand',c[0],c[1],u-PI/2+.5,{h:.45})}
+  {const a=hut(4.1,.32),b=hut(5.55,.35),c=hut(3.5,1.3);put('sc_man_rail',a[0],a[1],u-PI/2+.2,{h:.45});put('sc_man_flag',b[0],b[1],u-PI/2-.5,{h:.45,room:.28});put('sc_man_stand',c[0],c[1],u-PI/2+.5,{h:.45,room:.28})}
   look(64.6,-26.6,'sc_man_flag');look(-53.4,8.6,'sc_man_stand');{const b=by(352,1,1.5);look(b.x,b.y,'sc_man_flag')}{const b=by(236,-1,4.6);look(b.x,b.y,'sc_man_stand')}look(21.4,-1.9,'sc_man_photo',.40);
   {const F=S.fence;let n=0;for(let i=1;i<9;i++){const[a,b]=[F[i-1],F[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let d=.6;d<l;d+=1.05){if(K.r()<.42)continue;const x=a[0]+(b[0]-a[0])*d/l,y=a[1]+(b[1]-a[1])*d/l,f=T.find(x,y),k=T.pos(f.i,0),w=Math.hypot(x-k.x,y-k.y),z=.62+K.r()*.5;look(x+(x-k.x)/w*z,y+(y-k.y)/w*z,'sc_fan_'+(1+(n++*3)%5),0,{s:.94+K.r()*.1})}}for(const[x,y]of[[-43,45.4],[-41.8,45.1],[-38.6,45.6],[-35.8,45.2]])look(x,y,'sc_fan_'+(1+Math.floor(K.r()*5)))}
 }

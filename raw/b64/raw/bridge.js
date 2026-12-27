@@ -79,12 +79,32 @@ function beginAlone(){
   if(wantTilt())G.tilt.start().catch(()=>{});
   U.show('race');G.start(true);
 }
+// A change of track, weather, light or kart loads the page again, and a page nobody has touched yet is kept silent by the phone. It used to go straight out on track like that, with no engine until a finger was lifted
+// (Ben, 27 December: "menu sound works but when you load into a track there's no sound"). So unless sound is already allowed, the loading picture stays up and asks for a tap, and that tap starts everything: sound, tilt, full screen
+async function goOut(){
+  const in_=()=>{boot.hidden=true;boot.classList.remove('tap');root.inert=false;photo(here,true)},say=touch?'Tap to go out':'Click or press a key to go out';
+  // is sound allowed yet? Asked with one that is thrown away, so that the real one is made inside the tap: an iPhone can leave one made too early silent for good
+  let free=false;try{if(G.snd.cx)free=G.snd.cx.state==='running';else{const A=window.AudioContext||window.webkitAudioContext,t=new A();await Promise.race([t.resume().catch(()=>{}),new Promise(r=>setTimeout(r,350))]);free=t.state==='running';t.close?.().catch?.(()=>{})}}catch(e){}
+  if(free){in_();beginAlone();return}
+  $('lmsg').textContent=say;$('bar').firstElementChild.style.width='100%';boot.classList.add('tap');
+  let done=false;const EV=['touchend','click','keydown'],go=e=>{if(done||e?.type==='keydown'&&(e.repeat||/^(Shift|Control|Alt|Meta|Tab)/.test(e.key)))return;done=true;for(const k of EV)removeEventListener(k,go,true);
+    if(e?.type==='touchend'&&e.cancelable)e.preventDefault();   // or the click that follows lands on whatever is under the finger on track
+    in_();laps=[];top=0;flash='';flashT=0;pending=false;U.show('race');if(e)begin();else beginAlone()};
+  for(const k of EV)addEventListener(k,go,{capture:true,passive:false});
+  // a controller's button is not a tap as far as the browser is concerned: it goes, and the sound joins at the first touch, click or key
+  const pad=()=>{if(done)return;for(const g of navigator.getGamepads?.()||[])if(g?.buttons[0]?.pressed||g?.buttons[9]?.pressed){go();return}requestAnimationFrame(pad)};pad();
+}
+// and if the phone still holds the sound back in a race (a call, another app, a lock screen), or says it is playing while its clock stands still, say how to get it back
+let quiet=0,clockAt=-1,stuck=false;setInterval(()=>{const cx=G?.snd.cx;if(!G||G.state.mode!=='run'||G.snd.on===false||document.hidden){quiet=0;clockAt=-1;return}
+  const ok=cx&&cx.state==='running'&&cx.currentTime!==clockAt;stuck=!!cx&&cx.state==='running'&&!ok;clockAt=cx?cx.currentTime:-1;if(ok){quiet=0;return}
+  if(++quiet===3||quiet%12===0){flash=touch?'Tap the screen for sound':'Click or press a key for sound';flashT=3}},700);
 function unlock(e){
+  const cx=G?.snd.cx;if(cx&&e.type!=='pointerdown'){if(stuck){stuck=false;cx.suspend().then(()=>cx.resume()).catch(()=>{})}else if(cx.state!=='running')cx.resume?.().catch?.(()=>{})}
   if(G&&G.state.mode==='run')G.snd.start();
   if(!pending||!G||e.type==='pointerdown')return;
   pending=false;G.snd.start();if(wantTilt())askTilt();if(touch)G.full();
 }
-for(const k of['pointerdown','pointerup','touchend','keydown'])addEventListener(k,unlock,{capture:true,passive:true});
+for(const k of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(k,unlock,{capture:true,passive:true});
 
 function toTrack(k){
   write('raw.clay.track',k);try{sessionStorage.setItem('raw.autostart',k)}catch(e){}
@@ -214,9 +234,9 @@ function padMenus(){
 }
 
 function ready(){
-  booting=false;boot.hidden=true;root.inert=false;photo(here,true);makeScene();homeBoard();
   let auto=null;try{auto=sessionStorage.getItem('raw.autostart');sessionStorage.removeItem('raw.autostart')}catch(e){}
-  if(auto===here){beginAlone();return}
+  booting=false;if(auto!==here){boot.hidden=true;root.inert=false;photo(here,true)}makeScene();homeBoard();
+  if(auto===here){goOut();return}
   root.querySelector('[data-screen="title"] .primary')?.focus({preventScroll:true});
 }
 function fail(){if(booting&&!G)$('lmsg').textContent='The track did not load. Check your connection and refresh.'}

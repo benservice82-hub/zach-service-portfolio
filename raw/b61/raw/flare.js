@@ -12,19 +12,22 @@ import * as THREE from 'three';
 import {WET} from './conditions.js';
 const V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const SP=(()=>{let s=4242;const r=()=>(s=(s*16807)%2147483647)/2147483647;return[...Array(26)].map(()=>[(r()*2-1)*2.1,(r()*2-1)*.95,.016+.044*r()*r(),r()])})();
-export function flares({LIGHTS,LN,LENSG,nz,low}){
-  // LIGHTS: {p:[x,y,z], d:[aim]|null, c:[r,g,b], k: strength (a floodlight is 1)}
+// lit: ask the picture itself whether a lamp is seen to burn (TeamSport, where they hang in shades)
+export function flares({LIGHTS,LN,LENSG,nz,low,lit=false}){
+  // LIGHTS: {p:[x,y,z], d:[aim]|null, c:[r,g,b], k: strength (a floodlight is 1), core: 0 if it is a tube and not a point, seen: 1 if it only counts while it is in the picture}
   const MAXF=low?4:6,M=LIGHTS.length*2+MAXF*7+2*SP.length,g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(2,2);g.index=q.index;g.setAttribute('position',q.attributes.position);
   const at=(n,w)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(M*w),w);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a},iP=at('iP',4),iC=at('iC',4),iS=at('iS',4),u=v=>({value:v});
-  const U={...LN,vp:u(new THREE.Matrix4()),v0:u(new THREE.Matrix4()),dp:u(null),nz:u(nz),asp:u(2),am:u(0),tm:u(0),sf:u(.5)};
+  const U={...LN,vp:u(new THREE.Matrix4()),v0:u(new THREE.Matrix4()),dp:u(null),nz:u(nz),asp:u(2),am:u(0),tm:u(0),sf:u(.5),uLum:u(lit?1:0)};
   const mat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,side:THREE.DoubleSide,vertexShader:`precision highp float;
-attribute vec4 iP,iC,iS;uniform mat4 vp,v0;uniform sampler2D dp;uniform float asp,am,sf,tm;varying vec2 q;varying vec4 c;varying vec4 s;varying vec2 mv,lp;varying float r0;
+attribute vec4 iP,iC,iS;uniform mat4 vp,v0;uniform sampler2D dp;uniform float asp,am,sf,tm,uLum;varying vec2 q;varying vec4 c;varying vec4 s;varying vec2 mv,lp;varying float r0;
 ${LENSG}
 vec3 scr(mat4 m,vec3 P){vec4 a=m*vec4(P,1.);if(a.w<.05)return vec3(9.,9.,-1.);return vec3(unbend(a.xy/a.w*tn)/as,a.w);}
 void main(){gl_Position=vec4(9.,9.,9.,1.);vec3 a=scr(vp,iP.xyz);if(a.z<0.)return;float k=iC.w,E=iP.w,o=max(abs(a.x),abs(a.y))-1.;if(o>.75)return;
 // is it in sight? A few looks at how far away the picture is round about it
-float D=iS.y,V=0.;vec2 e=clamp(a.xy,-.985,.985)*.5+.5;for(int i=0;i<5;i++){vec2 w=i<1?vec2(0.):vec2(i<3?-1.:1.,i==1||i==3?-1.:1.)*vec2(.0022/asp,.0022)*2.;float z=textureLod(dp,e+w,0.).a*64.;V+=z>=0.&&(z>D-2.5-D*.03||z>126.)?.2:0.;}
-V=mix(V,1.,smoothstep(.0,.16,o)*step(iS.w,.5))*smoothstep(.75,.10,o);if(V*E<.0004)return;
+float D=iS.y,V=0.,rr=uLum>.5?clamp(.16/D,.0044,.05):.0044;vec2 e=clamp(a.xy,-.985,.985)*.5+.5;for(int i=0;i<5;i++){vec2 w=i<1?vec2(0.):vec2(i<3?-1.:1.,i==1||i==3?-1.:1.)*vec2(rr/asp,rr);vec4 pc=textureLod(dp,e+w,0.);float z=pc.a*64.,h=z>=0.&&(z>D-2.5-D*.03||z>126.)?.2:0.;
+// indoors a lamp in a deep shade can be there and not be seen to shine: only what is burning bright in the picture gets a flare
+if(uLum>.5)h*=2.*smoothstep(.9,4.,max(pc.r,max(pc.g,pc.b)));V+=h;}V=min(V,1.);
+V=mix(V,1.,smoothstep(.0,.16,o)*step(k<7.5?iS.w:0.,.5))*smoothstep(.75,.10,o);if(V*E<.0004)return;
 lp=a.xy*vec2(asp,1.);vec3 b=scr(v0,iP.xyz);mv=b.z<0.?vec2(0.):(a.xy-b.xy)*vec2(asp,1.)*sf;float ml=length(mv);if(ml>.35)mv*=.35/ml;
 vec2 at=lp;float hs=.1;vec2 sq=vec2(1.);float an=0.;r0=.01;
 if(k<.5){r0=clamp(.0046+.078*sqrt(E),.0055,.070);hs=r0*3.2+max(abs(mv.x),abs(mv.y))*.6+am*.030;}
@@ -59,9 +62,9 @@ gl_FragColor=vec4(o,1.);}`});
     // cam: the lens (its matrix without the jitter in `P`); depth: the finished frame; run: on the helmet; am: how hard it shakes; open: how much of the time between two pictures the shutter is open
     step(cam,P,depth,{asp,am=0,run=true,open=.5,t=0}){vp.multiplyMatrices(P,cam.matrixWorldInverse);U.vp.value.copy(vp);U.v0.value.copy(first?vp:prev);prev.copy(vp);first=false;U.dp.value=depth;U.asp.value=asp;U.am.value=run?am:0;U.sf.value=open;U.tm.value=t%50;
       const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14];f.set(-e[8],-e[9],-e[10]);let n=0;const A=[];
-      const add=(l,E,k,x=l.id,y=l.D,z=0,w=0)=>{const i=n++;iP.array[i*4]=l.p[0];iP.array[i*4+1]=l.p[1];iP.array[i*4+2]=l.p[2];iP.array[i*4+3]=E;iC.array[i*4]=l.c[0];iC.array[i*4+1]=l.c[1];iC.array[i*4+2]=l.c[2];iC.array[i*4+3]=k;iS.array[i*4]=x;iS.array[i*4+1]=y;iS.array[i*4+2]=z;iS.array[i*4+3]=w};
-      for(let i=0;i<LIGHTS.length;i++){const l=LIGHTS[i],x=l.p[0]-cx,y=l.p[1]-cy,z=l.p[2]-cz,D=Math.sqrt(x*x+y*y+z*z)+.01,co=(x*f.x+y*f.y+z*f.z)/D;if(co<.12)continue;const w=l.d?-(x*l.d[0]+y*l.d[1]+z*l.d[2])/D:1,lobe=l.d?.30+.70*clamp((w+.15)/.95,0,1):1;l.D=D;l.id??=(i*.6180339)%1;l.E=l.d?l.k*lobe/(1+D*D/150):l.k*.30/(.25+D*D/9e4);if(l.E>.0015)A.push(l)}
-      A.sort((a,b)=>b.E-a.E);for(const l of A){add(l,l.E,0);if(l.E>.008)add(l,l.E,1)}
+      const add=(l,E,k,x=l.id,y=l.D,z=0,w=l.seen?1:0)=>{const i=n++;iP.array[i*4]=l.p[0];iP.array[i*4+1]=l.p[1];iP.array[i*4+2]=l.p[2];iP.array[i*4+3]=E;iC.array[i*4]=l.c[0];iC.array[i*4+1]=l.c[1];iC.array[i*4+2]=l.c[2];iC.array[i*4+3]=k;iS.array[i*4]=x;iS.array[i*4+1]=y;iS.array[i*4+2]=z;iS.array[i*4+3]=w};
+      for(let i=0;i<LIGHTS.length;i++){const l=LIGHTS[i],x=l.p[0]-cx,y=l.p[1]-cy,z=l.p[2]-cz,D=Math.sqrt(x*x+y*y+z*z)+.01,co=(x*f.x+y*f.y+z*f.z)/D;if(co<.12)continue;const w=l.d?-(x*l.d[0]+y*l.d[1]+z*l.d[2])/D:1,lobe=!l.d?1:lit?.12+.88*clamp((w-.30)/.35,0,1):.30+.70*clamp((w+.15)/.95,0,1);l.D=D;l.id??=(i*.6180339)%1;l.E=l.d?l.k*lobe/(1+D*D/150):l.k*.30/(.25+D*D/9e4);if(l.E>.0015)A.push(l)}
+      A.sort((a,b)=>b.E-a.E);for(const l of A){if(l.core!==0)add(l,l.E,0);if(l.E>.008)add(l,l.E,1)}
       for(let i=0;i<Math.min(MAXF,A.length);i++){const l=A[i],E=l.E*clamp((l.E-(A[MAXF]?.E||0))/(l.E*.4),0,1);if(E<.01)continue;add(l,E,2);add(l,E,3);add(l,E,4);add(l,E,5);add(l,E,7,l.id);if(run){if(i<2)add(l,E,6);if(i<2)for(const s of SP)add(l,E,8,s[0],l.D,s[1],s[2])}}
       seen=n;g.instanceCount=n;iP.needsUpdate=iC.needsUpdate=iS.needsUpdate=true},get n(){return seen}};
   return api}

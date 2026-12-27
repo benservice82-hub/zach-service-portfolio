@@ -1,7 +1,7 @@
 // trees, hedges, scrub and grass: pictures of real shapes that turn to face the lens, each with its own hollows and lie of the leaf, lit by the place they stand in
 import * as edits from './edits.js';
 import * as THREE from 'three';
-import {C} from './conditions.js'; const WET=!!C?.wet;
+import {C,WET} from './conditions.js';
 const D='raw/veg/';
 const VV=`attribute vec4 iP,iU,iS;attribute vec3 iT;varying float vX;varying vec2 vU;varying vec3 vP,vR,vF,vT;varying float vH;
 void main(){vec3 b=iP.xyz,e=cameraPosition-b;e.y=0.;vec3 f=normalize(e+vec3(1e-4,0.,0.));

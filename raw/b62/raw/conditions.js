@@ -7,7 +7,7 @@ export const CONDS={
   // one lid of cloud from edge to edge, flat light, damp air that greys the distance
   grey:{on:1,name:'Overcast',sky:'lid',lo:[.130,.135,.125],hi:[.655,.670,.700],haze:[14,220,[.418,.434,.466]],gnd:[.11,.115,.105],dead:.07,green:[.87,.89,.90]},
   // a bright summer day as a helmet camera sees it (Ben, 27 December, from a clip): a hazy high sun, a sky near white with thin soft cloud, pale road and grass, soft short shadows. Dry: it drives as the dry does
-  bright:{on:1,name:'Bright sun',sky:'bright',S:[.58,.62,.53],sun:[3.40,3.02,2.62],spec:[2.6,2.3,1.95],lo:[.18,.165,.148],hi:[.60,.60,.62],side:[.09,.088,.082],cast:.80,haze:[36,760,[.94,.91,.89]],gnd:[.24,.21,.16],dead:.34,green:[.47,.58,.46]},
+  bright:{on:1,name:'Bright sun',sky:'bright',S:[.58,.62,.53],sun:[3.40,3.02,2.62],spec:[2.6,2.3,1.95],lo:[.18,.165,.148],hi:[.60,.60,.62],side:[.09,.088,.082],cast:.80,haze:[36,760,[.94,.91,.89]],gnd:[.24,.21,.16],dead:.34,green:[.465,.545,.455],rubber:1},
   // what it has been: sun and big white clouds, green grass (light.js), green grass (light.js)
   sun:{name:'Sun and cloud'},
   // a drought: hard high sun, straw-coloured grass, dust

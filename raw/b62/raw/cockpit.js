@@ -1,7 +1,7 @@
 // what he sees of himself: the front of the kart, the wheel, his gloves, arms and legs
 import * as THREE from 'three';
 import {model} from './pack.js';
-import {C} from './conditions.js'; const WET=!!C?.wet;
+import {C,WET} from './conditions.js';
 // how far the water on him has crept back, in metres: grows as the wheels roll
 const CREEP={value:0};
 const V3=THREE.Vector3,Q4=THREE.Quaternion,M='raw/models/';

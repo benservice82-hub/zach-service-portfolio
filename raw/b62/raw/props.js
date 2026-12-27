@@ -3,7 +3,7 @@ import * as edits from './edits.js';
 import * as THREE from 'three';
 import {model} from './pack.js';
 import {BEND,isPerson,folk,feet} from './people.js';
-import {C} from './conditions.js'; const WET=!!C?.wet;
+import {C,WET} from './conditions.js';
 // rained on: everything a touch darker, the tops glossy with a skin of sky in them, the faces streaked where water runs down. Coats only go darker and keep a little sheen
 const WETK=`
 #ifdef PERSON

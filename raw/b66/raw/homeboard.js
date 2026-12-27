@@ -23,7 +23,7 @@ export async function homeBoard({U,G,kart=()=>'hire',cfg}){
     if((m.off&&L.t>=m.off)||m.bad===L.t||(q===asked&&!again))return null;asked=q;
     return sending=(async()=>{const e=await b.entry();if(e&&L.t>=e.t)return false;
       await b.send(nick,m.i||'',L.t,L.lap,L.s);const r=await b.load().catch(()=>null);if(r?.pos)U.boardNote(r.pos,Math.max(r.all,r.pos));if(U.screen==='board')look(view);return true})()
-      .catch(e=>{asked='';return false}).finally(()=>{sending=null})}
+      .catch(e=>{asked='';return false}).finally(()=>{sending=null;const M=G.board.best(k);if(M&&M.t<L.t)post()})}   // and a quicker lap set while that one was on its way follows it
   U.on('screen',({name})=>{if(name==='board'){view=kart();look(view);post(true)}else if(name==='results')post(true)});
   U.on('board',({kart:k})=>look(k));
   U.on('boardname',({name})=>{const n=cleanName(name),bad=badName(n);if(bad){show({msg:bad,bad:true});return}G.board.setNick(n);asked='';show({msg:'Saved.'});Promise.resolve(post(true)).then(()=>look(view))});

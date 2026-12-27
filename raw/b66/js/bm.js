@@ -151,14 +151,14 @@ const K=(k=>{if(HONDA)honda(k);return k})(new Arcade(BIZ)),snd=new Sound(),// on
 const wake=()=>{if(mode==='run')return;snd.start();const go=()=>{if(mode!=='run'&&mode!=='pause')tune.play(MV)};snd.cx?.state==='running'?go():snd.cx?.resume?.().then(go,()=>{})};for(const k of['pointerup','touchend','keydown'])addEventListener(k,e=>{if(!tune.told)wake()},{capture:true,passive:true});
 snd.electric=true;snd.ML=HONDA?0:.7;const vc=HONDA?voice(snd,{track:'bm'}):null;Promise.all([fetch('raw/wall.json').then(q=>q.json()),fetch('raw/wall.mp3').then(q=>q.arrayBuffer())]).then(([w,b])=>snd.giveWall(b,w)).catch(()=>{});fetch('data/squeal.mp3').then(q=>q.arrayBuffer()).then(b=>snd.giveSqueal(b)).catch(()=>{});
 // no lap quicker than this can be real (the online board has the same floor). Anything stored below it was typed in, so it is thrown away
-const TMIN=25;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
+const TMIN=HONDA?19:22;try{for(const k of Object.keys(localStorage)){if(!k.startsWith(KEEP)||!/^(best|mylap|blap2|laps)(@|$)/.test(k.slice(KEEP.length)))continue;let v=null;try{v=JSON.parse(localStorage.getItem(k))}catch(e){}
   if(k===KEEP+'laps'){if(Array.isArray(v)&&v.some(x=>!(x?.t>=TMIN*1000)))store.set('laps',v.filter(x=>x?.t>=TMIN*1000))}else{const t=v&&typeof v==='object'?v.T:v;if(v!=null&&!(t>=TMIN))localStorage.removeItem(k)}}}catch(e){}
 // whoever is driving: each nickname keeps its own best lap and sectors, so two people can share a phone
 let nick=store.get('nick','');const pk=k=>nick?k+'@'+nick.toLowerCase():k,pget=(k,d)=>store.get(pk(k),d),pset=(k,v)=>store.set(pk(k),v);
 let mode='load',prog=0,lapT=0,tot=0,lapOn=false,valid=true,sIdx=0,secs=[],last=null,best=pget('best',null),prevSim=null,cnt=0,clock=0,noteT=0,offT=0,real=0,why='',stuck=0,rough=0,bestLap=pget('bestSec',null);
 const START=N-74;opt.from='fly';
 // your own best lap, kept in this browser: time, distance from the centre, speed and heading at every metre
-const lapOf=k=>{const g=pget(k,null);return g&&g.k===1&&g.t?.length===N&&g.T>20?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null};
+const lapOf=k=>{const g=pget(k,null);return g&&g.k===1&&g.t?.length===N&&g.T>=TMIN?{T:g.T,t:g.t.map(x=>x/1000),o:g.o.map(x=>x/100),v:g.v.map(x=>x/100),y:g.y.map(x=>x/1000)}:null};
 const mine={get L(){return this._!==undefined?this._:this._=lapOf('mylap')},
   // the best lap set since the online leaderboard was last cleared: the only one it is ever sent (24 December 2026)
   get B(){return this.b_!==undefined?this.b_:this.b_=lapOf('blap2')},

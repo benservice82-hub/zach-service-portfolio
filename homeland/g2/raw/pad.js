@@ -1,0 +1,3 @@
+// what a controller feels: the road through the seat, kerbs, and the boards. A short push at a time, never more than twenty a second
+let last=0,hum=0;
+export function feel(f,v,on=true){const t=performance.now();if(!on||t-last<48)return;const k=f.knock,hit=k?Math.min(1,Math.hypot(k.x||0,k.y||0)/5.5):0,road=Math.min(.55,(f.kick||0)*.55),buzz=v>1?Math.min(.12,.03+v*.004):0;hum=hum*.5+road*.5;const a=Math.max(hit,hum*.8),b=Math.max(hit*.7,road,buzz);if(b<.02&&!hum)return;last=t;for(const g of navigator.getGamepads?.()||[])if(g?.connected&&g.vibrationActuator?.playEffect)g.vibrationActuator.playEffect('dual-rumble',{startDelay:0,duration:hit>.15?140:70,strongMagnitude:Math.min(1,a),weakMagnitude:Math.min(1,b)}).catch(()=>{})}

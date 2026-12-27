@@ -36,8 +36,8 @@ U.show('title');
 root.inert=true;
 $('bootname').textContent=NAMES[here];
 // the picture behind the loading bar: photographs taken trackside in the game itself, of the track, the light and the kart that are about to load. They take turns
-const PICS={bm:['ts_green','ts_arcade','ts_rear','ts_ply'],honda:['honda_neon','honda_arcade','honda_ply'],day:['sc_day_turn','sc_day_pan'],night:['sc_night_rear','sc_night_front'],cp:['cp_turn','cp_line','cp_hair','cp_club']};
-const photo=(k,next)=>{const s=k==='sc'?(read('raw.clay.time.sc')==='day'?'day':'night'):k==='bm'?(U.settings.get('kart')==='honda'?'honda':'bm'):k,L=PICS[s];if(!L)return;const i=read('raw.pic.'+s,0)%L.length||0;if(next)write('raw.pic.'+s,i+1);else boot.style.setProperty('--pic',`url(raw/ui/img/load/${L[i]}.jpg)`)};
+const PICS={bm:['ts_green','ts_arcade','ts_rear','ts_ply'],honda:['honda_neon','honda_arcade','honda_ply'],day:['sc_day_turn','sc_day_pan'],night:['sc_night_rear','sc_night_front'],cp:['cp_turn','cp_line','cp_hair','cp_club'],hday:['hs_day'],hnight:['hs_front','hs_rear']};
+const photo=(k,next)=>{const hz=U.settings.get('kart')==='honda',s=k==='sc'?(hz?'h':'')+(read('raw.clay.time.sc')==='day'?'day':'night'):k==='bm'?(hz?'honda':'bm'):k,L=PICS[s];if(!L)return;const i=read('raw.pic.'+s,0)%L.length||0;if(next)write('raw.pic.'+s,i+1);else boot.style.setProperty('--pic',`url(raw/ui/img/load/${L[i]}.jpg)`)};
 photo(here);
 
 let G=null,frames=0,booting=true,leaving=false,asking=false,tiltOk=true,pending=false,laps=[],top=0,flash='',flashT=0,goT=0,counting=false,drawn=0,drawMode='',dial=null;

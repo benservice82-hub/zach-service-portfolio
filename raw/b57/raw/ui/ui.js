@@ -46,12 +46,13 @@ const ROWS=[
   {k:'music',label:'Music',o:[[true,'On'],[false,'Off']]},
   {k:'hall',label:'Music on track',o:[['low','Low'],['normal','Normal'],['high','High'],['max','Max']]},
   {k:'fx',label:'Camera effects',o:[[true,'On'],[false,'Off']]},
+  {k:'cam',label:'Camera (outdoor)',o:[['classic','Classic'],['action','Action cam']]},
   {k:'hud',label:'Lap times',o:[['wheel','On the wheel'],[true,'On screen too'],[false,'Hidden']]},
   {k:'mp',label:'Other drivers',o:[[true,'On'],[false,'Off']]},
   {k:'kart',label:'Kart',o:[['hire','Hire kart'],['honda','Zach’s Honda']]},
   {k:'gfx',label:'Graphics',wide:true,o:[['auto','Auto'],['low','Low'],['med','Medium'],['high','High'],['ultra','Max']]}];
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'pits',sound:true,music:true,hall:'normal',fx:!calm.matches,hud:'wheel',mp:true,kart:'hire',gfx:'auto',track:'cp'};
+const DEF={ctl:'thumb',feel:'normal',pedal:'man',from:'pits',sound:true,music:true,hall:'normal',fx:!calm.matches,hud:'wheel',mp:true,kart:'hire',gfx:'auto',cam:'classic',track:'cp'};
 const KEY='raw.ui.';
 const store={get(k){try{const v=localStorage.getItem(KEY+k);return v==null?DEF[k]:JSON.parse(v)}catch(e){return DEF[k]}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 const opt={};for(const k in DEF)opt[k]=store.get(k);

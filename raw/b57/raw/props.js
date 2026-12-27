@@ -22,7 +22,7 @@ if(d<22.){vec3 m=texture2D(tn,vU).xyz*2.-1.;vec3 q0=dFdx(vP),q1=dFdy(vP);vec2 s0
 float ao=o.r*mix(1.,vC.r,.9);vec3 e=vec3(0.);
 #ifdef GRIME
 // nothing out here is one clean colour: moss and weed keep their own green, rain has run down the uprights, mud is flung up the feet, grit lies on the flats
-{if(vC.g>vC.r*1.2)c*=clamp(vC/max(vC.r,.02),0.,2.4);vec2 q=vec2(vP.x+vP.z*.83,vP.y);float n1=texture2D(nz,q*.31).b,n2=texture2D(nz,vP.xz*.047+vP.y*.09).b,n3=texture2D(nz,q*1.37+.31).b,st=texture2D(nz,vec2(q.x*.63,q.y*.035)+.57).b,up=1.-abs(g.y);
+{if(vC.g>vC.r*1.2)c*=mix(vec3(.62),clamp(vC/max(vC.r,.02),0.,2.4)*.55,.7);vec2 q=vec2(vP.x+vP.z*.83,vP.y);float n1=texture2D(nz,q*.31).b,n2=texture2D(nz,vP.xz*.047+vP.y*.09).b,n3=texture2D(nz,q*1.37+.31).b,st=texture2D(nz,vec2(q.x*.63,q.y*.035)+.57).b,up=1.-abs(g.y);
 c*=.80+.40*n2;c*=1.-.34*smoothstep(.50,.76,st)*up*(.45+n1);
 float m=1.-smoothstep(.0,.34,vH+(n3-.5)*.42);c=mix(c,vec3(.27,.225,.165),m*(.35+.45*smoothstep(.35,.65,n1)));
 c=mix(c,vec3(.19,.215,.10),(1.-smoothstep(.02,.20,vH+(n1-.5)*.3))*smoothstep(.52,.70,n2)*.7);
@@ -36,7 +36,7 @@ export async function kit({scene,G,light,low,blue,file,gz}){
   const srcs=await Promise.all([].concat(file).map(f=>model('raw/props/'+f+(low?'_1k':'')+'.glb'))),parts={},mats=new Map(),near=low?13:22;
   const mat=(m,vc,man,gr)=>{const k=m.uuid+vc+man+gr;if(mats.has(k))return mats.get(k);const f=x=>{x.colorSpace=THREE.NoColorSpace;x.anisotropy=low?2:8;x.needsUpdate=true;return x},lamp=/^lamp/.test(m.name),glow=/^glow/.test(m.name),def={};if(vc)def.HASVC=1;if(man)def.PERSON=1;if(gr)def.GRIME=1;if(lamp||glow)def.GLOW=1;
     const s=new THREE.ShaderMaterial({vertexShader:PV,fragmentShader:PF(light),uniforms:{...G,tc:{value:f(m.map)},tn:{value:f(m.normalMap)},to:{value:f(m.roughnessMap)},col:{value:m.color.clone().convertLinearToSRGB()},tint:{value:/_tint/.test(m.name)?1:0},cut:{value:m.alphaTest||0},emi:{value:new THREE.Vector3(...(lamp?(blue?[24,22,18.5]:[.7,.7,.7]):blue?[2.4,1.45,.62]:[.05,.055,.06]))}},defines:def,side:THREE.DoubleSide});if(vc)s.vertexColors=true;s.userData.raw=1;mats.set(k,s);return s};
-  for(const src of srcs){src.scene.updateMatrixWorld(true);src.scene.traverse(o=>{if(!o.isMesh)return;let n=null;for(let q=o;q;q=q.parent)if(/^(clay|sc|ts)_/.test(q.name)&&!/_kit/.test(q.name))n=q;if(!n)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(!g.attributes.uv)return;(parts[n.name]??=[]).push([g,mat(o.material,!!g.attributes.color,isPerson(n.name)&&g.attributes.color?.itemSize===4,/^sc_(?!man|fan)/.test(n.name))])})}
+  for(const src of srcs){src.scene.updateMatrixWorld(true);src.scene.traverse(o=>{if(!o.isMesh)return;let n=null;for(let q=o;q;q=q.parent)if(/^(clay|sc|ts)_/.test(q.name)&&!/_kit/.test(q.name))n=q;if(!n)return;const g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(!g.attributes.uv)return;(parts[n.name]??=[]).push([g,mat(o.material,!!g.attributes.color,isPerson(n.name)&&g.attributes.color?.itemSize===4,/^sc_(?!belt)/.test(n.name)&&!isPerson(n.name))])})}
   const want=new Map(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),cells=[],pools=[],size=low?14:18;let sd=9;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const K={parts,r,cells,has:n=>!!parts[n],pick:L=>L[Math.floor(r()*L.length)],
     // x, y on the map; a: which way it runs; h: up from the ground
@@ -111,8 +111,12 @@ export function coast(K,{S,T,gz,strip}){
   const N=T.n,PI=Math.PI,m2=m=>((m*N/445)%N+N)%N,D=T.D,hd=i=>T.heading(((Math.round(i)%N)+N)%N),edge=(i,s)=>{const j=((Math.round(i)%N)+N)%N;return s*(s>0?D.l:D.r)[j]};
   // beside the lap: m metres round, s 1 left or -1 right, o metres beyond the white line
   const by=(m,s,o)=>{const i=m2(m),p=T.pos(i,edge(i,s)+s*o);return{x:p.x,y:p.y,h:hd(i)}},put=(n,x,y,a=0,o={})=>K.put(n,{x,y,a,...o});
-  const st=(p,t)=>{const h=t?K.pick(['sc_stack3_a','sc_stack3_b','sc_stack4_a','sc_stack3_b','sc_stack4_b']):K.pick(['sc_stack2_a','sc_stack2_b','sc_stack2_c']);K.put(K.has(h)?h:'sc_stack3_a',{x:p[0]+(K.r()-.5)*.09,y:p[1]+(K.r()-.5)*.09,a:K.r()*6.28,rx:(K.r()-.5)*.06,rz:(K.r()-.5)*.06,s:.95+K.r()*.12,sy:K.has(h)?1:.7})};
-  for(const[k,L]of Object.entries(S.walls)){let d=0;for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(d<=l){st([a[0]+(b[0]-a[0])*d/l,a[1]+(b[1]-a[1])*d/l],S.three.includes(k));d+=.655}d-=l}}
+  const st=(p,t)=>{const lean=K.r()<.07,squash=K.r()<.06;const h=t?K.pick(['sc_stack3_a','sc_stack3_b','sc_stack4_a','sc_stack3_b','sc_stack4_b']):K.pick(['sc_stack2_a','sc_stack2_b','sc_stack2_c']);K.put(K.has(h)?h:'sc_stack3_a',{x:p[0]+(K.r()-.5)*.09,y:p[1]+(K.r()-.5)*.09,a:K.r()*6.28,rx:(K.r()-.5)*(lean?.34:.06),rz:(K.r()-.5)*(lean?.34:.06),s:.95+K.r()*.12,sy:(K.has(h)?1:.7)*(squash?.84:1)})};
+  // some stretches of wall have a length of worn conveyor belt bolted along the face the karts hit: a, +z of the belt, looks at the road
+  const belt=(x,y)=>{const f=T.find(x,y),k=T.pos(f.i,0),w=Math.hypot(k.x-x,k.y-y)||1,u=(k.x-x)/w,v=(k.y-y)/w;put('sc_belt',x+u*.345,y+v*.345,Math.atan2(v,u)+PI/2)};
+  // dead leaves and moss lie along the foot of the face, not all the way
+  const foot=(x,y)=>{const f=T.find(x,y),k=T.pos(f.i,0),w=Math.hypot(k.x-x,k.y-y)||1,u=(k.x-x)/w,v=(k.y-y)/w;put(K.r()<.5?'sc_litter_a':'sc_litter_b',x+u*.34,y+v*.34,Math.atan2(v,u)+PI/2)};
+  for(const[k,L]of Object.entries(S.walls)){let d=0,q=0,on=0;for(let i=1;i<L.length;i++){const[a,b]=[L[i-1],L[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);while(d<=l){const x=a[0]+(b[0]-a[0])*d/l,y=a[1]+(b[1]-a[1])*d/l;st([x,y],S.three.includes(k));if(q%2===1){if(!on&&K.r()<.055)on=2+Math.floor(K.r()*3);if(on){belt(x-(b[0]-a[0])/l*.33,y-(b[1]-a[1])/l*.33);on--}}if(q%2===0&&K.r()<.55)foot(x-(b[0]-a[0])/l*.33,y-(b[1]-a[1])/l*.33);q++;d+=.655+(K.r()<.025?.16:0)}d-=l}}
   // ---- the lamps, five metres up: one bent tube or two in a V
   for(const[x,y,an,k,up]of S.lamps){if(k>=8)for(let i=0;i<7;i++){const a=i*.898;st([x+Math.cos(a)*.82,y+Math.sin(a)*.82],k>8)}if(up){put('sc_lampw',x,y,an[0]);continue}an.forEach((a,i)=>put('sc_lamp2',x+(an.length>1?Math.cos(a)*.05:0),y+(an.length>1?Math.sin(a)*.05:0),a,{s:.97+K.r()*.05,rz:(K.r()-.5)*.03}))}
   // ---- the black fence with its pale rail. Boards for hire face the paddock

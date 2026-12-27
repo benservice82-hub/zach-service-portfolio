@@ -207,14 +207,18 @@ c*=1.-line*(.22+.14*(m1.b-.5))*(1.-.15*top);ro-=line*(.05+.08*top*nr);{float off
 // the joint between the two widths it was laid in
 {float yj=f-.07-(m1.g-.5)*.018-(m2.g-.5)*.006,fw=fwidth(f)+1e-4,j=(1.-smoothstep(.003,.004+fw,abs(yj)))*min(1.,.010/fw)*smoothstep(.30,.46,m0.r)*step(af,1.);c*=(1.+.035*sign(yj)*step(af,1.))*(1.-.55*j);ro+=.12*j;}
 #endif
-#if !DRY
+#if !DRY || !defined(SHINE)
 {float sm=vRL.w,x=f*3.6;
 // tyre marks swinging out and back where the karts are working
-{float g=floor(sm/34.),u=fract(sm/34.),h=hsh(vec2(g,3.)),h2=hsh(vec2(g,9.));float o=(h-.5)*3.2+(h2-.5)*3.4*u*u+.25*sin(sm*.31+h*6.);float t1=(x-o)/.10,t2=(x-o-.98-.1*sin(sm*.17))/.085,mk=(exp(-t1*t1)+.7*exp(-t2*t2))*smoothstep(.0,.3,u)*smoothstep(1.,.65,u)*smoothstep(.50,.80,vRL.y)*step(af,1.05);c*=1.-.30*mk*(.6+.8*m2.b);}
+{float g=floor(sm/34.),u=fract(sm/34.),h=hsh(vec2(g,3.)),h2=hsh(vec2(g,9.));float o=(h-.5)*3.2+(h2-.5)*3.4*u*u+.25*sin(sm*.31+h*6.);float t1=(x-o)/.10,t2=(x-o-.98-.1*sin(sm*.17))/.085,mk=(exp(-t1*t1)+.7*exp(-t2*t2))*smoothstep(.0,.3,u)*smoothstep(1.,.65,u)*smoothstep(.50,.80,vRL.y)*step(af,1.05);c*=1.-(DRY>0?.40:.30)*mk*(.6+.8*m2.b);}
 // old patches gone dark, ragged and matt
 {vec2 q1=vec2((sm-128.)/5.5,(f+.35)/.34),q2=vec2((sm-262.)/8.,(f-.45)/.30),q3=vec2((sm-611.)/6.,(f+.15)/.42);float e=min(min(length(q1),length(q2)),length(q3))+(m2.g-.5)*.9+(texture2D(nz,p*.9).g-.5)*.55,pa=1.-smoothstep(.88,1.0,e);c*=1.-.28*pa;ro=mix(ro,.93,pa);}
 // seams and hairline cracks running with the road
 {vec2 wz=texture2D(nz,vec2(sm*.021,.37)).rg,wy=texture2D(nz,vec2(sm*.11,.71)).gb;float fw=fwidth(f)+1e-4;float y1=f+.52-(wz.r-.5)*.22-(wy.x-.5)*.05,y2=f-.47-(wz.g-.5)*.26-(wy.y-.5)*.06,j=(1.-smoothstep(.004,.005+fw,abs(y1)))*min(1.,.012/fw)*smoothstep(.46,.56,wz.g)+(1.-smoothstep(.0015,.002+fw,abs(y2)))*min(1.,.006/fw)*smoothstep(.44,.54,wz.r);c=mix(c,vec3(.040,.038,.036),.50*min(j,1.));}}
+#endif
+#if DRY && !defined(SHINE)
+// fine chippings come loose and lying about on the surface, thickest off the line: the film shows them in the metres under the lens
+if(nr>0.){vec2 lf=R*p*47.+(vec2(m1.g,m2.b)-.5)*2.2,li=floor(lf);float lh=hsh(li),thr=1.-.03-.05*(1.-line);if(lh>thr){vec2 lq=fract(lf)-.5-(vec2(hsh(li+3.),hsh(li+7.))-.5)*.4;float k=(1.-smoothstep(.12,.42,length(lq*vec2(1.,1.5))+(texture2D(nz,p*7.3).g-.5)*.55))*nr*(1.-pl);c=mix(c,mix(vec3(.060,.055,.052),vec3(.27,.245,.215),fract(lh*137.)),k*.6);sl+=lq*k*1.2;}}
 #endif
 // dust and grit washed to the edges, lying in the hollows, and loose chips on top of it
 float ed=smoothstep(.66,.98,af+(m2.g-.5)*.22+(m1.r-.5)*.16)*(1.-smoothstep(1.06,1.3,af));if(ed>0.){float du=ed*smoothstep(.20,.75,(1.-hg)*.6+m1.g*.45+(m2.b-.5)*.5);c=mix(c,vec3(.215,.180,.130)*(.9+.2*m2.r),du*.55);ro+=.22*du;vec2 lf=p*24.,li=floor(lf);float lh=hsh(li);vec2 lq=fract(lf)-.5-(vec2(hsh(li+3.),hsh(li+7.))-.5)*.5;float ch=.45*step(1.-.04*ed,lh)*(1.-smoothstep(.16,.30,length(lq*vec2(1.,1.4))))*n1;c=mix(c,mix(vec3(.09,.08,.07),vec3(.36,.33,.28),fract(lh*91.)),ch);sl+=lq*ch*2.2;}}

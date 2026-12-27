@@ -5,7 +5,7 @@
 const U=window.RawUI,$=i=>document.getElementById(i),stage=$('stage');
 const FILES={cp:'js/main.js',bm:'js/bm.js',sc:'js/sc.js'},QUERY={clay:'cp',bournemouth:'bm',southcoast:'sc'};
 const NAMES={cp:'Clay Pigeon',bm:'TeamSport Bournemouth',sc:'South Coast Karting'};
-const SHARED=['ctl','feel','pedal','from','sound','music','fx','gfx','mp'];
+const SHARED=['ctl','feel','pedal','from','sound','music','fx','gfx','mp','cam'];
 const clampN=(x,a,b)=>x<a?a:x>b?b:x;
 const read=(k,d=null)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -80,7 +80,7 @@ function toTrack(k){
   leaving=true;$('bootname').textContent=NAMES[k];photo(k);$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;count.hidden=true;
   setTimeout(()=>{G.release();location.search?location.replace(location.pathname):location.reload()},60);
 }
-const light=()=>{if(here==='cp')try{return localStorage.getItem('raw.clay.cond.cp')||'"grey"'}catch(e){return''}try{return(localStorage.getItem('raw.clay.time.sc')||'"night"')+(localStorage.getItem('raw.clay.dir.sc')||'"cw"')}catch(e){return''}},lit=light();   // South Coast by day or after dark, and which way round, are chosen before it loads
+const light=()=>{if(here==='cp')try{return(localStorage.getItem('raw.clay.cond.cp')||'"grey"')+localStorage.getItem('raw.clay.cam')}catch(e){return''}try{return(localStorage.getItem('raw.clay.time.sc')||'"night"')+(localStorage.getItem('raw.clay.dir.sc')||'"cw"')+localStorage.getItem('raw.clay.cam')}catch(e){return''}},lit=light();   // South Coast by day or after dark, and which way round, are chosen before it loads
 U.on('start',({track})=>{if(!G)return;tourOff();dropScene();if(track!==here||((here==='sc'||here==='cp')&&light()!==lit)){toTrack(track);return}laps=[];top=0;flash='';flashT=0;pending=false;begin()});
 U.on('pause',()=>{
   if(!G)return;
@@ -102,7 +102,7 @@ U.on('quit',()=>{
 U.on('setting',({key})=>{if(key!=='kart'||leaving)return;leaving=true;const h=U.settings.get('kart')==='honda';if(here==='cp'){leaving=false;return}photo(here);$('bootname').textContent=h?'Zach’s Honda Cadet':here==='sc'?'The hire kart':'The TeamSport kart';$('lmsg').textContent='';$('bar').firstElementChild.style.width='8%';boot.hidden=false;root.inert=true;setTimeout(()=>location.reload(),350)});
 U.on('setting',({key,value})=>{
   if(!SHARED.includes(key))return;
-  write('raw.clay.'+key,value);if(!G)return;
+  write('raw.clay.'+key,value);if(!G||key==='cam')return;
   G.set(key,value);effects();drawn=0;
   if(key==='gfx'&&scene){dropScene();makeScene()}
   if(key==='ctl'&&value==='tilt'&&G.state.mode==='pause'&&wantTilt())askTilt();

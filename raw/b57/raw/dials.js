@@ -3,6 +3,8 @@
 import {DIAL as HALL} from '../helmet/helmet.js';
 import {COND} from './conditions.js';
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('raw.clay.'+k)??'null')??d}catch(e){return d}},track=get('track','cp'),night=track==='sc'&&get('time.sc','night')!=='day';
+// a second camera to choose (Settings, Camera): the little action camera as people know it. Wider and more bent, a hard sharp middle with the edges left soft and fringed, a fast shutter by day, punchy and a touch cool, exposure that is always catching up
+export const CAM=get('cam','classic')==='action'?1:0;
 export const WHERE=track==='sc'?night?'sc.night':'sc.day':'cp';
 // where it sits is matched to Zach's own film of the Honda at Clay: low, close behind the wheel, looking along the road (outdoor.js, mount)
 const DAY={tilt:0,high:0,vig:.10,fringe:.14,centre:.72,soft:.12,glare:.55,smudge:.10,blur:1,edgeblur:.10,shake:1.35,neck:1.45,wobble:.8,ev:.796,auto:.30,punch:1.18,sat:1.06,warm:.03,grain:.045,gsize:.20,noise:.18,sharp:2.3,crush:.45};
@@ -10,7 +12,8 @@ const SET={cp:{...DAY,vig:.07,blur:.85,sharp:.5,crush:.7,soft:.30,noise:.10,grai
 export const SHUTTER={cp:.0030,'sc.day':.0036,'sc.night':.0065}[WHERE];
 // Clay in other weather (conditions.js): what each does to the camera's settings, over Clay's own
 const AIR={fog:{sat:.92,punch:1.02,glare:.75,soft:.36,noise:.16},grey:{sat:1.0,punch:1.08},dry:{sat:1.02,punch:1.10,glare:.60},low:{sat:1.02,punch:1.12,glare:.95,smudge:.22},wet:{sat:.94,punch:1.08,glare:.85,soft:.40,smudge:.30,noise:.20}}[COND]||{};
-export const DIAL=Object.fromEntries(Object.entries(HALL).map(([k,[n,v,a,b]])=>[k,[n,AIR[k]??SET[WHERE][k]??v,a,b]]));
+const ACT=CAM?{view:1.12,lens:1.02,centre:.50,soft:.62,fringe:.40,vig:.20,edgeblur:.55,sharp:2.9,crush:.30,auto:.62,wobble:1.5,smudge:.16,...(night?{blur:1.0,noise:1.1,grain:.26,punch:1.16,sat:.98,glare:1.5}:{blur:.30,noise:.06,grain:.012,punch:1.26,sat:1.14,warm:-.03,glare:.50})}:{};
+export const DIAL=Object.fromEntries(Object.entries(HALL).map(([k,[n,v,a,b]])=>[k,[n,ACT[k]??AIR[k]??SET[WHERE][k]??v,a,b]]));
 // the last step of the picture, per circuit, from its own films.
 // hue: more (or less) colour in what is red, green, blue; then how much lighter or darker the greens. tone: middle greys up, bright things up, dark things down, the black level. gain: white balance
 export const GRADE={

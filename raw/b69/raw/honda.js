@@ -29,8 +29,8 @@ export function alfano7(ck,mats,flat){
   const nm=mk([1,1,1],.10,0);nm.uniforms.tc.value=tx;nm.uniforms.scr.value=1;add(new THREE.PlaneGeometry(.0256,.0040),nm,.034,Y0-.0345,Z0+.0007);
 }
 export function alfano(lcd,leds,low,big){
-  const W=512,H=big?284:188,mk=(w,h,mesh,glow,scr)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=low?4:8;const u=mesh.material.uniforms;u.tc.value=tx;u.has.value=0;u.scr.value=scr;u.glow.value=glow;return[c.getContext('2d',{alpha:false}),tx]};
-  const[x,tx]=mk(W,H,lcd,big?.40:.62,big?3:2),[y,ty]=mk(big?320:192,24,leds,3.2,2);
+  const W=512,H=big?284:188,mk=(w,h,mesh,glow,scr,S)=>{const c=document.createElement('canvas');c.width=w*S;c.height=h*S;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=low?4:8;const u=mesh.material.uniforms;u.tc.value=tx;u.has.value=0;u.scr.value=scr;u.glow.value=glow;const g=c.getContext('2d',{alpha:false});g.scale(S,S);return[g,tx]};   // S: the canvas is finer than the layout, so figures and lamps have smooth edges close up
+  const[x,tx]=mk(W,H,lcd,big?.40:.62,big?3:2,low?1.5:2),[y,ty]=mk(big?320:192,24,leds,3.2,2,3);
   const INK='#0d1512',txt=(s,X,Y,sz,al='left',wt=700,f=INK)=>{x.fillStyle=f;x.font=`${wt} ${sz}px ${F}`;x.textAlign=al;x.fillText(s,X,Y)};
   // the bigger screen of the Alfano 7: laid out like his, two small boxes on the left, engine speed, the gap and the lap time in big figures
   const page=(s,rpm,L,last,best,hold)=>{x.fillStyle=INK;x.fillRect(196,10,2,170);x.fillRect(10,182,W-20,2);x.fillRect(10,96,186,2);

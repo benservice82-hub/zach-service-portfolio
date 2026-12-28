@@ -1,7 +1,7 @@
 // The phone test: add ?bench to the address. The kart drives two laps by itself. On the first every drawing step is timed (the chip is made to finish each
 // one before the next starts); on the second the game runs as it does when you play, and the pace and picture quality are noted corner by corner.
 // The result is a table to copy or screenshot. Nothing is sent anywhere.
-const Z=16,wait=ms=>new Promise(r=>setTimeout(r,ms)),STEPS=['shadow','around','mirror','main','middle','join','blur','glare','meter','lens','file'];
+const Z=16,wait=ms=>new Promise(r=>setTimeout(r,ms)),STEPS=['shadow','around','mirror','main','middle','centre','join','blur','glare','meter','lens','file'];
 const el=(tag,css,txt)=>{const e=document.createElement(tag);e.style.cssText=css;if(txt!=null)e.textContent=txt;return e};
 async function run(box,say){
   const C=window.CLAY,H=window.CLAY_HC,G=window.RAWGAME,R=C.R,gl=R.getContext(),ui=document.getElementById('raw-ui'),N=C.D.n;

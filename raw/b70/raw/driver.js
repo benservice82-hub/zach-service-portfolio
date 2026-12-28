@@ -1,7 +1,7 @@
 // The figures in the karts: colour slot and steering. driver_near/far.glb = hire skin (dressDriver); zach_near.glb = Zach (rigDriver).
 import * as THREE from 'three';
 
-export const SLOT_COLOURS = { green: '#1fa64a', blue: '#1469b0', pink: '#e8448f', red: '#e01428' };
+export const SLOT_COLOURS = { green: '#1fa64a', blue: '#1469b0', pink: '#e8448f', red: '#e01428', yellow: '#f0c414', orange: '#f07a1c', white: '#dfe0dc', purple: '#6a35c4' };
 
 /* Returns a clone sharing geometry and textures, with its own material tinted to the slot colour. */
 export function dressDriver(scene, colour) {

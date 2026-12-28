@@ -134,6 +134,7 @@ const ped=()=>{$('brake').classList.toggle('on',bid!=null);$('brake').style.setP
 const stick=new Stick(),rest={};let ks=0,kb=0,auto=null;const inp={steer:0,thr:0,brk:0};
 function read(dt){
   if(auto){auto(inp);return}
+  if(window.KPC?.inp?.(inp,dt,K))return;   // the PC version's wheel and pedals (pc/wheel.js)
   const l=key.arrowleft||key.a?1:0,r=key.arrowright||key.d?1:0,w=l-r,kr=w?(w*ks<0?11:5):8;ks+=clamp(w-ks,-dt*kr,dt*kr);
   let st=ks,th=key.arrowup||key.w?1:0,br=kb=keyBrake(kb,key.arrowdown||key.s,key[' '],dt);
   if(touch){st=clamp(st+(tilting()?tilt.raw(RANGE[opt.feel]):pad.steer),-1,1);br=Math.max(br,pad.brake);if(opt.pedal==='auto')th=br>.02?0:1;else th=Math.max(th,pad.go)}
@@ -503,7 +504,7 @@ const lift=()=>{if(!window.CLAY_QUICK&&(snd.cx||navigator.userActivation?.hasBee
 let padWas=true;const padPress=()=>{return false;let d=false;for(const g of navigator.getGamepads?.()||[])if(g?.connected&&(g.buttons[0]?.pressed||g.buttons[9]?.pressed))d=true;const r=d&&!padWas;padWas=d;return r};
 document.addEventListener('visibilitychange',()=>{const c=snd.cx;if(!c)return;document.hidden?c.suspend?.():c.resume?.()});
 if(touch)tilt.probe().then(q=>{if(q==='no'&&!tilt.on){noTilt=true;sets()}});
-/*HELMET*/if(HELM)try{const m=await import('../helmet/helmet.js');HC=window.CLAY_HC=await m.make({R,scene,cam,me,LAMPS,U:hl.U,touch,calm,quality,opt,K,T,gz,marks,snd,tune,ring:ringL,inDeck:hl.inDeck});size()}catch(e){console.error('helmet cam',e);try{localStorage.setItem('raw.bm3.helmet','0')}catch(x){}location.reload();await new Promise(()=>{})}
+/*HELMET*/if(HELM)try{const m=await import('../helmet/helmet.js');HC=window.CLAY_HC=await m.make({R,scene,cam,me,LAMPS,U:hl.U,touch,calm,quality,opt,K,T,gz,marks,snd,tune,ring:ringL,inDeck:hl.inDeck,karts:hl.karts});size()}catch(e){console.error('helmet cam',e);try{localStorage.setItem('raw.bm3.helmet','0')}catch(x){}location.reload();await new Promise(()=>{})}
 /*END*/scene.traverse(o=>{if(o.isInstancedMesh){o.updateMatrix();o.matrixAutoUpdate=false}});scene.updateMatrixWorld(true);
 {const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});try{R.compile(scene,cam,RT);R.compile(inkS,inkC)}catch(e){}hid.forEach(o=>o.visible=false)}
 if(/*HELMET*/!HELM&&(/*END*/window.CLAY_AIR||!window.CLAY_QUICK/*HELMET*/)/*END*/){const t0=performance.now();try{air=openAir();size()}catch(e){console.error('aerial',e);air=null}openAir.ms=performance.now()-t0}
@@ -521,8 +522,9 @@ RAWGAME.board={get nick(){return nick},setNick(n){const was=nick;setNick(n);if(!
   const a=Math.round(Gt(D.sect[0]*N,L)*1000),b=Math.round(Gt(D.sect[1]*N,L)*1000);return{t,s:[a,b-a,t-b],lap:JSON.stringify([2,...['t','o','v','y'].map((k,j)=>{const q=[];for(let i=0;i<N;i+=4)q.push(Math.round(L[k][i]*[1000,100,10,100][j]));return q})])}}};
 RAWGAME.lap={set(g){MLAP=g},at(i,lead){clock=(MLAP||Gh).t[Math.round(i)%N]-lead},st:MST,get:()=>MLAP,seek(t){clock=t},now:()=>clock,idx:(t,g)=>gIdx(t,g),play:null,tv:TV};
 let MP=null;{let laps=0;const st=RAWGAME.start,bl=RAWBRIDGE.lap.bind(RAWBRIDGE);RAWGAME.start=g=>{laps=0;return st(g)};RAWBRIDGE.lap=q=>{laps++;return bl(q)};
- RAWGAME.mp={active:()=>(mode==='run'||mode==='pause')&&!auto?.demo&&!window.RAWCAM?.open&&(opt.mp??store.get('mp',true))!==false,
-  getState:()=>{const go=mode==='run'&&cnt<=0&&!window.CLAY?.hold;return{x:me.position.x,y:-me.position.z,z:me.position.y,yaw:K.yaw,vx:go?K.vx:0,vy:go?K.vy:0,steer:K.steer,hint,lapT:lapOn?lapT:0,lapOn,lap:lapOn?laps+1:0,best:best??0}}};
+ RAWGAME.grid=(s,o,wait)=>{RAWGAME.start(false);const i=((s%N)+N)%N,p=T.pos(i,o);K.reset(p.x,p.y,T.heading(i),0);hint=i;acc=0;prog=i>N/2?i-N:i;lapT=0;lapOn=false;cnt=wait};   // a race: s metre mark behind the line, o metres left of the middle
+ RAWGAME.mp={active:()=>!!window.KPC?.race?.on||(mode==='run'||mode==='pause')&&!auto?.demo&&!window.RAWCAM?.open&&(opt.mp??store.get('mp',true))!==false,
+  getState:()=>{if(window.KPC?.race?.on&&mode!=='run'&&mode!=='pause')return null;const go=mode==='run'&&cnt<=0&&!window.CLAY?.hold;return{x:me.position.x,y:-me.position.z,z:me.position.y,yaw:K.yaw,vx:go?K.vx:0,vy:go?K.vy:0,steer:K.steer,hint,lapT:lapOn?lapT:0,lapOn,lap:lapOn?laps+1:0,best:best??0}}};
  if(HC?.kit)import('../raw/rivals.js').then(m=>MP=RAWGAME.mp.ctl=m.multiplayer({THREE,scene,cam,kit:HC.kit,lamps:LAMPS,low:touch,snd,track:HERE,nick:()=>nick,game:RAWGAME.mp,groundAt:(x,y,i)=>{const c=ctx;ctx=i;const z=gz(x,y);ctx=c;return z}})).catch(()=>{})}
 requestAnimationFrame(frame);{let n=0;const w=()=>++n<5?requestAnimationFrame(w):lift();w()}
 // for tests only: publish_web.py cuts everything between the two marks out of the public copy

@@ -83,7 +83,7 @@ void main(){vec4 t=texture2D(map,q);float l=dot(amb(at,vec3(0.,1.,0.)),vec3(.3,.
     whole(m.material);m.frustumCulled=false;m.renderOrder=3;let name='',bar='#fff';
     const draw=()=>{const x=c.getContext('2d');x.clearRect(0,0,512,96);x.font='600 58px "Barlow Semi Condensed","Arial Narrow",sans-serif';x.textAlign='center';x.textBaseline='middle';const w=Math.min(500,x.measureText(name).width+36);
       x.fillStyle='rgba(16,16,16,.62)';x.beginPath();x.roundRect?x.roundRect(256-w/2,10,w,76,10):x.rect(256-w/2,10,w,76);x.fill();x.fillStyle=bar;x.fillRect(256-w/2+10,76,w-20,8);x.fillStyle='#f2f2f2';x.fillText(name,256,45,480);tx.needsUpdate=true};
-    return{mesh:m,u,set(n,colour){if(n===name)return;name=n;bar={green:'#1fa64a',blue:'#1469b0',pink:'#e8448f',red:'#e01428'}[colour]||'#fff';draw();document.fonts?.load('600 58px "Barlow Semi Condensed"').then(draw,()=>{})},dispose(){tx.dispose();m.geometry.dispose();m.material.dispose()}}}
+    return{mesh:m,u,set(n,colour){if(n===name)return;name=n;bar={green:'#1fa64a',blue:'#1469b0',pink:'#e8448f',red:'#e01428',yellow:'#f0c414',orange:'#f07a1c',white:'#e9eae5',purple:'#7a3fd0'}[colour]||'#fff';draw();document.fonts?.load('600 58px "Barlow Semi Condensed"').then(draw,()=>{})},dispose(){tx.dispose();m.geometry.dispose();m.material.dispose()}}}
 
   function make(colour){const own={rFade:{value:1},uLv:{value:0},kp:{value:new V3()},kt:{value:new THREE.Vector4()},lp:{value:[0,1,2,3].map(()=>new THREE.Vector4())}};
     // one material for each of the file's (the helmet's apart from the suit's, so that it shines)
@@ -114,7 +114,7 @@ void main(){vec4 t=texture2D(map,q);float l=dot(amb(at,vec3(0.,1.,0.)),vec3(.3,.
   function update(list,cam,dt){
     if(list.length&&!tpl){fetchAll();return}
     for(const[id,r]of all)if(!list.some(o=>o.id===id)){gone(r);all.delete(id)}
-    for(const o of list){const colour=o.colour||COLOURS[o.slot&3];let r=all.get(o.id);if(r&&r.colour!==colour){gone(r);r=null}if(!r)all.set(o.id,r=make(colour));
+    for(const o of list){const colour=o.colour||COLOURS[o.slot&7];let r=all.get(o.id);if(r&&r.colour!==colour){gone(r);r=null}if(!r)all.set(o.id,r=make(colour));
       const x=o.x,y=o.z,z=-o.y,c=Math.cos(o.yaw),s=Math.sin(o.yaw),d=Math.hypot(x-cam.position.x,y+.5-cam.position.y,z-cam.position.z),fade=(o.fade??1)*clamp((Math.hypot(x-cam.position.x,z-cam.position.z)-.95)/.75,0,1);   // sitting in the same place, as at the start: not drawn until one of them pulls away
      
       r.g.visible=fade>.01;dim(r,fade);
@@ -158,7 +158,7 @@ function motor(snd){let n=null,dead=false;return(o,cam,THREE)=>{const cx=snd?.cx
 
 // joins a game to the others: in while there is a race, out when there is not. game: {active(), getState()}
 export function multiplayer({THREE,scene,cam,kit,lamps,low,snd,track,nick,game,groundAt}){
-  let net=null,joining=false,rivals=null,at=0,loader=null,off=0;const sound=motor(snd);
+  let net=null,room='',joining=false,rivals=null,at=0,loader=null,off=0;const sound=motor(snd);
   const load=u=>(loader??=import('./pack.js')).then(m=>m.model(u));
   // the wheel's messages about the others. Closing on somebody: the overtake call. Somebody standing still on the road ahead: yellow, then green once you are clear
   let since=0,call=0,yellow=false;const moved=new Map(),stopAt=new Map();
@@ -178,8 +178,8 @@ export function multiplayer({THREE,scene,cam,kit,lamps,low,snd,track,nick,game,g
   // the frame loop stops in a hidden tab, so what ends a race is also watched from outside it
   setInterval(()=>{if(net&&!game.active())out()},1000);
   return{get net(){return net},get rivals(){return rivals},
-    step(dt){try{at=performance.now();const want=game.active();
-      if(want&&!net&&!joining&&at>off){joining=true;joinTrack({track,nick:nick(),getState}).then(n=>{net=n;for(const[k,on]of[['join',true],['leave',false]])n.on(k,o=>{try{window.RawUI?.driver({name:o.nick,on});window.RAWGAME?.chime?.()}catch(e){}});if(!game.active())out()}).catch(()=>{off=performance.now()+30000}).finally(()=>{joining=false})}
+    step(dt){try{at=performance.now();const want=game.active(),rk=JSON.stringify(game.room?.()||'');if(net&&rk!==room)out();
+      if(want&&!net&&!joining&&at>off){joining=true;room=rk;joinTrack({track,nick:nick(),getState,...(game.room?.()||{})}).then(n=>{net=n;for(const[k,on]of[['join',true],['leave',false]])n.on(k,o=>{try{window.RawUI?.driver({name:o.nick,on});window.RAWGAME?.chime?.()}catch(e){}});if(!game.active())out()}).catch(()=>{off=performance.now()+30000}).finally(()=>{joining=false})}
       else if(!want&&net)out();
       if(!net)return;net.setNick(nick());const list=net.others(at);
       if(list.length||rivals?.size){rivals??=makeRivals({scene,THREE,load,low,kit,lamps,groundAt});rivals.update(list,cam,dt)}

@@ -10,7 +10,10 @@ const bays=[];for(let v=99;v<668;v+=63)bays.push([(v-84)*k,(Math.min(668,v+63)-8
 for(const[a,b]of bays){face([[W,2.95,z0+a],[W,2.95,z0+b],[B,2.95,z0+b],[B,2.95,z0+a]],'#15161a');face([[W,.02,z0+a],[W,.02,z0+b],[B,.02,z0+b],[B,.02,z0+a]],a<16?'#7b7a78':'#6a5f58');
   box(W+.52,z0+a,0,.74,.74,0,2.95,'#6697cd');wall([W,z0+a],[W,z0+b],2.95,6.5,'#dedcd6',0,a)}
 wall([W,z0],[W,z0+.93],2.95,6.5,'#dedcd6',0,0);wall([W,z0],[W,z0+.93],0,2.95,'#d9d7d0',0,0);
-wall([W,z0+S],[W,z0+E],0,6.5,'#e4e2dc',0);wall([W,z0+S],[B,z0+S],0,2.95,'#c9c6be');wall([W,z0+.93],[B,z0+.93],0,2.95,'#24262c');
+{// the way out by the LEGEND wall: an open door with the light on behind it
+ const a=42.78,b=a+.96,h=2.08,x1=W+1.9,w0=a-.30,w1=b+.12,wh='#f2efe6';wall([W,z0+S],[W,z0+a],0,6.5,'#e4e2dc',0,0);wall([W,z0+b],[W,z0+E],0,6.5,'#e4e2dc',0,b);pane(W,a,b,h,6.5,'#e4e2dc');
+ for(const m of[w0,w1])face([[W+.02,0,z0+m],[x1,0,z0+m],[x1,2.5,z0+m],[W+.02,2.5,z0+m]],wh);pane(x1,w0,w1,0,2.5,'#f4e3c4',6);face([[W,.01,z0+w0],[W,.01,z0+w1],[x1,.01,z0+w1],[x1,.01,z0+w0]],'#8d8a84');face([[W,2.5,z0+w0],[W,2.5,z0+w1],[x1,2.5,z0+w1],[x1,2.5,z0+w0]],wh);
+ for(const m of[a,b])box(W-.01,z0+m,0,.14,.07,0,h+.05,'#c3c7cb');box(W-.01,z0+(a+b)/2,0,.14,b-a+.07,h,h+.07,'#c3c7cb');box(W+.50,z0+a+.05,0,.92,.045,.01,h-.02,'#26406e');box(W+.82,z0+a+.09,0,.03,.03,.98,1.12,'#d9dce0')}wall([W,z0+S],[B,z0+S],0,2.95,'#c9c6be');wall([W,z0+.93],[B,z0+.93],0,2.95,'#24262c');
 // the beam over it all: deep, dark grey, with a stiffener every so often
 box(W-.13,z0+E/2+.4,0,.30,E-.8,2.62,3.40,'#3b3f47');box(W-.16,z0+E/2+.4,0,.42,E-.8,2.58,2.66,'#2b2e35');box(W-.16,z0+E/2+.4,0,.42,E-.8,3.36,3.44,'#2b2e35');for(let a=1.2;a<E;a+=1.95)box(W-.30,z0+a,0,.09,.13,2.64,3.38,'#30343b');
 // ---------- rails along the front, from the foot of the stairs on
